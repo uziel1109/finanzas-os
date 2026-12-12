@@ -61,8 +61,8 @@ export const TABLAS = {
       cuentaId: col.refOpc('cuentas'),
       /** Prestación de uso limitado (vales de despensa, monedero de una tienda): no es efectivo disponible. */
       restringido: col.bool(false),
-      /** En qué se puede usar, si es restringido (p. ej. "supermercado"). */
-      usoPermitido: col.textoOpc(),
+      /** Si es restringido: 'esenciales' (súper, farmacia: cubre gastos necesarios) u 'otro' (una tienda o servicio). */
+      usoPermitido: col.opcionOpc(['esenciales', 'otro'] as const),
       activo: col.bool(true),
     },
   },
@@ -132,6 +132,10 @@ export const TABLAS = {
       /** Intereses ya calculados en el contrato: el saldo los incluye y pagar antes no ahorra intereses. */
       interesesFijos: col.bool(false),
       plazoRestantePagos: col.enteroOpc({ min: 0, max: 1200 }),
+      /** Pagos atrasados en los últimos 3 meses (para el nivel sano de deuda). */
+      atrasosRecientes: col.entero({ defecto: 0, min: 0, max: 99 }),
+      /** El saldo ha subido en los últimos meses (se sigue generando deuda nueva). */
+      saldoCreciente: col.bool(false),
       ambito: col.opcion(AMBITOS, 'personal'),
       pagoNoIntereses: col.centavosOpc({ min: 0 }),
       limiteCredito: col.centavosOpc({ min: 0 }),
@@ -222,6 +226,16 @@ export const TABLAS = {
       desde: col.mes(),
       destino: col.opcion(['deudas', 'fondo', 'inversion'] as const, 'deudas'),
       activo: col.bool(true),
+    },
+  },
+  /** Gastos variables aproximados del diagnóstico (se afinan después con el registro real). */
+  estimaciones: {
+    columnas: {
+      nombre: col.texto(),
+      tipo: col.opcion(['necesario', 'deseo'] as const),
+      montoMensual: col.centavos({ min: 0 }),
+      categoriaId: col.refOpc('categorias'),
+      orden: col.entero({ defecto: 0 }),
     },
   },
   /** Sobres digitales: dinero apartado para algo. El intocable no cuenta como dinero para gastar. */

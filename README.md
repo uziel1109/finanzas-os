@@ -16,13 +16,14 @@ FINANZAS OS es una app de finanzas personales para México, de escritorio (Windo
 
 Versión 0.1.0, **vista previa**. Ya incluye:
 
+- **Diagnóstico guiado** en 6 pasos y su reporte: cuánto te sobra o falta al mes, en qué se va tu dinero, semáforo de 8 indicadores, tus 5 hallazgos más importantes y un plan con fechas.
 - El motor de cálculo probado y el simulador de deudas (avalancha y bola de nieve).
 - La base de datos local (SQLite) en escritorio y en iPad, con validación de cada dato.
 - Parámetros editables con fuente y fecha, y avisos cuando un dato de mercado envejece.
 - Respaldos cifrados con contraseña, restauración, exportación JSON y borrado total.
 - Motor de "dinero intocable": lo que de verdad puedes gastar hasta tu próximo cobro y "¿me alcanza?".
 
-Lo siguiente son las pantallas de captura de la fase 1: diagnóstico guiado, gastos fijos, deudas, movimientos, presupuesto y plan de la quincena. Detalles en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+Lo siguiente de la fase 1: análisis de gastos fijos, deudas con plan de salida, movimientos, presupuesto y plan de la quincena. Detalles en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Instalar y usar
 

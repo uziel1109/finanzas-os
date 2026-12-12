@@ -1,7 +1,8 @@
 # FINANZAS OS: arquitectura y propuesta para confirmar
 
-> **Estado:** arquitectura confirmada. Ya están hechos y probados el motor de cálculo, la base de datos local
-> (escritorio y web), los respaldos cifrados y los parámetros editables. Siguen las pantallas de captura de la fase 1.
+> **Estado:** arquitectura confirmada; se queda local, sin conexión a bancos ni nube. Ya están hechos y probados el motor
+> de cálculo, la base de datos local (escritorio y web), los respaldos cifrados, los parámetros editables y el
+> **diagnóstico guiado** con su reporte. Siguen gastos fijos, deudas, movimientos, presupuesto y plan de la quincena.
 
 ## 1. Qué ya está hecho
 
@@ -12,7 +13,8 @@
 | Pruebas de aceptación 1 a 6 del prompt | Pasan con los números exactos |
 | Base de datos local (sql.js): 17 tablas, validación, migraciones aditivas, archivo en escritorio e IndexedDB en web | Lista, con pruebas |
 | Respaldos cifrados (PBKDF2 + AES-256-GCM), exportación JSON y borrado total | Listos; prueba de aceptación 8 pasa |
-| Pantallas: Inicio (etapas), Simulador de deudas, Parámetros (editar y confirmar), Tus datos (respaldos) | Listas |
+| Pantallas: Inicio (etapas, dinero libre, "¿me alcanza?"), Diagnóstico (asistente de 6 pasos y reporte), Simulador de deudas, Parámetros, Tus datos | Listas |
+| Diagnóstico: flujo, distribución, semáforo, 5 hallazgos, plan con fechas, deudas clasificadas y foto mensual | Listo, con pruebas unitarias y E2E |
 | Pruebas de extremo a extremo: escritorio (Electron) y web en iPad (Chromium y WebKit) | Listas |
 | GitHub Actions: pruebas en cada push; instaladores con etiqueta `v*`; GitHub Pages opcional | Listo |
 
@@ -37,6 +39,15 @@
 - **Privacidad**: sin red. CSP con `connect-src 'self'`, el proceso principal bloquea cualquier petición externa, sin permisos de cámara/micrófono y `sandbox` activado. El corrector ortográfico de Chromium descargaba diccionarios de Google aunque estuviera desactivado en la ventana: se desactiva en la sesión, sin idiomas. La prueba de escritorio graba el registro de red de Chromium y falla si aparece cualquier conexión externa. Cuando se agregue la IA opcional, se abrirá solo `https://api.anthropic.com` y únicamente si la activas.
 - **Respaldos cifrados**: PBKDF2 + AES-256-GCM con WebCrypto (funciona igual en escritorio y en iPad, así un respaldo del iPad se restaura en la computadora y al revés).
 - **Clave de la IA** (fase 3): en escritorio, cifrada con el llavero del sistema (`safeStorage`); en web, cifrada con tu PIN.
+
+### Reglas del diagnóstico
+
+- **Ingreso**: solo el personal en efectivo. El dinero del negocio no cuenta (registra lo que te llevas). Los vales y monederos son prestaciones; los que sirven para súper cubren gastos necesarios hasta su monto.
+- **Pagos de deuda**: el pago por periodo convertido a mensual (quincenal × 2). La hipoteca cuenta como vivienda y deuda total, no como deuda de consumo. Una tarjeta que se paga completa no es un pago de deuda (sus compras ya están en tus gastos). Los MSI cuentan mientras tienen mensualidades pendientes.
+- **Gastos esenciales**: fijos esenciales + variables necesarios + pagos de deuda. Con ellos se miden el colchón y el fondo.
+- **Hallazgos**: se eligen los 5 más graves (crítico, serio, leve) y se muestran ordenados por su impacto en pesos al año; los que no se miden en pesos van al final.
+- **Plan**: colchón de 1 mes con el sobrante → avalancha a las deudas caras y tóxicas (sobrante + sus mínimos; las manejables se pagan puntual) → fondo de emergencia de 3 o 6 meses → invertir. Empieza el mes siguiente.
+- **Dinero libre**: solo descuenta los pagos con día capturado y avisa cuáles no lo tienen.
 
 ### Convenciones de cálculo
 
@@ -80,6 +91,7 @@ Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecue
 | `presupuestos` | periodo (`AAAA-MM` o `AAAA-MM-Q1/Q2`), categoriaId, concepto, monto | base cero |
 | `planQuincena` | fechaPago, partidas (JSON: destino, monto, hecho) | casillas de cada día de pago |
 | `recortes` | descripcion, montoMensual, desde, destino (deudas/fondo/inversión), activo | plan de recorte y racha |
+| `estimaciones` | nombre, tipo (necesario/deseo), montoMensual, categoriaId, orden | gastos variables aproximados del diagnóstico |
 | `sobres` | nombre, tipo (esenciales, obligaciones, deudas, emergencias, inversión, libre), monto, intocable, cuentaId, orden | dinero intocable: lo apartado no cuenta para gastar |
 | `objetivos` | nombre, tipo, montoObjetivo, fechaObjetivo, prioridad, aportado, activo | metas con prioridad |
 | `fotosMensuales` | id = mes, foto (JSON: `FotoMes` + indicadores) | evolución y nivel sano |
@@ -89,9 +101,9 @@ Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecue
 
 **Fase 1 (MVP)**
 
-1. **Bienvenida y diagnóstico guiado**: ingresos → gastos fijos uno por uno → deudas una por una → dinero disponible. Con montos aproximados si no tienes estados de cuenta.
+1. **Diagnóstico guiado** (hecho): ingresos (con días de pago y vales) → gastos fijos (catálogo con frecuencia y día de cobro) → gastos variables (necesarios o gustos) → deudas (tarjetas con límite, corte y MSI; préstamos con intereses fijos; pagos quincenales; atrasos) → dinero de hoy y estabilidad del ingreso. Guarda al avanzar y se puede editar.
 2. **Inicio**: etapa actual y qué falta; **dinero libre para gastar** hasta el próximo cobro (dinero intocable) con "¿me alcanza?"; **centro de decisiones** con recomendaciones justificadas para aceptar o rechazar; próximo plan de la quincena, fechas límite cercanas y avisos de parámetros.
-3. **Diagnóstico**: reporte de una página con flujo, distribución del gasto, semáforo de 8 indicadores, 5 hallazgos ordenados por pesos y plan con fechas. Historial mensual.
+3. **Reporte del diagnóstico** (hecho): flujo mensual, distribución del gasto, semáforo de 8 indicadores, 5 hallazgos (los más graves, ordenados por pesos), plan con fechas y deudas de la más cara a la más barata. Cada mes se guarda una foto para la evolución y el nivel sano de deuda.
 4. **Gastos fijos**: lista con semáforo; detalle de telecomunicaciones (plan contra uso real, duplicados, guion de retención) y de renta (opciones, recordatorio de renovación).
 5. **Deudas**: lista por clase, señales de espiral, plan de salida con la estrategia elegida, simulador "mínimo contra $X", consolidación, recordatorios de corte y pago.
 6. **Movimientos**: captura rápida (menos de 5 s, atajos de frecuentes) y lista con filtros.
@@ -153,6 +165,7 @@ src/shared/       motor puro (sin Electron ni DOM)
   planDeudas.ts   simulación mes a mes: avalancha, bola de nieve, mínimo contra $X
   nivelSano.ts    5 condiciones y meses seguidos
   disponible.ts   dinero libre para gastar (dinero intocable) y "¿me alcanza?"
+  diagnostico.ts  radiografía del mes: flujo, distribución, semáforo, hallazgos, plan con fechas, etapa
   etapas.ts       etapas 0 a 4, bloqueo de inversión, costo de invertir con deuda
   inversion.ts    valor futuro, rendimiento real, XIRR, proyección de patrimonio, patrimonio que trabaja, hitos
   frecuencias.ts  montos semanales, quincenales, bimestrales… a mensual

@@ -98,6 +98,18 @@ describe('validación al guardar', () => {
     expect(g2.actualizado).not.toBe(g.actualizado);
   });
 
+  it('conserva el orden de captura aunque se guarden en el mismo instante', () => {
+    const db = new LocalDB(SQL, null, () => {}, () => '2026-12-12 10:00:00');
+    const nombres = ['Sueldo', 'Vales', 'Negocio', 'Comisiones', 'Ventas', 'Otro'];
+    db.guardarVarios('ingresos', nombres.map((nombre) => ({ nombre, monto: 100 })));
+    expect(db.listar('ingresos').map((i) => i.nombre)).toEqual(nombres);
+    const reabierta = new LocalDB(SQL, db.exportar(), () => {});
+    expect(reabierta.listar('ingresos').map((i) => i.nombre)).toEqual(nombres);
+    const otra = new LocalDB(SQL, null, () => {});
+    otra.restaurar(db.volcar());
+    expect(otra.listar('ingresos').map((i) => i.nombre)).toEqual(nombres);
+  });
+
   it('guardarVarios es todo o nada', () => {
     const { db } = nueva();
     expect(() => db.guardarVarios('cuentas', [{ nombre: 'A', tipo: 'debito' }, { nombre: '', tipo: 'debito' }])).toThrow();
@@ -185,7 +197,7 @@ describe('volcado, restauración y borrado', () => {
 
   it('valida prestaciones, deudas quincenales y objetivos', () => {
     const { db } = nueva();
-    const i = db.guardar('ingresos', { nombre: 'Vales de despensa', categoria: 'prestacion', monto: pesos(1300), frecuencia: 'mensual', restringido: true, usoPermitido: 'supermercado' });
+    const i = db.guardar('ingresos', { nombre: 'Vales de despensa', categoria: 'prestacion', monto: pesos(1300), frecuencia: 'mensual', restringido: true, usoPermitido: 'esenciales' });
     expect(i).toMatchObject({ restringido: true, ambito: 'personal', tipo: 'fijo' });
     const d = db.guardar('deudas', { acreedor: 'Préstamo', tipo: 'prestamoPersonal', saldo: pesos(48000), tasaAnual: 0.4, pagoMinimo: pesos(1300), periodicidad: 'quincenal', diasPago: [15, 30], interesesFijos: true });
     expect(d).toMatchObject({ periodicidad: 'quincenal', diasPago: [15, 30], interesesFijos: true });

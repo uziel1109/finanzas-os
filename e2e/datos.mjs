@@ -84,5 +84,7 @@ export async function borrarTodo(page) {
   await irA(page, 'parametros');
   await esperarValor(page, 'tasa_cetes_28', '7 %');
   check((await page.locator('.status', { hasText: 'Por confirmar' }).count()) === 6, 'Todo vuelve a los valores iniciales');
+  await irA(page, 'diagnostico');
+  check(await page.locator('[data-testid=paso-bienvenida][aria-current=step]').count() === 1, 'El diagnóstico vuelve a empezar desde cero');
   return fallas();
 }

@@ -27,6 +27,7 @@ export async function recorrido(page, { shots, prefijo }) {
   await shot('01-inicio');
 
   console.log('▶ Simulador de deudas (prueba de aceptación 3)');
+  check((await page.textContent('[data-testid=ir-diagnostico]')).includes('Comenzar mi diagnóstico'), 'Invita a comenzar el diagnóstico');
   await page.click('[data-testid=ir-simulador]');
   await page.waitForSelector('[data-testid=plan-avalancha]');
   check((await page.textContent('[data-testid=costo-avalancha]')) === '$8,694.20', 'Avalancha: $8,694.20 de intereses');

@@ -5,6 +5,7 @@ import '@fontsource-variable/space-grotesk';
 import './styles.css';
 import { App } from './App';
 import { DatosProvider } from './datos';
+import { DiagnosticoProvider } from './diagnostico/contexto';
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -46,7 +47,9 @@ async function arrancar() {
     <React.StrictMode>
       <ErrorBoundary>
         <DatosProvider>
-          <App />
+          <DiagnosticoProvider>
+            <App />
+          </DiagnosticoProvider>
         </DatosProvider>
       </ErrorBoundary>
     </React.StrictMode>,

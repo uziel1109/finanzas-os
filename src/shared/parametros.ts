@@ -102,6 +102,7 @@ export const DEFINICIONES = {
 
   // ----- Avisos -----
   aviso_presupuesto: regla('Aviso de presupuesto al llegar a', 'avisos', 'fraccion', 0.8),
+  hallazgo_recorte_deseos: regla('Recorte sugerido en gustos (hallazgos del diagnóstico)', 'avisos', 'fraccion', 0.2),
   aviso_renovacion_renta_dias: regla('Recordatorio de renovación de renta (días antes)', 'avisos', 'dias', 60),
   parametros_caducan_dias: regla('Avisar si un dato de mercado lleva sin actualizarse más de (días)', 'avisos', 'dias', 60),
 } satisfies Record<string, DefinicionParametro>;

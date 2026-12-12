@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { recorrido } from './recorrido.mjs';
 import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
+import { diagnosticoGuiado, diagnosticoPersistio } from './diagnostico.mjs';
 
 const require = createRequire(import.meta.url);
 const pw = require('playwright');
@@ -43,6 +44,8 @@ try {
     console.log(`\n▶▶ Versión web en ${browserName}, ${nombre} (${device.viewport.width}×${device.viewport.height})`);
     await page.goto(base);
     failures += await recorrido(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
+    // El diagnóstico se recorre en los dos tamaños (en iPad Mini, con la barra inferior).
+    failures += await diagnosticoGuiado(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
     if (nombre === 'iPad Pro 11 landscape') {
       const ruta = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'finanzasos-web-')), 'respaldo.finanzasos');
       const io = {
@@ -59,6 +62,7 @@ try {
       console.log('▶ Recargar la página');
       await page.reload();
       failures += await persistio(page);
+      failures += await diagnosticoPersistio(page);
       console.log('▶ Una segunda pestaña no puede abrir los mismos datos');
       const otra = await context.newPage();
       await otra.goto(base);

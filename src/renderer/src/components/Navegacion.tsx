@@ -1,5 +1,5 @@
 // Navegación: barra lateral (escritorio), riel compacto (iPad horizontal chico) y barra inferior (iPad vertical).
-import { Calculator, Database, Home, Lock, Monitor, Moon, SlidersHorizontal, Sun, type LucideIcon } from 'lucide-react';
+import { Calculator, Database, Home, Lock, Monitor, Moon, SlidersHorizontal, Stethoscope, Sun, type LucideIcon } from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import { MarcaCompleta, Logo } from './Marca';
 import type { Pagina, Tema } from '../App';
@@ -14,12 +14,12 @@ export interface ItemNav {
   alerta?: boolean;
 }
 
-export const ICONOS = { inicio: Home, simulador: Calculator, parametros: SlidersHorizontal, datos: Database };
+export const ICONOS = { inicio: Home, diagnostico: Stethoscope, simulador: Calculator, parametros: SlidersHorizontal, datos: Database };
 
 interface Props {
   items: ItemNav[];
   pagina: Pagina;
-  ir: (p: Pagina) => void;
+  ir: (p: Pagina, paso?: number | null) => void;
   etapa: number;
   tema: Tema;
   setTema: (t: Tema) => void;
@@ -88,7 +88,7 @@ export function SelectorTema({ tema, setTema }: { tema: Tema; setTema: (t: Tema)
   );
 }
 
-export function BarraSuperior({ etapa, ir }: { etapa: number; ir: (p: Pagina) => void }) {
+export function BarraSuperior({ etapa, ir }: { etapa: number; ir: (p: Pagina, paso?: number | null) => void }) {
   return (
     <header className="topbar">
       <div className="brand-mark"><Logo size={16} /></div>

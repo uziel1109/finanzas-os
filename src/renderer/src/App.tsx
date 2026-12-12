@@ -3,12 +3,14 @@ import { Inicio } from './pages/Inicio';
 import { Simulador } from './pages/Simulador';
 import { ParametrosPage } from './pages/Parametros';
 import { Datos } from './pages/Datos';
+import { Diagnostico } from './pages/Diagnostico';
 import { ToastProvider } from './components/Toasts';
 import { BarraInferior, BarraLateral, BarraSuperior, ICONOS, type ItemNav } from './components/Navegacion';
-import { useAvisosParametros, useDatos, useEtapa } from './datos';
+import { useAvisosParametros, useDatos } from './datos';
+import { useEtapa } from './diagnostico/contexto';
 import { api } from './api';
 
-export type Pagina = 'inicio' | 'simulador' | 'parametros' | 'datos';
+export type Pagina = 'inicio' | 'diagnostico' | 'simulador' | 'parametros' | 'datos';
 export type Tema = 'sistema' | 'claro' | 'oscuro';
 
 // Preferencia de interfaz (no es un dato financiero): se guarda en el navegador.
@@ -19,6 +21,9 @@ function leerTema(): Tema {
 
 export function App() {
   const [pagina, setPagina] = useState<Pagina>('inicio');
+  // Paso del asistente al que se entra desde otra pantalla (p. ej. "actualizar saldos"); null = normal.
+  const [paso, setPaso] = useState<number | null>(null);
+  const [visita, setVisita] = useState(0);
   const [tema, setTema] = useState<Tema>(leerTema);
   const { perfil } = useDatos();
   const etapa = useEtapa().etapa;
@@ -32,13 +37,16 @@ export function App() {
     localStorage.setItem('finanzasos-tema', tema);
   }, [tema]);
 
-  const ir = (p: Pagina) => {
+  const ir = (p: Pagina, pasoAsistente: number | null = null) => {
     setPagina(p);
+    setPaso(pasoAsistente);
+    setVisita((x) => x + 1);
     main.current?.scrollTo({ top: 0 });
   };
 
   const items: ItemNav[] = [
     { id: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: ICONOS.inicio, grupo: 'Tu camino' },
+    { id: 'diagnostico', nombre: 'Diagnóstico', corto: 'Diagnóstico', icono: ICONOS.diagnostico, grupo: 'Tu camino', alerta: !perfil.diagnosticoCompleto },
     { id: 'simulador', nombre: 'Simulador de deudas', corto: 'Simulador', icono: ICONOS.simulador, grupo: 'Herramientas' },
     { id: 'parametros', nombre: 'Parámetros', corto: 'Parámetros', icono: ICONOS.parametros, grupo: 'Configuración', contador: avisos.length },
     { id: 'datos', nombre: 'Tus datos', corto: 'Tus datos', icono: ICONOS.datos, grupo: 'Configuración', alerta: !perfil.ultimoRespaldo },
@@ -51,6 +59,7 @@ export function App() {
         <BarraSuperior etapa={etapa} ir={ir} />
         <main className="main" ref={main}>
           {pagina === 'inicio' && <Inicio ir={ir} />}
+          {pagina === 'diagnostico' && <Diagnostico key={visita} pasoInicial={paso} />}
           {pagina === 'simulador' && <Simulador />}
           {pagina === 'parametros' && <ParametrosPage />}
           {pagina === 'datos' && <Datos tema={tema} setTema={setTema} />}

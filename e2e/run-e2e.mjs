@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { recorrido } from './recorrido.mjs';
 import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
+import { diagnosticoGuiado, diagnosticoPersistio } from './diagnostico.mjs';
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require('playwright');
@@ -42,6 +43,7 @@ try {
   let win;
   ({ app, win } = await abrir());
   failures += await recorrido(win, { shots, prefijo: 'desktop' });
+  failures += await diagnosticoGuiado(win, { shots, prefijo: 'desktop' });
   const io = { guardar: (accion) => accion(), abrir: (accion) => accion() };
   failures += await parametrosYRespaldo(win, io);
   const okArchivo = fs.existsSync(respaldo) && fs.readFileSync(respaldo).subarray(0, 6).toString() === 'FINOSR';
@@ -64,6 +66,7 @@ try {
   await app.close();
   ({ app, win } = await abrir());
   failures += await persistio(win);
+  failures += await diagnosticoPersistio(win);
   const archivos = fs.readdirSync(path.join(userData, 'datos'));
   console.log(`  ${archivos.includes('finanzas.anterior.db') ? '✔' : '✘'} Se guardó una copia de la versión anterior de la base`);
   if (!archivos.includes('finanzas.anterior.db')) failures++;
