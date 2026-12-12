@@ -1,63 +1,82 @@
 import { useEffect, useState } from 'react';
-import { Download, FileJson, HardDrive, ShieldCheck, Trash2, Upload, TriangleAlert } from 'lucide-react';
+import { Database, Download, FileJson, FileUp, KeyRound, Palette, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
 import { hoy } from '@shared/fechas';
 import { cifrarRespaldo, descifrarRespaldo, EXTENSION_RESPALDO, nombreArchivo, validarContrasena } from '@shared/respaldo';
 import type { Volcado } from '@shared/db/localdb';
 import { api, mensajeError } from '../api';
 import { abrirArchivo, guardarArchivo } from '../lib/archivos';
+import { diasDesde } from '../lib/tiempo';
 import { useDatos } from '../datos';
+import { Escudo } from '../components/Ilustraciones';
+import { useAvisar } from '../components/Toasts';
+import { SelectorTema } from '../components/Navegacion';
+import type { Tema } from '../App';
 
-type Aviso = { tipo: 'ok' | 'error'; texto: string } | null;
+type Tarea = (fn: () => Promise<string | null>) => Promise<boolean>;
 
-export function Datos() {
+function useTarea(): [boolean, Tarea] {
+  const avisar = useAvisar();
+  const [ocupado, setOcupado] = useState(false);
+  const tarea: Tarea = async (fn) => {
+    setOcupado(true);
+    try {
+      const t = await fn();
+      if (t) avisar('ok', t);
+      return true;
+    } catch (e) {
+      avisar('error', mensajeError(e));
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return [ocupado, tarea];
+}
+
+export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => void }) {
   const { perfil } = useDatos();
   const escritorio = api.plataforma() === 'desktop';
   const [carpeta, setCarpeta] = useState<string | null>(null);
-  const [aviso, setAviso] = useState<Aviso>(null);
-  const [ocupado, setOcupado] = useState(false);
+  const [ocupado, tarea] = useTarea();
+  const dias = diasDesde(perfil.ultimoRespaldo);
 
   useEffect(() => {
     if (escritorio) window.finanzasos!.invoke('app:info').then((i) => setCarpeta((i as { carpetaDatos: string }).carpetaDatos));
   }, [escritorio]);
 
-  const tarea = async (fn: () => Promise<string | null>) => {
-    setOcupado(true);
-    setAviso(null);
-    try {
-      const t = await fn();
-      if (t) setAviso({ tipo: 'ok', texto: t });
-    } catch (e) {
-      setAviso({ tipo: 'error', texto: mensajeError(e) });
-    } finally {
-      setOcupado(false);
-    }
-  };
-
   return (
     <div className="page">
-      <header>
-        <p className="kick">Configuración y datos</p>
-        <h1>Tus datos</h1>
-        <p className="lead">Todo se guarda solo en este {escritorio ? 'equipo' : 'dispositivo'}. Haz un respaldo cifrado de vez en cuando y guárdalo en otro lugar.</p>
+      <header className="page-head">
+        <div>
+          <span className="eyebrow micro"><Database size={14} aria-hidden="true" />Configuración</span>
+          <h1>Tus datos</h1>
+          <p className="sub">Tu información es tuya: vive solo en este {escritorio ? 'equipo' : 'dispositivo'} y nunca se envía a internet.</p>
+        </div>
       </header>
 
-      {aviso && (
-        <div className={`notice ${aviso.tipo === 'error' ? 'notice-error' : 'notice-ok'}`} role={aviso.tipo === 'error' ? 'alert' : 'status'} data-testid="aviso-datos">
-          {aviso.tipo === 'error' ? <TriangleAlert size={18} color="var(--crit)" aria-hidden="true" /> : <ShieldCheck size={18} color="var(--ok)" aria-hidden="true" />}
-          <p>{aviso.texto}</p>
+      <section className="card shield-hero" aria-labelledby="t-donde">
+        <Escudo />
+        <div>
+          <h2 id="t-donde" style={{ fontSize: 22 }}>Privados y bajo tu control</h2>
+          <p className="muted" style={{ marginTop: 6, maxWidth: '62ch' }}>
+            {escritorio ? (
+              <>Se guardan en <span className="num" data-testid="carpeta-datos">{carpeta ?? '…'}</span>. Al abrir la app se guarda además una copia de la versión anterior.</>
+            ) : (
+              <>Se guardan en el almacenamiento de este navegador. En iPad, agrega la app a la pantalla de inicio (Compartir → Agregar a pantalla de inicio) para que Safari no la borre si pasa tiempo sin usarla.</>
+            )}
+          </p>
+          <div className="row" style={{ marginTop: 14 }} data-testid="ultimo-respaldo">
+            {dias === null ? (
+              <span className="chip warn"><TriangleAlert aria-hidden="true" />Último respaldo: nunca</span>
+            ) : (
+              <span className={`chip ${dias > 30 ? 'warn' : 'ok'}`}>
+                <ShieldCheck aria-hidden="true" />
+                Último respaldo: {dias === 0 ? 'hoy' : `hace ${dias} ${dias === 1 ? 'día' : 'días'}`} ({perfil.ultimoRespaldo})
+              </span>
+            )}
+            <span className="chip"><KeyRound aria-hidden="true" />AES-256 con tu contraseña</span>
+          </div>
         </div>
-      )}
-
-      <section className="card" aria-labelledby="t-donde">
-        <h2 id="t-donde"><HardDrive size={18} aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 8 }} />Dónde están</h2>
-        {escritorio ? (
-          <p className="muted small">Carpeta: <span className="num" data-testid="carpeta-datos">{carpeta ?? '…'}</span>. Al abrir la app se guarda una copia de la versión anterior (finanzas.anterior.db).</p>
-        ) : (
-          <p className="muted small">En el almacenamiento de este navegador. En iPad, agrega la app a la pantalla de inicio (Compartir → Agregar a pantalla de inicio) para que Safari no borre los datos si pasa tiempo sin usarla.</p>
-        )}
-        <p className="small" style={{ marginTop: 8 }} data-testid="ultimo-respaldo">
-          Último respaldo: <b>{perfil.ultimoRespaldo ?? 'nunca'}</b>
-        </p>
       </section>
 
       <div className="grid2">
@@ -67,11 +86,17 @@ export function Datos() {
 
       <div className="grid2">
         <section className="card" aria-labelledby="t-exportar">
-          <h2 id="t-exportar">Exportar sin cifrar</h2>
-          <p className="muted small">Un archivo JSON con todos tus datos, legible por otros programas. No está protegido: no lo compartas.</p>
+          <div className="card-head">
+            <div className="card-title">
+              <span className="icon-badge"><FileJson size={18} aria-hidden="true" /></span>
+              <div>
+                <h2 id="t-exportar">Exportar sin cifrar</h2>
+                <p className="desc">Un archivo JSON legible por otros programas. No está protegido: no lo compartas.</p>
+              </div>
+            </div>
+          </div>
           <button
             className="btn"
-            style={{ marginTop: 12 }}
             disabled={ocupado}
             data-testid="exportar-json"
             onClick={() =>
@@ -86,13 +111,39 @@ export function Datos() {
             Exportar JSON
           </button>
         </section>
-        <BorrarTodo ocupado={ocupado} tarea={tarea} />
+
+        <section className="card" aria-labelledby="t-apariencia">
+          <div className="card-head">
+            <div className="card-title">
+              <span className="icon-badge"><Palette size={18} aria-hidden="true" /></span>
+              <div>
+                <h2 id="t-apariencia">Apariencia</h2>
+                <p className="desc">Claro, oscuro o como tu sistema.</p>
+              </div>
+            </div>
+          </div>
+          <SelectorTema tema={tema} setTema={setTema} />
+        </section>
       </div>
+
+      <BorrarTodo ocupado={ocupado} tarea={tarea} />
     </div>
   );
 }
 
-type PropsTarea = { ocupado: boolean; tarea: (fn: () => Promise<string | null>) => Promise<void> };
+type PropsTarea = { ocupado: boolean; tarea: Tarea };
+
+/** Fuerza aproximada de la contraseña: 0 a 4. */
+function fuerza(c: string): number {
+  if (!c) return 0;
+  let p = 0;
+  if (c.length >= 8) p++;
+  if (c.length >= 12) p++;
+  if (/[a-z]/.test(c) && /[A-Z0-9]/.test(c)) p++;
+  if (/[^A-Za-z0-9]/.test(c) || c.length >= 16) p++;
+  return Math.max(1, Math.min(4, p));
+}
+const NOMBRE_FUERZA = ['', 'Débil', 'Regular', 'Buena', 'Fuerte'];
 
 function CrearRespaldo({ ocupado, tarea }: PropsTarea) {
   const [c1, setC1] = useState('');
@@ -100,10 +151,18 @@ function CrearRespaldo({ ocupado, tarea }: PropsTarea) {
   const err = c1 ? validarContrasena(c1) : null;
   const distintas = c2 !== '' && c1 !== c2;
   const listo = c1 !== '' && !err && c1 === c2;
+  const f = fuerza(c1);
   return (
     <section className="card" aria-labelledby="t-respaldo">
-      <h2 id="t-respaldo">Crear respaldo cifrado</h2>
-      <p className="muted small">Se cifra con tu contraseña (AES-256). Sin ella no se puede abrir: nadie puede recuperarla, ni siquiera la app.</p>
+      <div className="card-head">
+        <div className="card-title">
+          <span className="icon-badge brand"><ShieldCheck size={18} aria-hidden="true" /></span>
+          <div>
+            <h2 id="t-respaldo">Crear respaldo cifrado</h2>
+            <p className="desc">Sin la contraseña nadie puede abrirlo, ni siquiera la app. Guárdala bien.</p>
+          </div>
+        </div>
+      </div>
       <form
         className="form-col"
         onSubmit={(e) => {
@@ -122,17 +181,22 @@ function CrearRespaldo({ ocupado, tarea }: PropsTarea) {
         }}
       >
         <label className="field">
-          <span>Contraseña</span>
+          <span className="label">Contraseña</span>
           <input type="password" autoComplete="new-password" value={c1} onChange={(e) => setC1(e.target.value)} aria-invalid={!!err} data-testid="respaldo-c1" />
-          {err && <span className="err">{err}</span>}
+          {c1 && (
+            <>
+              <div className={`strength s${f}`} aria-hidden="true"><i /><i /><i /><i /></div>
+              <span className={err ? 'err' : 'hint'}>{err ?? `Fuerza: ${NOMBRE_FUERZA[f]}`}</span>
+            </>
+          )}
         </label>
         <label className="field">
-          <span>Repite la contraseña</span>
+          <span className="label">Repite la contraseña</span>
           <input type="password" autoComplete="new-password" value={c2} onChange={(e) => setC2(e.target.value)} aria-invalid={distintas} data-testid="respaldo-c2" />
           {distintas && <span className="err">No coinciden.</span>}
         </label>
         <button className="btn primary" type="submit" disabled={!listo || ocupado} data-testid="crear-respaldo">
-          <Download size={16} aria-hidden="true" />
+          <Download size={17} aria-hidden="true" />
           {ocupado ? 'Cifrando…' : 'Crear respaldo'}
         </button>
       </form>
@@ -143,16 +207,29 @@ function CrearRespaldo({ ocupado, tarea }: PropsTarea) {
 function RestaurarRespaldo({ ocupado, tarea }: PropsTarea) {
   const [archivo, setArchivo] = useState<{ nombre: string; bytes: Uint8Array } | null>(null);
   const [c, setC] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [leido, setLeido] = useState<Volcado | null>(null);
-  const resumen = leido ? Object.entries(leido.tablas).reduce((a, [, f]) => a + (f?.length ?? 0), 0) : 0;
+  const registros = leido ? Object.values(leido.tablas).reduce((a, f) => a + (f?.length ?? 0), 0) : 0;
+  const cancelar = () => {
+    setArchivo(null);
+    setLeido(null);
+    setC('');
+    setError(null);
+  };
   return (
     <section className="card" aria-labelledby="t-restaurar">
-      <h2 id="t-restaurar">Restaurar un respaldo</h2>
-      <p className="muted small">Reemplaza <b>todos</b> los datos actuales por los del respaldo.</p>
+      <div className="card-head">
+        <div className="card-title">
+          <span className="icon-badge"><FileUp size={18} aria-hidden="true" /></span>
+          <div>
+            <h2 id="t-restaurar">Restaurar un respaldo</h2>
+            <p className="desc">Reemplaza <b>todos</b> los datos actuales por los del respaldo.</p>
+          </div>
+        </div>
+      </div>
       {!archivo ? (
         <button
-          className="btn"
-          style={{ marginTop: 12 }}
+          className="dropzone"
           disabled={ocupado}
           data-testid="elegir-respaldo"
           onClick={() =>
@@ -162,33 +239,40 @@ function RestaurarRespaldo({ ocupado, tarea }: PropsTarea) {
             })
           }
         >
-          <Upload size={16} aria-hidden="true" />
-          Elegir archivo
+          <FileUp size={26} aria-hidden="true" />
+          Elegir archivo .{EXTENSION_RESPALDO}
+          <span className="small faint" style={{ fontWeight: 500 }}>Funciona con respaldos del iPad y de la computadora</span>
         </button>
       ) : !leido ? (
         <form
           className="form-col"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            tarea(async () => {
+            setError(null);
+            try {
               setLeido(await descifrarRespaldo(archivo.bytes, c));
-              return null;
-            });
+            } catch (er) {
+              setError(mensajeError(er));
+            }
           }}
         >
-          <p className="small">Archivo: <b>{archivo.nombre}</b></p>
+          <div className="card-inset small">Archivo: <b>{archivo.nombre}</b></div>
           <label className="field">
-            <span>Contraseña del respaldo</span>
-            <input type="password" autoComplete="current-password" value={c} onChange={(e) => setC(e.target.value)} data-testid="restaurar-c" />
+            <span className="label">Contraseña del respaldo</span>
+            <input type="password" autoComplete="current-password" value={c} onChange={(e) => setC(e.target.value)} aria-invalid={!!error} data-testid="restaurar-c" autoFocus />
+            {error && <span className="err" role="alert" data-testid="error-restaurar">{error}</span>}
           </label>
           <div className="row">
-            <button className="btn primary" type="submit" disabled={!c || ocupado} data-testid="abrir-respaldo">{ocupado ? 'Descifrando…' : 'Abrir respaldo'}</button>
-            <button className="btn ghost" type="button" onClick={() => setArchivo(null)}>Cancelar</button>
+            <button className="btn primary" type="submit" disabled={!c} data-testid="abrir-respaldo">Abrir respaldo</button>
+            <button className="btn ghost" type="button" onClick={cancelar}>Cancelar</button>
           </div>
         </form>
       ) : (
         <div className="form-col">
-          <p className="small">Respaldo del <b>{leido.creado}</b> con {resumen} registros.</p>
+          <div className="notice warn">
+            <TriangleAlert size={18} color="var(--warn-ink)" aria-hidden="true" />
+            <p className="small">Respaldo del <b>{leido.creado}</b> con {registros} registros. Tus datos actuales se van a reemplazar.</p>
+          </div>
           <div className="row">
             <button
               className="btn primary"
@@ -197,16 +281,14 @@ function RestaurarRespaldo({ ocupado, tarea }: PropsTarea) {
               onClick={() =>
                 tarea(async () => {
                   await api.restaurar(leido);
-                  setArchivo(null);
-                  setLeido(null);
-                  setC('');
+                  cancelar();
                   return 'Respaldo restaurado. Tus datos son los del respaldo.';
                 })
               }
             >
               Reemplazar mis datos
             </button>
-            <button className="btn ghost" onClick={() => (setArchivo(null), setLeido(null), setC(''))}>Cancelar</button>
+            <button className="btn ghost" onClick={cancelar}>Cancelar</button>
           </div>
         </div>
       )}
@@ -217,11 +299,18 @@ function RestaurarRespaldo({ ocupado, tarea }: PropsTarea) {
 function BorrarTodo({ ocupado, tarea }: PropsTarea) {
   const [texto, setTexto] = useState('');
   return (
-    <section className="card" aria-labelledby="t-borrar">
-      <h2 id="t-borrar">Borrar todos mis datos</h2>
-      <p className="muted small">Deja la app como nueva. No se puede deshacer: haz antes un respaldo. Escribe <b>BORRAR</b> para confirmar.</p>
-      <div className="row" style={{ marginTop: 12 }}>
-        <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Escribe BORRAR para confirmar" style={{ maxWidth: 180 }} data-testid="borrar-texto" />
+    <section className="card danger-zone" aria-labelledby="t-borrar">
+      <div className="card-head" style={{ marginBottom: 12 }}>
+        <div className="card-title">
+          <span className="icon-badge crit"><Trash2 size={18} aria-hidden="true" /></span>
+          <div>
+            <h2 id="t-borrar">Borrar todos mis datos</h2>
+            <p className="desc">Deja la app como nueva. No se puede deshacer: haz antes un respaldo. Escribe <b>BORRAR</b> para confirmar.</p>
+          </div>
+        </div>
+      </div>
+      <div className="row">
+        <input type="text" value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Escribe BORRAR para confirmar" placeholder="BORRAR" style={{ maxWidth: 200 }} data-testid="borrar-texto" />
         <button
           className="btn danger"
           disabled={texto !== 'BORRAR' || ocupado}

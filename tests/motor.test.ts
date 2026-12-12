@@ -102,6 +102,14 @@ describe('plan de deudas', () => {
     expect(r.advertencias).toContain('noSeLiquida');
     expect(r.meses).toBeNull();
   });
+  it('si los pagos no cubren los intereses, corta la simulación con cifras válidas', () => {
+    const r = simularPlan([{ id: 'x', nombre: 'X', saldo: pesos(30000), tasaAnual: 0.9, cobraIva: true, pagoMinimo: pesos(3000) }], pesos(1000), 'avalancha', { ...op, detalle: true });
+    expect(r.meses).toBeNull();
+    expect(r.advertencias).toEqual(expect.arrayContaining(['presupuestoMenorQueMinimos', 'noSeLiquida']));
+    expect(r.detalle!.length).toBeLessThan(600);
+    for (const m of r.detalle!) expect(Number.isSafeInteger(m.saldoTotal)).toBe(true);
+    expect(Number.isSafeInteger(r.costoFinanciero)).toBe(true);
+  });
   it('el detalle mes a mes cuadra con los totales', () => {
     const r = simularPlan([{ id: 'x', nombre: 'X', saldo: pesos(5000), tasaAnual: 0.5, cobraIva: false, pagoMinimo: pesos(500) }], pesos(1000), 'avalancha', { ...op, detalle: true });
     expect(r.detalle!.length).toBe(r.meses);

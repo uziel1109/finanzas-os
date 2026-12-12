@@ -113,6 +113,9 @@ export function simularPlan(deudas: readonly DeudaPlan[], presupuestoMensual: Ce
   const orden: string[] = [];
   let mes = 0;
   const pendientes = () => st.filter((s) => s.saldo > 0n);
+  // Si la deuda crece sin control (los pagos no cubren ni los intereses), se corta: nunca se va a liquidar
+  // y seguir 50 años produce cifras sin sentido.
+  const limiteCrecimiento = st.reduce((a, s) => a + s.saldo, 0n) * 10n;
 
   while (pendientes().length > 0 && mes < maxMeses) {
     mes++;
@@ -152,6 +155,7 @@ export function simularPlan(deudas: readonly DeudaPlan[], presupuestoMensual: Ce
         orden.push(s.d.id);
       }
     }
+    const saldoTotal = st.reduce((a, s) => a + s.saldo, 0n);
     if (op.detalle) {
       const pagos: PagoMes[] = [...delMes.entries()].map(([id, x]) => ({
         id,
@@ -160,8 +164,9 @@ export function simularPlan(deudas: readonly DeudaPlan[], presupuestoMensual: Ce
         pago: redondearACentavos(x.pago),
         saldoFinal: redondearACentavos(st.find((s) => s.d.id === id)!.saldo),
       }));
-      detalle.push({ mes, pagos, saldoTotal: redondearACentavos(st.reduce((a, s) => a + s.saldo, 0n)) });
+      detalle.push({ mes, pagos, saldoTotal: redondearACentavos(saldoTotal) });
     }
+    if (saldoTotal > limiteCrecimiento) break;
   }
   if (pendientes().length > 0) advertencias.add('noSeLiquida');
 

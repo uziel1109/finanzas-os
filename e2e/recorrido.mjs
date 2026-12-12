@@ -1,6 +1,12 @@
 // Recorrido común para escritorio y web: inicio, simulador de deudas y parámetros.
 import path from 'node:path';
 
+/** Va a una sección con la barra lateral o, en pantallas angostas, con la barra inferior. */
+export async function irA(page, id) {
+  const lateral = page.locator(`[data-testid=nav-${id}]`);
+  await ((await lateral.isVisible()) ? lateral : page.locator(`[data-testid=tab-${id}]`)).click();
+}
+
 export async function recorrido(page, { shots, prefijo }) {
   let failures = 0;
   const errors = [];
@@ -14,7 +20,7 @@ export async function recorrido(page, { shots, prefijo }) {
 
   console.log('▶ Inicio');
   await page.waitForSelector('[data-testid=escalera]', { timeout: 20000 });
-  check((await page.locator('[aria-current=step]').textContent()).includes('Diagnóstico'), 'La etapa actual es Diagnóstico');
+  check((await page.locator('[aria-current=step]').textContent()).replace(/\u00ad/g, '').includes('Diagnóstico'), 'La etapa actual es Diagnóstico');
   check((await page.textContent('[data-testid=requisitos]')).includes('Completar el diagnóstico'), 'Muestra qué falta para pasar de etapa');
   check((await page.locator('[aria-label=Bloqueada]').count()) === 1, 'La etapa Invertir aparece bloqueada');
   check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('6 '), 'Seis valores de mercado y fiscales por revisar');
@@ -32,6 +38,8 @@ export async function recorrido(page, { shots, prefijo }) {
   await shot('02-simulador');
 
   console.log('▶ Cambiar el presupuesto recalcula');
+  await page.locator('[data-testid=presupuesto-slider]').fill('700000'); // en centavos
+  check((await page.inputValue('[data-testid=presupuesto]')) === '7,000', 'El deslizador cambia el dinero mensual');
   await page.fill('[data-testid=presupuesto]', '6000');
   await page.waitForFunction(() => document.querySelector('[data-testid=costo-avalancha]')?.textContent !== '$8,694.20');
   const meses = Number((await page.textContent('[data-testid=meses-avalancha]')).split(' ')[0]);
@@ -46,7 +54,7 @@ export async function recorrido(page, { shots, prefijo }) {
   check((await page.locator('[data-testid=tabla-saldos] tbody tr').count()) === 11, 'La tabla muestra hoy + 10 meses');
 
   console.log('▶ Parámetros');
-  await page.click('[data-testid=nav-parametros]');
+  await irA(page, 'parametros');
   await page.waitForSelector('[data-testid=param-mercado]');
   check((await page.locator('.status', { hasText: 'Por confirmar' }).count()) === 6, 'Seis datos de mercado y fiscales por confirmar');
   await shot('03-parametros');

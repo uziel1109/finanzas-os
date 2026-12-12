@@ -1,6 +1,8 @@
 // Estado compartido de la interfaz: parámetros (con lo que guardaste) y perfil. Se recarga solo cuando cambian.
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { aplicarGuardados, valores, type Parametros, type Valores } from '@shared/parametros';
+import { aplicarGuardados, revisarParametros, valores, type Parametros, type Valores } from '@shared/parametros';
+import { determinarEtapa } from '@shared/etapas';
+import { hoy } from '@shared/fechas';
 import type { Consulta } from '@shared/db/localdb';
 import type { Fila, Tabla } from '@shared/db/esquema';
 import { api } from './api';
@@ -50,4 +52,19 @@ export function useTabla<T extends Tabla>(t: T, q?: Consulta) {
     return api.escuchar((x) => (x === '*' || x === t) && recargar());
   }, [recargar, t]);
   return { filas, recargar };
+}
+
+/** Etapa actual y lo que falta. Mientras no exista la captura del diagnóstico, sale de la etapa 0. */
+export function useEtapa() {
+  const { v, perfil } = useDatos();
+  return determinarEtapa(
+    { diagnosticoCompleto: perfil.diagnosticoCompleto, superavitMensual: 0, generaDeudaNueva: false, fondoLiquido: 0, gastosEsenciales: 0, mesesFondoObjetivo: perfil.mesesFondoObjetivo, mesesSeguidosNivelSano: 0, deudasActuales: [] },
+    v,
+  );
+}
+
+/** Parámetros por revisar (por confirmar, sin fecha o vencidos). */
+export function useAvisosParametros() {
+  const { params } = useDatos();
+  return revisarParametros(params, hoy());
 }

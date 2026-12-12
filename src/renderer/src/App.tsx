@@ -1,19 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Calculator, Database, Home, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Inicio } from './pages/Inicio';
 import { Simulador } from './pages/Simulador';
 import { ParametrosPage } from './pages/Parametros';
 import { Datos } from './pages/Datos';
+import { ToastProvider } from './components/Toasts';
+import { BarraInferior, BarraLateral, BarraSuperior, ICONOS, type ItemNav } from './components/Navegacion';
+import { useAvisosParametros, useDatos, useEtapa } from './datos';
+import { api } from './api';
 
 export type Pagina = 'inicio' | 'simulador' | 'parametros' | 'datos';
-type Tema = 'sistema' | 'claro' | 'oscuro';
-
-const PAGINAS: { id: Pagina; nombre: string; icono: typeof Home }[] = [
-  { id: 'inicio', nombre: 'Inicio', icono: Home },
-  { id: 'simulador', nombre: 'Simulador de deudas', icono: Calculator },
-  { id: 'parametros', nombre: 'Parámetros', icono: SlidersHorizontal },
-  { id: 'datos', nombre: 'Tus datos', icono: Database },
-];
+export type Tema = 'sistema' | 'claro' | 'oscuro';
 
 // Preferencia de interfaz (no es un dato financiero): se guarda en el navegador.
 function leerTema(): Tema {
@@ -24,6 +20,10 @@ function leerTema(): Tema {
 export function App() {
   const [pagina, setPagina] = useState<Pagina>('inicio');
   const [tema, setTema] = useState<Tema>(leerTema);
+  const { perfil } = useDatos();
+  const etapa = useEtapa().etapa;
+  const avisos = useAvisosParametros();
+  const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -32,36 +32,31 @@ export function App() {
     localStorage.setItem('finanzasos-tema', tema);
   }, [tema]);
 
+  const ir = (p: Pagina) => {
+    setPagina(p);
+    main.current?.scrollTo({ top: 0 });
+  };
+
+  const items: ItemNav[] = [
+    { id: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: ICONOS.inicio, grupo: 'Tu camino' },
+    { id: 'simulador', nombre: 'Simulador de deudas', corto: 'Simulador', icono: ICONOS.simulador, grupo: 'Herramientas' },
+    { id: 'parametros', nombre: 'Parámetros', corto: 'Parámetros', icono: ICONOS.parametros, grupo: 'Configuración', contador: avisos.length },
+    { id: 'datos', nombre: 'Tus datos', corto: 'Tus datos', icono: ICONOS.datos, grupo: 'Configuración', alerta: !perfil.ultimoRespaldo },
+  ];
+
   return (
-    <div className="shell">
-      <nav className="side" aria-label="Secciones">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 14h3v-4H2zM6.5 14h3V7h-3zM11 14h3V3h-3z" fill="currentColor" /></svg>
-          </div>
-          <span>FINANZAS OS</span>
-        </div>
-        {PAGINAS.map((p) => (
-          <button key={p.id} className="nav" data-testid={`nav-${p.id}`} aria-current={pagina === p.id ? 'page' : undefined} onClick={() => setPagina(p.id)}>
-            <p.icono size={18} aria-hidden="true" />
-            {p.nombre}
-          </button>
-        ))}
-        <div className="side-foot">
-          <div className="theme" role="group" aria-label="Tema">
-            <button aria-pressed={tema === 'sistema'} title="Como el sistema" aria-label="Tema como el sistema" onClick={() => setTema('sistema')}><Monitor size={16} /></button>
-            <button aria-pressed={tema === 'claro'} title="Claro" aria-label="Tema claro" onClick={() => setTema('claro')}><Sun size={16} /></button>
-            <button aria-pressed={tema === 'oscuro'} title="Oscuro" aria-label="Tema oscuro" onClick={() => setTema('oscuro')}><Moon size={16} /></button>
-          </div>
-          <span className="version">Versión {__APP_VERSION__} · vista previa</span>
-        </div>
-      </nav>
-      <main className="main">
-        {pagina === 'inicio' && <Inicio ir={setPagina} />}
-        {pagina === 'simulador' && <Simulador />}
-        {pagina === 'parametros' && <ParametrosPage />}
-        {pagina === 'datos' && <Datos />}
-      </main>
-    </div>
+    <ToastProvider>
+      <div className="app">
+        <BarraLateral items={items} pagina={pagina} ir={ir} etapa={etapa} tema={tema} setTema={setTema} escritorio={api.plataforma() === 'desktop'} />
+        <BarraSuperior etapa={etapa} ir={ir} />
+        <main className="main" ref={main}>
+          {pagina === 'inicio' && <Inicio ir={ir} />}
+          {pagina === 'simulador' && <Simulador />}
+          {pagina === 'parametros' && <ParametrosPage />}
+          {pagina === 'datos' && <Datos tema={tema} setTema={setTema} />}
+        </main>
+        <BarraInferior items={items} pagina={pagina} ir={ir} />
+      </div>
+    </ToastProvider>
   );
 }

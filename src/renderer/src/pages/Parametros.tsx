@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { Check, Info, Pencil, RotateCcw } from 'lucide-react';
+import { Check, ChevronDown, Pencil, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { hoy } from '@shared/fechas';
-import { DEFINICIONES, IDS_PARAMETROS, revisarParametros, validarParametro, type DefinicionParametro, type GrupoParametro, type ParametroId } from '@shared/parametros';
+import { DEFINICIONES, IDS_PARAMETROS, validarParametro, type AvisoParametro, type DefinicionParametro, type GrupoParametro, type ParametroId } from '@shared/parametros';
 import { Estado } from '../components/Estado';
+import { CampoAdornado } from '../components/Campos';
+import { useAvisar } from '../components/Toasts';
 import { api, mensajeError } from '../api';
-import { useDatos, useTabla } from '../datos';
+import { useAvisosParametros, useDatos, useTabla } from '../datos';
 
-const GRUPOS: { id: GrupoParametro; nombre: string }[] = [
-  { id: 'mercado', nombre: 'Mercado' },
-  { id: 'fiscal', nombre: 'Fiscales' },
-  { id: 'indicadores', nombre: 'Semáforo de indicadores' },
-  { id: 'deudas', nombre: 'Deudas' },
-  { id: 'nivelSano', nombre: 'Nivel sano de deuda' },
-  { id: 'fondo', nombre: 'Colchón y fondo de emergencia' },
-  { id: 'avisos', nombre: 'Avisos' },
+const REGLAS: { id: GrupoParametro; nombre: string; desc: string }[] = [
+  { id: 'indicadores', nombre: 'Semáforo de indicadores', desc: 'Cuándo un indicador está sano, en alerta o crítico' },
+  { id: 'deudas', nombre: 'Deudas', desc: 'Qué cuenta como tóxica o cara y señales de espiral' },
+  { id: 'nivelSano', nombre: 'Nivel sano de deuda', desc: 'Condiciones para pasar de pagar deudas a invertir' },
+  { id: 'fondo', nombre: 'Colchón y fondo de emergencia', desc: 'Meses de gastos esenciales' },
+  { id: 'avisos', nombre: 'Avisos', desc: 'Recordatorios y caducidad de datos' },
 ];
 
 function formatoValor(d: DefinicionParametro): string {
@@ -32,7 +32,6 @@ function formatoValor(d: DefinicionParametro): string {
   }
 }
 
-/** Valor como se escribe en el campo (porcentaje, pesos o número). */
 function aTexto(d: DefinicionParametro): string {
   if (d.tipo === 'fraccion') return String(Math.round(d.valor * 1e8) / 1e6);
   if (d.tipo === 'centavos') return (d.valor / 100).toFixed(2);
@@ -47,141 +46,160 @@ function deTexto(d: DefinicionParametro, t: string): number | null {
   return d.tipo === 'fraccion' ? Math.round(n * 1e6) / 1e8 : n;
 }
 
-const UNIDAD: Record<DefinicionParametro['tipo'], string> = { fraccion: '%', centavos: 'pesos', meses: 'meses', dias: 'días', numero: '' };
+const SUFIJO: Record<DefinicionParametro['tipo'], string | undefined> = { fraccion: '%', centavos: undefined, meses: 'meses', dias: 'días', numero: undefined };
+
+function estadoDe(d: DefinicionParametro, a: AvisoParametro | undefined, editado: boolean) {
+  if (a?.motivo === 'porConfirmar') return <Estado nivel="serious" texto="Por confirmar" />;
+  if (a?.motivo === 'sinFecha') return <Estado nivel="warn" texto="Sin fecha" />;
+  if (a?.motivo === 'vencido') return <Estado nivel="warn" texto={`Hace ${a.dias} días`} />;
+  if (d.caduca) return <Estado nivel="ok" texto="Al día" />;
+  return <Estado nivel="none" texto={editado ? 'Editada' : 'Regla'} />;
+}
 
 export function ParametrosPage() {
   const { params } = useDatos();
   const { filas: guardados } = useTabla('parametros');
+  const avisar = useAvisar();
   const [editando, setEditando] = useState<ParametroId | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const avisos = new Map(revisarParametros(params, hoy()).map((a) => [a.id, a]));
+  const avisos = new Map(useAvisosParametros().map((a) => [a.id, a]));
   const editados = new Set((guardados ?? []).map((g) => g.id));
-
-  const estado = (id: ParametroId) => {
-    const a = avisos.get(id);
-    if (a?.motivo === 'porConfirmar') return <Estado nivel="serious" texto="Por confirmar" />;
-    if (a?.motivo === 'sinFecha') return <Estado nivel="warn" texto="Sin fecha" />;
-    if (a?.motivo === 'vencido') return <Estado nivel="warn" texto={`Hace ${a.dias} días`} />;
-    if (params[id].caduca) return <Estado nivel="ok" texto="Al día" />;
-    return <Estado nivel="none" texto={editados.has(id) ? 'Regla editada' : 'Regla'} />;
-  };
+  const mercado = IDS_PARAMETROS.filter((id) => params[id].caduca);
+  const alDia = mercado.filter((id) => !avisos.has(id)).length;
 
   const confirmar = async (id: ParametroId) => {
-    setError(null);
     try {
       await api.guardar('parametros', { id, valor: params[id].valor, fuente: params[id].fuente, fechaDato: hoy(), confirmado: true });
+      avisar('ok', `${params[id].nombre}: confirmado.`);
     } catch (e) {
-      setError(mensajeError(e));
+      avisar('error', mensajeError(e));
     }
+  };
+  const restablecer = async (id: ParametroId) => {
+    await api.borrar('parametros', id);
+    avisar('info', `${params[id].nombre}: volvió al valor inicial.`);
   };
 
   return (
     <div className="page">
-      <header>
-        <p className="kick">Nada fijo en el código</p>
-        <h1>Parámetros</h1>
-        <p className="lead">Umbrales, tasas e impuestos que usa el motor. Cada uno tiene fuente y fecha. Los datos de mercado y fiscales avisan cuando llevan más de {params.parametros_caducan_dias.valor} días sin actualizarse.</p>
+      <header className="page-head">
+        <div>
+          <span className="eyebrow micro"><SlidersHorizontal size={14} aria-hidden="true" />Configuración</span>
+          <h1>Parámetros</h1>
+          <p className="sub">Nada está fijo en el código: tasas, impuestos y umbrales tienen fuente y fecha, y puedes cambiarlos.</p>
+        </div>
       </header>
-      <div className="notice">
-        <Info size={18} aria-hidden="true" />
-        <p className="small">
-          Los valores de mercado y fiscales empiezan como <b>propuestas por confirmar</b>. Revisa cada uno en su fuente y confírmalo, o escribe el valor actual con la fecha del dato.
-        </p>
-      </div>
-      {error && <p className="err" role="alert">{error}</p>}
-      {GRUPOS.map((g) => {
-        const ids = IDS_PARAMETROS.filter((id) => params[id].grupo === g.id);
-        return (
-          <section key={g.id} className="card" aria-labelledby={`g-${g.id}`}>
-            <h2 id={`g-${g.id}`}>{g.nombre}</h2>
-            <div className="table-wrap">
-              <table data-testid={`param-${g.id}`}>
-                <thead>
-                  <tr><th>Parámetro</th><th className="r">Valor</th><th>Fuente</th><th>Estado</th><th><span className="sr-only">Acciones</span></th></tr>
-                </thead>
-                <tbody>
-                  {ids.map((id) => (
-                    <FilaParametro
-                      key={id}
-                      id={id}
-                      d={params[id]}
-                      estado={estado(id)}
-                      editado={editados.has(id)}
-                      porRevisar={avisos.has(id)}
-                      abierta={editando === id}
-                      abrir={() => setEditando(editando === id ? null : id)}
-                      cerrar={() => setEditando(null)}
-                      confirmar={() => confirmar(id)}
-                    />
-                  ))}
-                </tbody>
-              </table>
+
+      <section className="card" aria-labelledby="t-mercado" data-testid="param-mercado">
+        <div className="card-head">
+          <div>
+            <h2 id="t-mercado">Datos de mercado y fiscales</h2>
+            <p className="desc">Revísalos en su fuente y confírmalos, o escribe el valor actual con la fecha del dato. Avisan cuando pasan {params.parametros_caducan_dias.valor} días.</p>
+          </div>
+          <div style={{ minWidth: 200 }}>
+            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+              <span className="small muted">Al día</span>
+              <b className="display">{alDia} de {mercado.length}</b>
             </div>
-          </section>
-        );
-      })}
+            <div className="bar" aria-hidden="true"><i style={{ width: `${(alDia / mercado.length) * 100}%` }} /></div>
+          </div>
+        </div>
+        <div className="pcards">
+          {mercado.map((id) => {
+            const d = params[id];
+            const a = avisos.get(id);
+            return (
+              <article key={id} className={`pcard${a ? ' pending' : ''}`} data-testid={`fila-${id}`}>
+                <div className="pcard-top">
+                  <span className="micro faint">{d.grupo === 'mercado' ? 'Mercado' : 'Fiscal'}</span>
+                  {estadoDe(d, a, editados.has(id))}
+                </div>
+                <h3>{d.nombre}</h3>
+                <div className="pval" data-testid={`valor-${id}`}>{formatoValor(d)}</div>
+                <div className="psrc">{d.fuente}{d.actualizado && ` · dato del ${d.actualizado}`}</div>
+                {d.nota && a && <div className="pnote">{d.nota}</div>}
+                {editando === id ? (
+                  <EditorParametro id={id} d={d} cerrar={() => setEditando(null)} />
+                ) : (
+                  <div className="actions">
+                    {a && (
+                      <button className="btn primary sm" onClick={() => confirmar(id)} data-testid={`confirmar-${id}`} title="El valor es correcto: lo verifiqué hoy en su fuente">
+                        <Check size={15} aria-hidden="true" />
+                        Confirmar
+                      </button>
+                    )}
+                    <button className="btn sm" onClick={() => setEditando(id)} data-testid={`editar-${id}`}>
+                      <Pencil size={14} aria-hidden="true" />
+                      Cambiar valor
+                    </button>
+                    {editados.has(id) && (
+                      <button className="btn ghost sm icon" onClick={() => restablecer(id)} data-testid={`restablecer-${id}`} title="Volver al valor inicial" aria-label="Volver al valor inicial">
+                        <RotateCcw size={15} />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="stack">
+        <div>
+          <h2>Reglas del sistema</h2>
+          <p className="small muted" style={{ marginTop: 4 }}>Los valores del prompt. Son tus políticas: no caducan.</p>
+        </div>
+        {REGLAS.map((g) => {
+          const ids = IDS_PARAMETROS.filter((id) => params[id].grupo === g.id);
+          const cambiados = ids.filter((id) => editados.has(id)).length;
+          return (
+            <details key={g.id} className="group" data-testid={`param-${g.id}`}>
+              <summary>
+                <span>{g.nombre}<span className="small muted" style={{ display: 'block', fontFamily: 'var(--font-ui)', fontWeight: 500, marginTop: 2 }}>{g.desc}</span></span>
+                {cambiados > 0 && <span className="chip brand">{cambiados} editada{cambiados === 1 ? '' : 's'}</span>}
+                <span className="chip">{ids.length}</span>
+                <ChevronDown className="chev" size={18} aria-hidden="true" />
+              </summary>
+              {ids.map((id) => {
+                const d = params[id];
+                return (
+                  <div key={id} data-testid={`fila-${id}`}>
+                    <div className="prow">
+                      <span>
+                        {d.nombre}
+                        {d.nota && <span className="small faint" style={{ display: 'block' }}>{d.nota}</span>}
+                      </span>
+                      <span className="pv" data-testid={`valor-${id}`}>{formatoValor(d)}</span>
+                      {estadoDe(d, avisos.get(id), editados.has(id))}
+                      <span className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+                        <button className="btn ghost sm icon" onClick={() => setEditando(editando === id ? null : id)} aria-expanded={editando === id} data-testid={`editar-${id}`} aria-label={`Cambiar ${d.nombre}`}>
+                          <Pencil size={15} />
+                        </button>
+                        {editados.has(id) && (
+                          <button className="btn ghost sm icon" onClick={() => restablecer(id)} data-testid={`restablecer-${id}`} aria-label="Volver al valor inicial" title="Volver al valor inicial">
+                            <RotateCcw size={15} />
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                    {editando === id && (
+                      <div className="prow-edit">
+                        <EditorParametro id={id} d={d} cerrar={() => setEditando(null)} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </details>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function FilaParametro(p: {
-  id: ParametroId;
-  d: DefinicionParametro;
-  estado: JSX.Element;
-  editado: boolean;
-  porRevisar: boolean;
-  abierta: boolean;
-  abrir: () => void;
-  cerrar: () => void;
-  confirmar: () => void;
-}) {
-  const { id, d } = p;
-  return (
-    <>
-      <tr data-testid={`fila-${id}`}>
-        <td>
-          {d.nombre}
-          {d.nota && <div className="small muted">{d.nota}</div>}
-        </td>
-        <td className="r num" style={{ whiteSpace: 'nowrap' }} data-testid={`valor-${id}`}>{formatoValor(d)}</td>
-        <td className="small muted">
-          {d.fuente}
-          {d.caduca && d.actualizado && <div>Dato del {d.actualizado}</div>}
-        </td>
-        <td>{p.estado}</td>
-        <td>
-          <div className="row-actions">
-            {p.porRevisar && (
-              <button className="btn sm" onClick={p.confirmar} data-testid={`confirmar-${id}`} title="El valor es correcto: lo verifiqué hoy en su fuente">
-                <Check size={14} aria-hidden="true" />
-                Confirmar
-              </button>
-            )}
-            <button className="btn sm ghost" onClick={p.abrir} aria-expanded={p.abierta} data-testid={`editar-${id}`}>
-              <Pencil size={14} aria-hidden="true" />
-              Editar
-            </button>
-            {p.editado && (
-              <button className="btn sm ghost" onClick={() => api.borrar('parametros', id)} data-testid={`restablecer-${id}`} title="Volver al valor inicial">
-                <RotateCcw size={14} aria-hidden="true" />
-                <span className="sr-only">Restablecer</span>
-              </button>
-            )}
-          </div>
-        </td>
-      </tr>
-      {p.abierta && (
-        <tr>
-          <td colSpan={5}>
-            <EditorParametro id={id} d={d} cerrar={p.cerrar} />
-          </td>
-        </tr>
-      )}
-    </>
-  );
-}
-
 function EditorParametro({ id, d, cerrar }: { id: ParametroId; d: DefinicionParametro; cerrar: () => void }) {
+  const avisar = useAvisar();
   const [texto, setTexto] = useState(aTexto(d));
   const [fuente, setFuente] = useState(d.fuente);
   const [fecha, setFecha] = useState(d.actualizado ?? hoy());
@@ -198,6 +216,7 @@ function EditorParametro({ id, d, cerrar }: { id: ParametroId; d: DefinicionPara
         if (errValor || valor === null) return;
         try {
           await api.guardar('parametros', { id, valor, fuente: d.caduca ? fuente : DEFINICIONES[id].fuente, fechaDato: d.caduca ? fecha : null, confirmado: true });
+          avisar('ok', `${d.nombre}: guardado.`);
           cerrar();
         } catch (er) {
           setError(mensajeError(er));
@@ -205,27 +224,27 @@ function EditorParametro({ id, d, cerrar }: { id: ParametroId; d: DefinicionPara
       }}
     >
       <label className="field">
-        <span>Valor {UNIDAD[d.tipo] && `(${UNIDAD[d.tipo]})`}</span>
-        <input type="text" inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)} aria-invalid={!!errValor} data-testid={`input-${id}`} autoFocus />
+        <span className="label">Nuevo valor</span>
+        <CampoAdornado pre={d.tipo === 'centavos' ? '$' : undefined} suf={SUFIJO[d.tipo]} value={texto} onChange={(e) => setTexto(e.target.value)} aria-invalid={!!errValor} data-testid={`input-${id}`} autoFocus />
         {errValor && <span className="err">{errValor}</span>}
       </label>
       {d.caduca && (
         <>
           <label className="field">
-            <span>Fuente</span>
+            <span className="label">Fuente</span>
             <input type="text" value={fuente} onChange={(e) => setFuente(e.target.value)} />
           </label>
           <label className="field">
-            <span>Fecha del dato</span>
+            <span className="label">Fecha del dato</span>
             <input type="date" value={fecha} max={hoy()} onChange={(e) => setFecha(e.target.value)} required data-testid={`fecha-${id}`} />
           </label>
         </>
       )}
-      <div className="row">
-        <button className="btn primary sm" type="submit" disabled={!!errValor} data-testid={`guardar-${id}`}>Guardar</button>
-        <button className="btn ghost sm" type="button" onClick={cerrar}>Cancelar</button>
-      </div>
       {error && <p className="err" role="alert">{error}</p>}
+      <div className="row">
+        <button className="btn ghost sm" type="button" onClick={cerrar}>Cancelar</button>
+        <button className="btn primary sm" type="submit" disabled={!!errValor} data-testid={`guardar-${id}`}>Guardar</button>
+      </div>
     </form>
   );
 }

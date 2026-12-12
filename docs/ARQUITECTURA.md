@@ -122,7 +122,21 @@ Las reglas del sistema (umbrales del semáforo, nivel sano, clasificación de de
 3. Convención de redondeo: alta precisión (actual, coincide con las pruebas) o redondeo mensual a centavos como el banco.
 4. GitHub Pages: el repositorio es privado; publicar la versión web requiere un plan de pago de GitHub y el sitio queda público (la app no guarda nada en el servidor). Se activa con la variable `PAGES_ENABLED = true`.
 
-## 7. Estructura del código
+## 7. Diseño de la interfaz
+
+Concepto: **el camino que sube**. Todo el sistema visual sale de la escalera de cinco etapas.
+
+- **Color**: tinta azul petróleo profunda (`--deep`, `--ink`) para la estructura y rosa de marca (`--brand`) solo para lo que importa ahora: la etapa actual, la acción principal y la estrategia elegida. Estados con la paleta reservada (bien, atención, serio, crítico), siempre con icono y texto, nunca solo color.
+- **Tipografía**: Space Grotesk para títulos y cifras grandes (con números tabulares), Inter para la interfaz. Las fuentes van dentro de la app (sin internet).
+- **Temas**: claro y oscuro elegidos por separado (no es una inversión automática); siguen al sistema o se fijan a mano.
+- **Navegación adaptable**: barra lateral con la etapa siempre visible (escritorio e iPad horizontal grande), riel compacto de iconos (iPad horizontal chico) y barra inferior tipo app (iPad vertical).
+- **Componentes**: tarjetas, chips de estado, campos con `$` y `%`, interruptores, deslizador, control segmentado, avisos flotantes, anillo de progreso e ilustraciones vectoriales propias.
+- **Gráficas**: paleta validada para daltonismo y contraste en ambos temas (avalancha en rosa, bola de nieve en azul), leyenda, etiquetas directas cuando las líneas se separan, información al pasar el cursor y vista de tabla.
+- **Movimiento**: entradas suaves y un pulso en "Estás aquí"; se apagan con "reducir movimiento" del sistema.
+
+Los tokens y componentes viven en `src/renderer/src/styles.css`.
+
+## 8. Estructura del código
 
 ```
 src/shared/       motor puro (sin Electron ni DOM)
