@@ -4,10 +4,10 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { formatoMXN, leerMonto, type Centavos } from '@shared/dinero';
 import { clasificarCosto, costoRealAnual, NOMBRE_CLASE, type ClaseDeuda } from '@shared/deudas';
 import { hoy, mesDe, nombreMes, sumarMeses } from '@shared/fechas';
-import { valores } from '@shared/parametros';
 import { compararEstrategias, type DeudaPlan, type Estrategia, type ResultadoPlan } from '@shared/planDeudas';
 import { Etiqueta } from '../components/Etiqueta';
 import { Estado, type NivelEstado } from '../components/Estado';
+import { useDatos } from '../datos';
 
 interface Fila {
   id: string;
@@ -39,7 +39,7 @@ const compacto = new Intl.NumberFormat('es-MX', { notation: 'compact', maximumFr
 const ejeY = (c: number) => `$${compacto.format(c / 100)}`;
 
 export function Simulador() {
-  const v = valores();
+  const { v } = useDatos();
   const [filas, setFilas] = useState<Fila[]>(EJEMPLO);
   const [presupuesto, setPresupuesto] = useState('4,000');
   const [elegida, setElegida] = useState<Estrategia>('avalancha');

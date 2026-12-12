@@ -17,6 +17,8 @@ export const ES_REVOLVENTE: Record<TipoDeuda, boolean> = {
   otro: false,
 };
 
+export const TIPOS_DEUDA = Object.keys(ES_REVOLVENTE) as TipoDeuda[];
+
 export interface Deuda {
   id: string;
   acreedor: string;

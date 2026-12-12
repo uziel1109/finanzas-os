@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
-import { Calculator, Home, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
+import { Calculator, Database, Home, Monitor, Moon, SlidersHorizontal, Sun } from 'lucide-react';
 import { Inicio } from './pages/Inicio';
 import { Simulador } from './pages/Simulador';
 import { ParametrosPage } from './pages/Parametros';
+import { Datos } from './pages/Datos';
 
-export type Pagina = 'inicio' | 'simulador' | 'parametros';
+export type Pagina = 'inicio' | 'simulador' | 'parametros' | 'datos';
 type Tema = 'sistema' | 'claro' | 'oscuro';
 
 const PAGINAS: { id: Pagina; nombre: string; icono: typeof Home }[] = [
   { id: 'inicio', nombre: 'Inicio', icono: Home },
   { id: 'simulador', nombre: 'Simulador de deudas', icono: Calculator },
   { id: 'parametros', nombre: 'Parámetros', icono: SlidersHorizontal },
+  { id: 'datos', nombre: 'Tus datos', icono: Database },
 ];
 
 // Preferencia de interfaz (no es un dato financiero): se guarda en el navegador.
@@ -58,6 +60,7 @@ export function App() {
         {pagina === 'inicio' && <Inicio ir={setPagina} />}
         {pagina === 'simulador' && <Simulador />}
         {pagina === 'parametros' && <ParametrosPage />}
+        {pagina === 'datos' && <Datos />}
       </main>
     </div>
   );

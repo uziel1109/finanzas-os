@@ -17,6 +17,7 @@ export async function recorrido(page, { shots, prefijo }) {
   check((await page.locator('[aria-current=step]').textContent()).includes('Diagnóstico'), 'La etapa actual es Diagnóstico');
   check((await page.textContent('[data-testid=requisitos]')).includes('Completar el diagnóstico'), 'Muestra qué falta para pasar de etapa');
   check((await page.locator('[aria-label=Bloqueada]').count()) === 1, 'La etapa Invertir aparece bloqueada');
+  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('6 '), 'Seis valores de mercado y fiscales por revisar');
   await shot('01-inicio');
 
   console.log('▶ Simulador de deudas (prueba de aceptación 3)');

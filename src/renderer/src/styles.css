@@ -20,6 +20,7 @@
   --warn: #fbb315;
   --serious: #f18a59;
   --crit: #dc3c3d;
+  --err-ink: #b3201f;
   --radius: 14px;
   font-family: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -39,6 +40,7 @@
     --series-2: #e76624;
     --grid: #164253;
     --axis: #3f6b7c;
+    --err-ink: #ff9b9b;
   }
 }
 :root[data-theme='dark'] {
@@ -56,6 +58,7 @@
   --series-2: #e76624;
   --grid: #164253;
   --axis: #3f6b7c;
+  --err-ink: #ff9b9b;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -158,7 +161,7 @@ input[type='text'], input[type='number'], select { min-height: 40px; border: 1px
 input[aria-invalid='true'] { border-color: var(--crit); box-shadow: 0 0 0 1px var(--crit); }
 .check { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--pk); }
-.err { color: var(--crit); font-size: 12.5px; font-weight: 600; }
+.err, .field > span.err { color: var(--err-ink); font-size: 12.5px; font-weight: 600; }
 
 /* ---------- Resultados del simulador ---------- */
 .plan { display: flex; flex-direction: column; gap: 12px; }
@@ -183,3 +186,13 @@ input[aria-invalid='true'] { border-color: var(--crit); box-shadow: 0 0 0 1px va
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .group-title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--soft); margin: 4px 0 0; }
+.form-col { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; align-items: flex-start; }
+.form-col .field { width: min(100%, 340px); }
+input[type='password'], input[type='date'] { min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 0 10px; width: 100%; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.danger { background: var(--crit); border-color: var(--crit); color: #fff; }
+.notice-error { border-color: var(--crit); }
+.notice-ok { border-color: var(--ok); }
+.param-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; padding: 10px 0 4px; }
+.row-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.btn.sm { min-height: 34px; padding: 0 12px; font-size: 13px; }

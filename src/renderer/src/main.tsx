@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/space-grotesk';
 import './styles.css';
 import { App } from './App';
+import { DatosProvider } from './datos';
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -28,14 +29,28 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
   }
 }
 
-if (__PLATFORM__ === 'web' && 'serviceWorker' in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+function fallaArranque(mensaje: string) {
+  const root = document.getElementById('root')!;
+  root.innerHTML = '<div class="page"><div class="card"><h2>FINANZAS OS no pudo iniciar</h2><p class="muted"></p></div></div>';
+  root.querySelector('p')!.textContent = mensaje;
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-  </React.StrictMode>,
-);
+async function arrancar() {
+  // Sin el puente de Electron estamos en la versión web (iPad/navegador): se crea el puente local.
+  if (!window.finanzasos) {
+    const { crearPuenteWeb } = await import('./web/bridge');
+    window.finanzasos = await crearPuenteWeb();
+    if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      <ErrorBoundary>
+        <DatosProvider>
+          <App />
+        </DatosProvider>
+      </ErrorBoundary>
+    </React.StrictMode>,
+  );
+}
+
+arrancar().catch((e) => fallaArranque(e instanceof Error ? e.message : String(e)));

@@ -14,7 +14,14 @@ FINANZAS OS es una app de finanzas personales para México, de escritorio (Windo
 
 ## Estado
 
-Versión 0.1.0, **vista previa**. Ya incluye el motor de cálculo probado, el simulador de deudas (avalancha y bola de nieve) y la pantalla de parámetros. La propuesta de arquitectura, base de datos y pantallas está en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md), en espera de confirmación. Todavía no se guarda ningún dato.
+Versión 0.1.0, **vista previa**. Ya incluye:
+
+- El motor de cálculo probado y el simulador de deudas (avalancha y bola de nieve).
+- La base de datos local (SQLite) en escritorio y en iPad, con validación de cada dato.
+- Parámetros editables con fuente y fecha, y avisos cuando un dato de mercado envejece.
+- Respaldos cifrados con contraseña, restauración, exportación JSON y borrado total.
+
+Lo siguiente son las pantallas de captura de la fase 1: diagnóstico guiado, gastos fijos, deudas, movimientos, presupuesto y plan de la quincena. Detalles en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Instalar y usar
 
@@ -57,13 +64,15 @@ Las pruebas de aceptación del prompt (`tests/aceptacion.test.ts`) verifican, en
 - $2,000 al mes al 10 % durante 10 años: $409,689.96.
 - Rendimiento real de 10 % con 4 % de inflación: 5.77 % (Fisher).
 - El módulo de inversión bloqueado mientras exista deuda revolvente cara.
+- Los datos persisten al cerrar y reabrir, y restaurar un respaldo reproduce exactamente el mismo diagnóstico.
 
 ## Privacidad
 
 - Sin telemetría y sin conexiones: la app de escritorio bloquea cualquier petición externa y la versión web solo carga sus propios archivos.
 - Montos en centavos enteros; cálculos explicables (cada número dice si es DATO, CÁLCULO, ESTIMACIÓN o RECOMENDACIÓN).
-- Respaldos cifrados con contraseña (en la siguiente fase, junto con la base de datos).
+- Respaldos cifrados con contraseña (PBKDF2 con 600,000 iteraciones + AES-256-GCM). Un respaldo del iPad se restaura en la computadora y al revés.
+- Dónde están tus datos: en escritorio, en la carpeta de la app (`datos/finanzas.db`, con una copia de la versión anterior); en el iPad, en el almacenamiento del navegador. En iPad, agrégala a la pantalla de inicio para que Safari no borre los datos.
 
 ## Documentación
 
-- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): decisiones técnicas, convenciones de cálculo, esquema propuesto y pantallas.
+- [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): decisiones técnicas, convenciones de cálculo, esquema de la base de datos y pantallas.

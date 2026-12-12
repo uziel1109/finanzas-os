@@ -1,8 +1,7 @@
 # FINANZAS OS: arquitectura y propuesta para confirmar
 
-> **Estado:** propuesta en espera de confirmación (paso 1 de "Antes de empezar" del prompt).
-> El motor de cálculo, el andamiaje y el simulador de deudas ya están hechos y probados.
-> La base de datos y las pantallas de captura se construyen cuando confirmes las secciones 3, 4 y 5.
+> **Estado:** arquitectura confirmada. Ya están hechos y probados el motor de cálculo, la base de datos local
+> (escritorio y web), los respaldos cifrados y los parámetros editables. Siguen las pantallas de captura de la fase 1.
 
 ## 1. Qué ya está hecho
 
@@ -11,7 +10,9 @@
 | Andamiaje Electron + React 18 + TypeScript + electron-vite, versión web (PWA) que abre sin conexión | Listo |
 | Motor financiero en `src/shared/` (funciones puras) | Listo, con 38 pruebas unitarias |
 | Pruebas de aceptación 1 a 6 del prompt | Pasan con los números exactos |
-| Pantallas: Inicio (etapas), Simulador de deudas, Parámetros | Vista previa sin guardar datos |
+| Base de datos local (sql.js): 17 tablas, validación, migraciones aditivas, archivo en escritorio e IndexedDB en web | Lista, con pruebas |
+| Respaldos cifrados (PBKDF2 + AES-256-GCM), exportación JSON y borrado total | Listos; prueba de aceptación 8 pasa |
+| Pantallas: Inicio (etapas), Simulador de deudas, Parámetros (editar y confirmar), Tus datos (respaldos) | Listas |
 | Pruebas de extremo a extremo: escritorio (Electron) y web en iPad (Chromium y WebKit) | Listas |
 | GitHub Actions: pruebas en cada push; instaladores con etiqueta `v*`; GitHub Pages opcional | Listo |
 
@@ -33,7 +34,7 @@
 - **Un solo motor y un solo esquema** para escritorio y web: `src/shared/` contiene la lógica financiera y la capa `LocalDB` (sql.js) con sus migraciones. Escritorio y web solo cambian dónde se guardan los bytes (archivo o IndexedDB). Es el mismo patrón que ya funciona en BODY OS.
 - **El motor es puro**: recibe datos y parámetros y devuelve resultados. No lee la base de datos ni la hora del sistema; así cada cálculo se prueba de forma aislada.
 - **Lo calculado no se guarda**: indicadores, planes y etapas se recalculan al vuelo. La excepción son las **fotos mensuales** (`fotos_mensuales`): al cerrar cada mes se guarda una foto para la evolución del diagnóstico y para contar los meses seguidos de nivel sano.
-- **Privacidad**: sin red. CSP con `connect-src 'self'`, el proceso principal bloquea cualquier petición externa, sin permisos de cámara/micrófono, `sandbox` activado y corrector ortográfico desactivado (descargaba diccionarios de Google). Cuando se agregue la IA opcional, se abrirá solo `https://api.anthropic.com` y únicamente si la activas.
+- **Privacidad**: sin red. CSP con `connect-src 'self'`, el proceso principal bloquea cualquier petición externa, sin permisos de cámara/micrófono y `sandbox` activado. El corrector ortográfico de Chromium descargaba diccionarios de Google aunque estuviera desactivado en la ventana: se desactiva en la sesión, sin idiomas. La prueba de escritorio graba el registro de red de Chromium y falla si aparece cualquier conexión externa. Cuando se agregue la IA opcional, se abrirá solo `https://api.anthropic.com` y únicamente si la activas.
 - **Respaldos cifrados**: PBKDF2 + AES-256-GCM con WebCrypto (funciona igual en escritorio y en iPad, así un respaldo del iPad se restaura en la computadora y al revés).
 - **Clave de la IA** (fase 3): en escritorio, cifrada con el llavero del sistema (`safeStorage`); en web, cifrada con tu PIN.
 
@@ -49,32 +50,39 @@
 - **Costo real anual** = tasa × (1 + IVA si aplica) + comisiones y seguros anuales / saldo (ESTIMACIÓN).
 - **Avalancha** ordena por costo efectivo (tasa × 1.16 si cobra IVA); empate → menor saldo. **Bola de nieve** ordena por saldo actual; empate → mayor costo.
 
-## 3. Esquema de la base de datos (propuesta)
+## 3. Esquema de la base de datos
 
-Todas las tablas usan `id TEXT` (UUID), `creado`/`actualizado` en texto local y montos `INTEGER` en centavos. Migraciones numeradas en `meta.version_esquema`.
+Definido en `src/shared/db/esquema.ts`: de ahí salen el SQL, la validación y los tipos de TypeScript. Todas las tablas tienen `id TEXT` (UUID), `creado`/`actualizado` en hora local y montos `INTEGER` en centavos. Los nombres de columnas van en camelCase, igual que en el motor (`tasaAnual`, `pagoMinimo`).
+
+- **Cambios aditivos** (tabla o columna nueva): se aplican solos al abrir. **Cambios de datos** (renombrar, mover): migraciones numeradas en `MIGRACIONES` (`src/shared/db/localdb.ts`); la versión vive en `meta.version_esquema`. Una base creada por una versión más nueva no se abre (para no dañarla).
+- **Validación en cada escritura**: centavos enteros (nunca float), opciones permitidas, rangos, fechas `AAAA-MM-DD`, meses `AAAA-MM` y referencias existentes. No se puede borrar una fila que otras usan (por ejemplo, una cuenta con movimientos).
+- **Persistencia**: cada cambio guarda la base completa. En escritorio, en `datos/finanzas.db` con escritura atómica (temporal + rename) y una copia `finanzas.anterior.db` al abrir; una sola instancia de la app a la vez. En web, en IndexedDB; una sola pestaña a la vez (Web Locks) y petición de almacenamiento persistente.
+- **Datos iniciales**: 21 categorías editables y el perfil.
+
+Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecuencia` (la luz de CFE es bimestral) y el motor los convierte a mensual (`mensualizar`); los MSI guardan `primerMes` y `totalMensualidades` (lo que falta se calcula); el perfil guarda la fecha del último respaldo; las cuentas marcan `esColchon` para saber qué dinero es colchón o fondo.
 
 | Tabla | Columnas principales | Para qué |
 |---|---|---|
 | `meta` | clave, valor | versión del esquema, fecha del último respaldo |
-| `perfil` | estabilidad_ingreso (estable/variable), meses_fondo_objetivo, inicio_plan, desbloqueo_inversion_manual, pin_hash | preferencias del sistema |
-| `parametros` | id, valor, fuente, actualizado, confirmado | solo los que cambies; el resto sale de los valores por defecto |
-| `ingresos` | nombre, tipo (fijo/variable), monto_mensual, frecuencia (quincenal/mensual/semanal), dias_pago | flujo y plan de la quincena |
-| `cuentas` | nombre, tipo (efectivo/débito/crédito/inversión), institución, limite_credito, saldo_inicial, deuda_id | dónde está el dinero |
-| `categorias` | nombre, padre_id, tipo (NECESIDAD/DESEO/AHORRO_INVERSION/DEUDA), esencial | gastos esenciales para colchón y fondo |
-| `gastos_fijos` | nombre, categoria_fijo, monto_mensual, dia_cargo, cuenta_id, fin_contrato, renovacion, detalle_plan (JSON: GB, velocidad, canales), uso_real (JSON), ultimo_uso | módulo 1 y suscripciones |
-| `deudas` | acreedor, tipo, saldo, tasa_anual, cat, cobra_iva, pago_minimo, pago_no_intereses, limite_credito, cargos_anuales, dia_corte, dia_limite, totalero, cuenta_id, liquidada_en | módulo 2 |
-| `msi` | cuenta_id, descripcion, mensualidad, mensualidades_restantes, fecha_fin | MSI como pagos fijos con fin |
-| `pagos_deuda` | deuda_id, fecha, monto, a_tiempo | atrasos y "solo pago el mínimo" |
-| `movimientos` | fecha, monto (con signo), cuenta_id, categoria_id, comercio, nota, origen (manual/importado), huella_importacion, transferencia_id | registro; las transferencias entre tus cuentas se ligan con `transferencia_id` y no cuentan como gasto ni ingreso |
-| `reglas_categoria` | patron, categoria_id, prioridad | "si contiene UBER EATS → Comida a domicilio" |
-| `mapeos_importacion` | banco, columnas (JSON) | fase 2 |
-| `presupuestos` | periodo (`AAAA-MM` o `AAAA-MM-Q1/Q2`), categoria_id, monto | base cero |
-| `plan_quincena` | fecha_pago, partidas (JSON: destino, monto, hecho) | casillas de cada día de pago |
-| `recortes` | descripcion, monto_mensual, desde, destino (deudas/inversión), activo | plan de recorte y racha |
-| `fotos_mensuales` | mes (PK), foto (JSON: `FotoMes` + indicadores) | evolución y nivel sano |
+| `perfil` | estabilidadIngreso, mesesFondoObjetivo, inicioPlan, diagnosticoCompleto, desbloqueoInversionManual, ultimoRespaldo | preferencias del sistema (una sola fila) |
+| `parametros` | id, valor, fuente, fechaDato, confirmado | solo los que cambies; el resto sale de los valores por defecto |
+| `ingresos` | nombre, tipo (fijo/variable), monto, frecuencia, diasPago, cuentaId, activo | flujo y plan de la quincena |
+| `cuentas` | nombre, tipo (efectivo/débito/crédito/inversión), institucion, limiteCredito, saldoInicial, fechaSaldoInicial, deudaId, esColchon, archivada | dónde está el dinero |
+| `categorias` | nombre, padreId, tipo (NECESIDAD/DESEO/AHORRO_INVERSION/DEUDA/INGRESO), esencial, orden, archivada | gastos esenciales para colchón y fondo |
+| `gastosFijos` | nombre, categoria, monto, frecuencia, esencial, diaCargo, cuentaId, finContrato, renovacion, detallePlan (JSON), usoReal (JSON), ultimoUso, notas, activo | módulo 1 y suscripciones |
+| `deudas` | acreedor, tipo, saldo, fechaSaldo, tasaAnual, cat, cobraIva, pagoMinimo, pagoNoIntereses, limiteCredito, cargosAnuales, diaCorte, diaLimitePago, totalero, cuentaId, liquidada, notas | módulo 2 |
+| `msi` | descripcion, deudaId, mensualidad, totalMensualidades, primerMes | MSI como pagos fijos con fin |
+| `pagosDeuda` | deudaId, fecha, monto, aTiempo, movimientoId | atrasos y "solo pago el mínimo" |
+| `movimientos` | fecha, monto (con signo), cuentaId, categoriaId, comercio, nota, origen (manual/importado), huella, transferenciaId, deudaId | registro; las dos patas de una transferencia comparten `transferenciaId` y no cuentan como gasto ni ingreso |
+| `reglasCategoria` | patron, categoriaId, prioridad | "si contiene UBER EATS → Comida a domicilio" |
+| `mapeosImportacion` | banco, columnas (JSON) | fase 2 |
+| `presupuestos` | periodo (`AAAA-MM` o `AAAA-MM-Q1/Q2`), categoriaId, concepto, monto | base cero |
+| `planQuincena` | fechaPago, partidas (JSON: destino, monto, hecho) | casillas de cada día de pago |
+| `recortes` | descripcion, montoMensual, desde, destino (deudas/fondo/inversión), activo | plan de recorte y racha |
+| `fotosMensuales` | id = mes, foto (JSON: `FotoMes` + indicadores) | evolución y nivel sano |
 | Fase 3 | `instrumentos`, `portafolio_movimientos`, `metas`, `catalogo_planes` | inversión, metas, catálogo de telecom |
 
-## 4. Pantallas (propuesta)
+## 4. Pantallas
 
 **Fase 1 (MVP)**
 
@@ -107,10 +115,10 @@ Desde aquí no puedo consultar Banxico ni INEGI (la red de este entorno no lo pe
 
 Las reglas del sistema (umbrales del semáforo, nivel sano, clasificación de deudas, fondo de 3 a 6 meses, aviso al 80 %, 60 días) usan los valores del prompt y no caducan; se pueden editar.
 
-## 6. Decisiones que necesito que confirmes
+## 6. Decisiones pendientes
 
-1. Arquitectura (sección 2), esquema (sección 3) y lista de pantallas (sección 4).
-2. Valores actuales de inflación, Banxico y Cetes; confirmar IVA, ISR y UMA (sección 5).
+1. ~~Arquitectura, esquema y pantallas~~: confirmado.
+2. Valores actuales de inflación, Banxico y Cetes; confirmar IVA, ISR y UMA (sección 5). Se pueden confirmar o editar en la pantalla Parámetros.
 3. Convención de redondeo: alta precisión (actual, coincide con las pruebas) o redondeo mensual a centavos como el banco.
 4. GitHub Pages: el repositorio es privado; publicar la versión web requiere un plan de pago de GitHub y el sitio queda público (la app no guarda nada en el servidor). Se activa con la variable `PAGES_ENABLED = true`.
 
@@ -127,9 +135,12 @@ src/shared/       motor puro (sin Electron ni DOM)
   nivelSano.ts    5 condiciones y meses seguidos
   etapas.ts       etapas 0 a 4, bloqueo de inversión, costo de invertir con deuda
   inversion.ts    valor futuro, rendimiento real (Fisher), rendimiento real neto, XIRR
-src/main/         proceso principal de Electron
+  frecuencias.ts  montos semanales, quincenales, bimestrales… a mensual
+  respaldo.ts     respaldos cifrados con contraseña (WebCrypto)
+  db/             esquema, LocalDB (sql.js) y canales comunes de datos
+src/main/         proceso principal de Electron (archivo de la base, diálogos de archivo)
 src/preload/      puente seguro
-src/renderer/     interfaz React (pantallas, componentes, service worker)
+src/renderer/     interfaz React (pantallas, componentes, service worker, puente web con IndexedDB)
 tests/            Vitest: aceptación y motor
 e2e/              Playwright: escritorio y web (iPad)
 ```

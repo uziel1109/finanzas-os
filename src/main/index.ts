@@ -1,8 +1,11 @@
-// Proceso principal de Electron: ventana segura, sin conexiones externas.
-// La base de datos local (SQLite con sql.js), los respaldos cifrados y la IA opcional se agregan
-// cuando se confirme la propuesta de arquitectura (docs/ARQUITECTURA.md).
-import { app, BrowserWindow, ipcMain, session, shell } from 'electron';
+// Proceso principal de Electron: ventana segura, base de datos local y archivos (respaldos); sin conexiones externas.
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import fs from 'node:fs';
 import path from 'node:path';
+import initSqlJs from 'sql.js';
+import { abrirArchivo } from './db';
+import { crearManejadores } from '../shared/db/canales';
+import type { LocalDB } from '../shared/db/localdb';
 
 // Permite aislar los datos en pruebas automatizadas.
 if (process.env.FINANZASOS_USER_DATA) app.setPath('userData', process.env.FINANZASOS_USER_DATA);
@@ -11,6 +14,25 @@ if (process.env.FINANZASOS_USER_DATA) app.setPath('userData', process.env.FINANZ
 app.commandLine.appendSwitch('lang', 'es-MX');
 
 let win: BrowserWindow | null = null;
+let db: LocalDB;
+const dirDatos = () => path.join(app.getPath('userData'), 'datos');
+const MAX_ARCHIVO = 50 * 1024 * 1024;
+
+// Una sola instancia: dos procesos escribiendo el mismo archivo perderían datos.
+if (!app.requestSingleInstanceLock()) app.quit();
+app.on('second-instance', () => {
+  if (win) {
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  }
+});
+
+async function iniciarDatos() {
+  const wasm = require.resolve('sql.js/dist/sql-wasm.wasm').replace('app.asar', 'app.asar.unpacked');
+  const SQL = await initSqlJs({ wasmBinary: fs.readFileSync(wasm) as unknown as ArrayBuffer });
+  db = abrirArchivo(SQL, path.join(dirDatos(), 'finanzas.db'));
+  await db.esperarGuardado();
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -55,7 +77,12 @@ function handle(channel: string, fn: (...args: unknown[]) => unknown) {
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // El corrector ortográfico de Chromium descarga diccionarios de Google (redirector.gvt1.com) aunque la
+  // ventana lo tenga desactivado: sin idiomas y con la descarga apuntando a una dirección local inexistente.
+  session.defaultSession.setSpellCheckerEnabled(false);
+  session.defaultSession.setSpellCheckerLanguages([]);
+  session.defaultSession.setSpellCheckerDictionaryDownloadURL('http://127.0.0.1:9/');
   // Sin telemetría ni conexiones: se bloquea cualquier petición de red que no sea a archivos de la propia app.
   session.defaultSession.webRequest.onBeforeRequest((details, cb) => {
     const u = details.url;
@@ -63,9 +90,29 @@ app.whenReady().then(() => {
     cb({ cancel: !local });
   });
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
-  session.defaultSession.setSpellCheckerEnabled(false);
 
-  handle('app:info', () => ({ version: app.getVersion(), userData: app.getPath('userData') }));
+  try {
+    await iniciarDatos();
+  } catch (e) {
+    dialog.showErrorBox('FINANZAS OS no pudo abrir tus datos', `${e instanceof Error ? e.message : String(e)}\n\nTu archivo no se modificó. Carpeta de datos: ${dirDatos()}`);
+    app.quit();
+    return;
+  }
+  for (const [canal, fn] of Object.entries(crearManejadores(db))) handle(canal, fn as (...a: unknown[]) => unknown);
+  handle('app:info', () => ({ version: app.getVersion(), carpetaDatos: dirDatos() }));
+  // Archivos (respaldos y exportaciones): siempre con el diálogo del sistema; la interfaz nunca toca rutas.
+  handle('archivo:guardar', async (bytes, nombre, extension) => {
+    const r = await dialog.showSaveDialog(win!, { defaultPath: String(nombre), filters: [{ name: String(extension).toUpperCase(), extensions: [String(extension)] }] });
+    if (r.canceled || !r.filePath) return null;
+    fs.writeFileSync(r.filePath, bytes as Uint8Array);
+    return path.basename(r.filePath);
+  });
+  handle('archivo:abrir', async (extensiones) => {
+    const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Respaldo', extensions: extensiones as string[] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    if (fs.statSync(r.filePaths[0]).size > MAX_ARCHIVO) throw new Error('El archivo es demasiado grande.');
+    return { nombre: path.basename(r.filePaths[0]), bytes: new Uint8Array(fs.readFileSync(r.filePaths[0])) };
+  });
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

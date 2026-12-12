@@ -33,10 +33,10 @@ export interface ResumenFijos {
   porCategoria: Record<CategoriaFijo, Centavos>;
 }
 
-const CATEGORIAS: CategoriaFijo[] = ['vivienda', 'hipoteca', 'servicios', 'telecom', 'transporte', 'seguros', 'educacion', 'salud', 'suscripciones', 'msi', 'deudaConsumo', 'otro'];
+export const CATEGORIAS_FIJO: readonly CategoriaFijo[] = ['vivienda', 'hipoteca', 'servicios', 'telecom', 'transporte', 'seguros', 'educacion', 'salud', 'suscripciones', 'msi', 'deudaConsumo', 'otro'];
 
 export function resumirGastosFijos(fijos: readonly GastoFijo[]): ResumenFijos {
-  const por = Object.fromEntries(CATEGORIAS.map((c) => [c, 0])) as Record<CategoriaFijo, Centavos>;
+  const por = Object.fromEntries(CATEGORIAS_FIJO.map((c) => [c, 0])) as Record<CategoriaFijo, Centavos>;
   for (const g of fijos) por[g.categoria] = sumar([por[g.categoria], g.mensual]);
   const pagosDeudaConsumo = sumar([por.deudaConsumo, por.msi]);
   return {

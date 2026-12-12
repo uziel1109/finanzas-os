@@ -146,3 +146,41 @@ export function revisarParametros(p: Parametros, fechaHoy: Dia): AvisoParametro[
   }
   return avisos;
 }
+
+/** Valor guardado por la persona (fila de la tabla `parametros`). */
+export interface ParametroGuardado {
+  id: string;
+  valor: number;
+  fuente: string | null;
+  fechaDato: string | null;
+  confirmado: boolean;
+}
+
+/** Combina los valores por defecto con los que guardó la persona. Ignora ids desconocidos. */
+export function aplicarGuardados(guardados: readonly ParametroGuardado[], base: Parametros = parametrosIniciales()): Parametros {
+  const p = structuredClone(base) as Parametros;
+  for (const g of guardados) {
+    if (!(g.id in p)) continue;
+    const id = g.id as ParametroId;
+    p[id] = { ...p[id], valor: g.valor, fuente: g.fuente ?? p[id].fuente, actualizado: g.fechaDato ?? p[id].actualizado, confirmado: g.confirmado };
+  }
+  return p;
+}
+
+/** Valida un valor antes de guardarlo; devuelve el mensaje de error o null. */
+export function validarParametro(id: ParametroId, valor: number): string | null {
+  const d = DEFINICIONES[id];
+  if (!Number.isFinite(valor)) return 'Escribe un número.';
+  switch (d.tipo) {
+    case 'fraccion':
+      return valor < 0 || valor > 10 ? 'Debe estar entre 0 % y 1,000 %.' : null;
+    case 'centavos':
+      return Number.isSafeInteger(valor) && valor >= 0 ? null : 'Debe ser un monto válido.';
+    case 'meses':
+      return valor > 0 && valor <= 120 ? null : 'Debe estar entre 1 y 120 meses.';
+    case 'dias':
+      return Number.isInteger(valor) && valor > 0 && valor <= 3650 ? null : 'Debe ser un número entero de días.';
+    default:
+      return null;
+  }
+}

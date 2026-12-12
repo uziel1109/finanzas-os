@@ -1,17 +1,18 @@
 import { ArrowRight, CircleCheck, Circle, Info, Lock, TriangleAlert } from 'lucide-react';
 import { ETAPAS, determinarEtapa } from '@shared/etapas';
 import { hoy } from '@shared/fechas';
-import { parametrosIniciales, revisarParametros, valores } from '@shared/parametros';
+import { revisarParametros } from '@shared/parametros';
 import type { Pagina } from '../App';
+import { useDatos } from '../datos';
 
 const ALTURAS = [46, 58, 70, 84, 100];
 
 export function Inicio({ ir }: { ir: (p: Pagina) => void }) {
-  const params = parametrosIniciales();
-  // Sin datos capturados todavía: la app empieza en la etapa 0 (diagnóstico).
+  const { params, v, perfil } = useDatos();
+  // Mientras no exista la captura del diagnóstico, la app está en la etapa 0.
   const r = determinarEtapa(
-    { diagnosticoCompleto: false, superavitMensual: 0, generaDeudaNueva: false, fondoLiquido: 0, gastosEsenciales: 0, mesesFondoObjetivo: 3, mesesSeguidosNivelSano: 0, deudasActuales: [] },
-    valores(params),
+    { diagnosticoCompleto: perfil.diagnosticoCompleto, superavitMensual: 0, generaDeudaNueva: false, fondoLiquido: 0, gastosEsenciales: 0, mesesFondoObjetivo: perfil.mesesFondoObjetivo, mesesSeguidosNivelSano: 0, deudasActuales: [] },
+    v,
   );
   const avisos = revisarParametros(params, hoy());
 
@@ -63,8 +64,8 @@ export function Inicio({ ir }: { ir: (p: Pagina) => void }) {
             <div className="notice" style={{ marginTop: 10 }}>
               <TriangleAlert size={18} color="var(--serious)" aria-hidden="true" />
               <div>
-                <b>{avisos.length} valores por confirmar</b>
-                <p className="small muted">Inflación, Cetes, tasa de Banxico, IVA, retención de ISR y UMA. Son propuestas: confírmalas antes de usar las proyecciones.</p>
+                <b data-testid="avisos-parametros">{avisos.length} {avisos.length === 1 ? 'valor por revisar' : 'valores por revisar'}</b>
+                <p className="small muted">{avisos.map((a) => params[a.id].nombre).join(', ')}. Confírmalos o actualízalos antes de usar las proyecciones.</p>
               </div>
             </div>
           ) : (
@@ -81,8 +82,8 @@ export function Inicio({ ir }: { ir: (p: Pagina) => void }) {
         <div>
           <b>Vista previa del motor</b>
           <p className="small muted">
-            Esta versión trae el motor de cálculo probado y el simulador de deudas. La captura del diagnóstico, los gastos fijos, las deudas y los movimientos llegan cuando se confirme la
-            propuesta de arquitectura y base de datos. Todavía no se guarda ningún dato.
+            Esta versión trae el motor de cálculo probado, el simulador de deudas, la base de datos local y los respaldos cifrados. Los parámetros que confirmes ya se guardan. La
+            captura del diagnóstico, los gastos fijos, las deudas y los movimientos es lo siguiente.
           </p>
           <button className="btn primary" style={{ marginTop: 12 }} onClick={() => ir('simulador')} data-testid="ir-simulador">
             Probar el simulador de deudas <ArrowRight size={16} aria-hidden="true" />

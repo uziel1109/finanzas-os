@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import os from 'node:os';
 import { recorrido } from './recorrido.mjs';
+import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
 
 const require = createRequire(import.meta.url);
 const pw = require('playwright');
@@ -29,6 +31,10 @@ const base = `http://localhost:${server.address().port}/finanzas-os/`;
 
 const browser = await pw[browserName].launch();
 let failures = 0;
+const check = (c, m) => {
+  console.log(`  ${c ? '✔' : '✘'} ${m}`);
+  if (!c) failures++;
+};
 try {
   for (const nombre of ['iPad Pro 11 landscape', 'iPad Mini']) {
     const device = pw.devices[nombre];
@@ -37,24 +43,60 @@ try {
     console.log(`\n▶▶ Versión web en ${browserName}, ${nombre} (${device.viewport.width}×${device.viewport.height})`);
     await page.goto(base);
     failures += await recorrido(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
-
-    console.log('▶ Funciona sin conexión (service worker)');
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload();
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await context.setOffline(true);
-    await page.reload();
-    const ok = await page.waitForSelector('[data-testid=escalera]', { timeout: 10000 }).then(() => true, () => false);
-    console.log(`  ${ok ? '✔' : '✘'} La app abre sin conexión`);
-    if (!ok) failures++;
+    if (nombre === 'iPad Pro 11 landscape') {
+      const ruta = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'finanzasos-web-')), 'respaldo.finanzasos');
+      const io = {
+        guardar: async (accion) => {
+          const [d] = await Promise.all([page.waitForEvent('download'), accion()]);
+          await d.saveAs(ruta);
+        },
+        abrir: async (accion) => {
+          const [fc] = await Promise.all([page.waitForEvent('filechooser'), accion()]);
+          await fc.setFiles(ruta);
+        },
+      };
+      failures += await parametrosYRespaldo(page, io);
+      console.log('▶ Recargar la página');
+      await page.reload();
+      failures += await persistio(page);
+      console.log('▶ Una segunda pestaña no puede abrir los mismos datos');
+      const otra = await context.newPage();
+      await otra.goto(base);
+      const msg = await otra.waitForSelector('text=ya está abierta en otra pestaña', { timeout: 15000 }).then(() => true, () => false);
+      check(msg, 'La segunda pestaña avisa que la app ya está abierta');
+      await otra.close();
+      failures += await borrarTodo(page);
+    }
     await context.close();
   }
+
+  console.log('\n▶ Funciona sin conexión (service worker)');
+  const context = await browser.newContext({ ...pw.devices['iPad Pro 11 landscape'], serviceWorkers: 'allow' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.goto(base); // ya controlada por el service worker: guarda la página y sus archivos
+  await page.waitForSelector('[data-testid=escalera]');
+  await page.close(); // libera el candado de pestaña única
+  // Corte real: se apaga el servidor. La simulación de red de Playwright en WebKit también
+  // bloquea lo que responde el service worker, así que no sirve para esta prueba.
+  server.closeAllConnections();
+  await new Promise((r) => server.close(r));
+  const off = await context.newPage();
+  let err = '';
+  const ok = await off
+    .goto(base)
+    .then(() => off.waitForSelector('[data-testid=escalera]', { timeout: 15000 }))
+    .then(() => true)
+    .catch((e) => ((err = e.message.split('\n')[0]), false));
+  check(ok, `La app abre sin conexión${err ? `: ${err}` : ''}`);
+  await context.close();
 } catch (e) {
   console.error(e);
   failures++;
 } finally {
   await browser.close();
-  server.close();
+  if (server.listening) server.close();
 }
 console.log(failures ? `\n✘ ${failures} verificación(es) fallaron` : '\n✔ Prueba web completa');
 process.exit(failures ? 1 : 0);

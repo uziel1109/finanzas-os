@@ -6,6 +6,8 @@ directories:
 files:
   - out/**/*
   - package.json
+asarUnpack:
+  - node_modules/sql.js/dist/sql-wasm.wasm
 win:
   target: [nsis, portable]
 nsis:
@@ -20,3 +22,4 @@ linux:
   target: [AppImage, deb]
   category: Office
   maintainer: FINANZAS OS
+publish: null
