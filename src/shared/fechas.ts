@@ -66,3 +66,51 @@ export function diasEntre(a: Dia, b: Dia): number {
   validarDia(b);
   return (diaANumero(b) as number) - (diaANumero(a) as number);
 }
+
+/** "12/12/2026" (DD/MM/AAAA) a partir de "2026-12-12" o "2026-12-12 19:24:00". */
+export function formatoFecha(d: string): string {
+  const [a, m, dd] = d.slice(0, 10).split('-');
+  return `${dd}/${m}/${a}`;
+}
+
+/** "12/12/2026 19:24" a partir de "2026-12-12 19:24:00". */
+export function formatoFechaHora(t: string): string {
+  const hora = t.slice(11, 16);
+  return hora ? `${formatoFecha(t)} ${hora}` : formatoFecha(t);
+}
+
+/** Último día del mes de "AAAA-MM". */
+export function ultimoDia(m: Mes): number {
+  const [a, mm] = m.split('-').map(Number);
+  return new Date(Date.UTC(a, mm, 0)).getUTCDate();
+}
+
+/** Suma n días a "AAAA-MM-DD". */
+export function sumarDias(d: Dia, n: number): Dia {
+  const t = new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)) + n));
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}-${String(t.getUTCDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Fechas entre `desde` (excluido) y `hasta` (incluido) que caen en ciertos días del mes.
+ * Un día mayor que el último del mes (p. ej. 30 en febrero) cae en el último día.
+ */
+export function fechasEnDias(desde: Dia, hasta: Dia, dias: readonly number[]): Dia[] {
+  validarDia(desde);
+  validarDia(hasta);
+  const out: Dia[] = [];
+  for (let m = mesDe(desde); mesesEntre(m, mesDe(hasta)) >= 0; m = sumarMeses(m, 1)) {
+    const ult = ultimoDia(m);
+    for (const d of [...new Set(dias.map((x) => Math.min(Math.max(1, Math.round(x)), ult)))].sort((a, b) => a - b)) {
+      const f = `${m}-${String(d).padStart(2, '0')}`;
+      if (f > desde && f <= hasta) out.push(f);
+    }
+  }
+  return out;
+}
+
+/** El siguiente día de cobro después de hoy (si hoy cobras, cuenta el siguiente). */
+export function proximoCobro(hoyDia: Dia, diasPago: readonly number[]): Dia {
+  if (diasPago.length === 0) throw new Error('Faltan los días de pago.');
+  return fechasEnDias(hoyDia, sumarDias(hoyDia, 62), diasPago)[0];
+}

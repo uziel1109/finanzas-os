@@ -57,7 +57,8 @@ Definido en `src/shared/db/esquema.ts`: de ahí salen el SQL, la validación y l
 - **Cambios aditivos** (tabla o columna nueva): se aplican solos al abrir. **Cambios de datos** (renombrar, mover): migraciones numeradas en `MIGRACIONES` (`src/shared/db/localdb.ts`); la versión vive en `meta.version_esquema`. Una base creada por una versión más nueva no se abre (para no dañarla).
 - **Validación en cada escritura**: centavos enteros (nunca float), opciones permitidas, rangos, fechas `AAAA-MM-DD`, meses `AAAA-MM` y referencias existentes. No se puede borrar una fila que otras usan (por ejemplo, una cuenta con movimientos).
 - **Persistencia**: cada cambio guarda la base completa. En escritorio, en `datos/finanzas.db` con escritura atómica (temporal + rename) y una copia `finanzas.anterior.db` al abrir; una sola instancia de la app a la vez. En web, en IndexedDB; una sola pestaña a la vez (Web Locks) y petición de almacenamiento persistente.
-- **Datos iniciales**: 21 categorías editables y el perfil.
+- **Datos iniciales**: 23 categorías editables, el perfil y 6 sobres. Cada grupo se siembra una sola vez, también en bases creadas antes de que existiera; si lo borras, no vuelve.
+- **Columnas obligatorias nuevas** llevan siempre un valor por defecto, y al abrir una base vieja se rellenan las filas existentes con él.
 
 Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecuencia` (la luz de CFE es bimestral) y el motor los convierte a mensual (`mensualizar`); los MSI guardan `primerMes` y `totalMensualidades` (lo que falta se calcula); el perfil guarda la fecha del último respaldo; las cuentas marcan `esColchon` para saber qué dinero es colchón o fondo.
 
@@ -66,39 +67,43 @@ Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecue
 | `meta` | clave, valor | versión del esquema, fecha del último respaldo |
 | `perfil` | estabilidadIngreso, mesesFondoObjetivo, inicioPlan, diagnosticoCompleto, desbloqueoInversionManual, ultimoRespaldo | preferencias del sistema (una sola fila) |
 | `parametros` | id, valor, fuente, fechaDato, confirmado | solo los que cambies; el resto sale de los valores por defecto |
-| `ingresos` | nombre, tipo (fijo/variable), monto, frecuencia, diasPago, cuentaId, activo | flujo y plan de la quincena |
-| `cuentas` | nombre, tipo (efectivo/débito/crédito/inversión), institucion, limiteCredito, saldoInicial, fechaSaldoInicial, deudaId, esColchon, archivada | dónde está el dinero |
+| `ingresos` | nombre, tipo (fijo/variable), categoria (sueldo, negocio, ventas, comisiones, rendimientos, extraordinario, prestación, otro), ambito (personal/negocio), monto, frecuencia, diasPago, cuentaId, restringido, usoPermitido, activo | flujo y plan de la quincena; los vales no son efectivo |
+| `cuentas` | nombre, tipo (efectivo/débito/crédito/inversión), institucion, limiteCredito, saldoInicial, fechaSaldoInicial, deudaId, esColchon, restringida, ambito, archivada | dónde está el dinero |
 | `categorias` | nombre, padreId, tipo (NECESIDAD/DESEO/AHORRO_INVERSION/DEUDA/INGRESO), esencial, orden, archivada | gastos esenciales para colchón y fondo |
-| `gastosFijos` | nombre, categoria, monto, frecuencia, esencial, diaCargo, cuentaId, finContrato, renovacion, detallePlan (JSON), usoReal (JSON), ultimoUso, notas, activo | módulo 1 y suscripciones |
-| `deudas` | acreedor, tipo, saldo, fechaSaldo, tasaAnual, cat, cobraIva, pagoMinimo, pagoNoIntereses, limiteCredito, cargosAnuales, diaCorte, diaLimitePago, totalero, cuentaId, liquidada, notas | módulo 2 |
+| `gastosFijos` | nombre, categoria, monto, frecuencia, esencial, diaCargo, cuentaId, finContrato, renovacion, detallePlan (JSON), usoReal (JSON), ultimoUso, notas, ambito, activo | módulo 1 y suscripciones |
+| `deudas` | acreedor, tipo, saldo, fechaSaldo, tasaAnual, cat, cobraIva, pagoMinimo (por periodo), periodicidad (semanal/quincenal/mensual), diasPago, interesesFijos, plazoRestantePagos, ambito, pagoNoIntereses, limiteCredito, cargosAnuales, diaCorte, diaLimitePago, totalero, cuentaId, liquidada, notas | módulo 2 |
 | `msi` | descripcion, deudaId, mensualidad, totalMensualidades, primerMes | MSI como pagos fijos con fin |
 | `pagosDeuda` | deudaId, fecha, monto, aTiempo, movimientoId | atrasos y "solo pago el mínimo" |
-| `movimientos` | fecha, monto (con signo), cuentaId, categoriaId, comercio, nota, origen (manual/importado), huella, transferenciaId, deudaId | registro; las dos patas de una transferencia comparten `transferenciaId` y no cuentan como gasto ni ingreso |
+| `movimientos` | fecha, monto (con signo), cuentaId, categoriaId, comercio, nota, origen (manual/importado), clase (gasto, ingreso, transferencia, pago de deuda, inversión, retiro, devolución, comisión), tipoGasto, metodoPago, ambito, huella, transferenciaId, deudaId | registro; las dos patas de una transferencia comparten `transferenciaId` y no cuentan como gasto ni ingreso |
 | `reglasCategoria` | patron, categoriaId, prioridad | "si contiene UBER EATS → Comida a domicilio" |
 | `mapeosImportacion` | banco, columnas (JSON) | fase 2 |
 | `presupuestos` | periodo (`AAAA-MM` o `AAAA-MM-Q1/Q2`), categoriaId, concepto, monto | base cero |
 | `planQuincena` | fechaPago, partidas (JSON: destino, monto, hecho) | casillas de cada día de pago |
 | `recortes` | descripcion, montoMensual, desde, destino (deudas/fondo/inversión), activo | plan de recorte y racha |
+| `sobres` | nombre, tipo (esenciales, obligaciones, deudas, emergencias, inversión, libre), monto, intocable, cuentaId, orden | dinero intocable: lo apartado no cuenta para gastar |
+| `objetivos` | nombre, tipo, montoObjetivo, fechaObjetivo, prioridad, aportado, activo | metas con prioridad |
 | `fotosMensuales` | id = mes, foto (JSON: `FotoMes` + indicadores) | evolución y nivel sano |
-| Fase 3 | `instrumentos`, `portafolio_movimientos`, `metas`, `catalogo_planes` | inversión, metas, catálogo de telecom |
+| Fase 2 y 3 | `historial`, `instrumentos`, `portafolio_movimientos`, `catalogo_planes` | registro de cambios, inversión, catálogo de telecom |
 
 ## 4. Pantallas
 
 **Fase 1 (MVP)**
 
 1. **Bienvenida y diagnóstico guiado**: ingresos → gastos fijos uno por uno → deudas una por una → dinero disponible. Con montos aproximados si no tienes estados de cuenta.
-2. **Inicio**: etapa actual y qué falta, próximo plan de la quincena, fechas límite cercanas, avisos de parámetros.
+2. **Inicio**: etapa actual y qué falta; **dinero libre para gastar** hasta el próximo cobro (dinero intocable) con "¿me alcanza?"; **centro de decisiones** con recomendaciones justificadas para aceptar o rechazar; próximo plan de la quincena, fechas límite cercanas y avisos de parámetros.
 3. **Diagnóstico**: reporte de una página con flujo, distribución del gasto, semáforo de 8 indicadores, 5 hallazgos ordenados por pesos y plan con fechas. Historial mensual.
 4. **Gastos fijos**: lista con semáforo; detalle de telecomunicaciones (plan contra uso real, duplicados, guion de retención) y de renta (opciones, recordatorio de renovación).
 5. **Deudas**: lista por clase, señales de espiral, plan de salida con la estrategia elegida, simulador "mínimo contra $X", consolidación, recordatorios de corte y pago.
 6. **Movimientos**: captura rápida (menos de 5 s, atajos de frecuentes) y lista con filtros.
 7. **Presupuesto**: base cero por quincena o mes; la primera línea depende de la etapa; aviso al 80 %.
-8. **Plan de la quincena**: lista de cuánto mandar a cada lugar con casillas.
+8. **Plan de la quincena**: lista de cuánto mandar a cada lugar con casillas; llena los sobres (esenciales, obligaciones, deudas, emergencias, inversión, libre).
 9. **Parámetros**: editar y confirmar valores con fuente y fecha.
 10. **Configuración y datos**: tema, PIN, respaldos cifrados, restaurar, exportar CSV/JSON, borrar todo, recordatorios .ics.
 
-**Fase 2**: detector de fugas, importación CSV con reglas, suscripciones, fondo de emergencia, tablero de patrimonio y revisiones semanal y mensual.
-**Fase 3**: inversiones, metas, simulador con Monte Carlo, IA opcional, ajustes finos para iPad.
+**Fase 2**: detector de fugas como "dinero recuperable" (prioridad y justificación), importación CSV, Excel y PDF con reglas, gastos atípicos y duplicados, suscripciones, fondo de emergencia, tablero con salud financiera y patrimonio, informe mensual, historial de cambios y revisiones semanal y mensual.
+**Fase 3**: inversiones (con BONDDIA, BONDES F, BONOS M y UDIBONOS), patrimonio que trabaja para ti, hitos de inversión, objetivos, simulador de 6 meses a 20 años con Monte Carlo, IA opcional y ajustes finos para iPad.
+
+Las ideas tomadas de FORTUNA, y las que necesitan tu decisión (sincronización bancaria, nube), están en [IDEAS-FORTUNA.md](IDEAS-FORTUNA.md).
 
 ## 5. Parámetros iniciales (por confirmar)
 
@@ -147,8 +152,9 @@ src/shared/       motor puro (sin Electron ni DOM)
   deudas.ts       costo real, clasificación, señales de espiral
   planDeudas.ts   simulación mes a mes: avalancha, bola de nieve, mínimo contra $X
   nivelSano.ts    5 condiciones y meses seguidos
+  disponible.ts   dinero libre para gastar (dinero intocable) y "¿me alcanza?"
   etapas.ts       etapas 0 a 4, bloqueo de inversión, costo de invertir con deuda
-  inversion.ts    valor futuro, rendimiento real (Fisher), rendimiento real neto, XIRR
+  inversion.ts    valor futuro, rendimiento real, XIRR, proyección de patrimonio, patrimonio que trabaja, hitos
   frecuencias.ts  montos semanales, quincenales, bimestrales… a mensual
   respaldo.ts     respaldos cifrados con contraseña (WebCrypto)
   db/             esquema, LocalDB (sql.js) y canales comunes de datos

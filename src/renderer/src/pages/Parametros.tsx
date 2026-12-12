@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, ChevronDown, Pencil, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
-import { hoy } from '@shared/fechas';
+import { formatoFecha, hoy } from '@shared/fechas';
 import { DEFINICIONES, IDS_PARAMETROS, validarParametro, type AvisoParametro, type DefinicionParametro, type GrupoParametro, type ParametroId } from '@shared/parametros';
 import { Estado } from '../components/Estado';
 import { CampoAdornado } from '../components/Campos';
@@ -14,6 +14,7 @@ const REGLAS: { id: GrupoParametro; nombre: string; desc: string }[] = [
   { id: 'deudas', nombre: 'Deudas', desc: 'Qué cuenta como tóxica o cara y señales de espiral' },
   { id: 'nivelSano', nombre: 'Nivel sano de deuda', desc: 'Condiciones para pasar de pagar deudas a invertir' },
   { id: 'fondo', nombre: 'Colchón y fondo de emergencia', desc: 'Meses de gastos esenciales' },
+  { id: 'metas', nombre: 'Hitos de inversión', desc: 'Tus primeros $10,000, $50,000 y $100,000 invertidos' },
   { id: 'avisos', nombre: 'Avisos', desc: 'Recordatorios y caducidad de datos' },
 ];
 
@@ -115,7 +116,7 @@ export function ParametrosPage() {
                 </div>
                 <h3>{d.nombre}</h3>
                 <div className="pval" data-testid={`valor-${id}`}>{formatoValor(d)}</div>
-                <div className="psrc">{d.fuente}{d.actualizado && ` · dato del ${d.actualizado}`}</div>
+                <div className="psrc">{d.fuente}{d.actualizado && ` · dato del ${formatoFecha(d.actualizado)}`}</div>
                 {d.nota && a && <div className="pnote">{d.nota}</div>}
                 {editando === id ? (
                   <EditorParametro id={id} d={d} cerrar={() => setEditando(null)} />

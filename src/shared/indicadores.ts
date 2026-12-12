@@ -140,3 +140,19 @@ export function calcularIndicadores(e: EntradaIndicadores, v: Valores): Indicado
     };
   });
 }
+
+export interface ResumenSalud {
+  sanos: number;
+  alertas: number;
+  criticos: number;
+  sinDatos: number;
+  /** El peor estado con datos (no es una calificación crediticia ni una puntuación inventada). */
+  peor: Estado;
+}
+
+/** Salud financiera explicable: cuántos indicadores están sanos, en alerta o críticos. */
+export function resumenSalud(ind: readonly Indicador[]): ResumenSalud {
+  const n = (e: Estado) => ind.filter((i) => i.estado === e).length;
+  const r = { sanos: n('sano'), alertas: n('alerta'), criticos: n('critico'), sinDatos: n('sinDatos') };
+  return { ...r, peor: r.criticos ? 'critico' : r.alertas ? 'alerta' : r.sanos ? 'sano' : 'sinDatos' };
+}

@@ -20,6 +20,7 @@ Versión 0.1.0, **vista previa**. Ya incluye:
 - La base de datos local (SQLite) en escritorio y en iPad, con validación de cada dato.
 - Parámetros editables con fuente y fecha, y avisos cuando un dato de mercado envejece.
 - Respaldos cifrados con contraseña, restauración, exportación JSON y borrado total.
+- Motor de "dinero intocable": lo que de verdad puedes gastar hasta tu próximo cobro y "¿me alcanza?".
 
 Lo siguiente son las pantallas de captura de la fase 1: diagnóstico guiado, gastos fijos, deudas, movimientos, presupuesto y plan de la quincena. Detalles en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
@@ -76,3 +77,4 @@ Las pruebas de aceptación del prompt (`tests/aceptacion.test.ts`) verifican, en
 ## Documentación
 
 - [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md): decisiones técnicas, convenciones de cálculo, esquema de la base de datos y pantallas.
+- [docs/IDEAS-FORTUNA.md](docs/IDEAS-FORTUNA.md): ideas tomadas de la especificación FORTUNA y decisiones pendientes.

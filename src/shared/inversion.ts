@@ -1,5 +1,6 @@
 // Interés compuesto, rendimiento real (Fisher) y TIR con fechas (XIRR).
-import { aExacto, interesMensual, redondearACentavos, tasaEscalada, type Centavos } from './dinero';
+import { aExacto, interesMensual, multiplicarTasa, redondearACentavos, sumar, tasaEscalada, type Centavos } from './dinero';
+import { mensualizar, type Frecuencia } from './frecuencias';
 import { diasEntre, type Dia } from './fechas';
 
 /**
@@ -80,4 +81,65 @@ export function xirr(flujos: readonly Flujo[], estimacion = 0.1): number | null 
     }
   }
   return (lo + hi) / 2;
+}
+
+export interface EntradaProyeccion {
+  inicial: Centavos;
+  aportacion: Centavos;
+  frecuencia: Frecuencia;
+  /** Rendimiento anual neto de comisiones e impuestos (fracción). */
+  tasaAnual: number;
+  inflacion: number;
+  meses: number;
+}
+
+export interface PuntoProyeccion {
+  mes: number;
+  aportado: Centavos;
+  rendimientos: Centavos;
+  total: Centavos;
+  /** Total en pesos de hoy (descontando la inflación). */
+  real: Centavos;
+}
+
+/**
+ * Proyección de patrimonio mes a mes, separando lo que aportas de lo que rinde (ESTIMACIÓN).
+ * Las aportaciones semanales o quincenales se convierten a su equivalente mensual al final de cada mes.
+ */
+export function proyectarPatrimonio(e: EntradaProyeccion): PuntoProyeccion[] {
+  const t = tasaEscalada(e.tasaAnual);
+  const ap = aExacto(mensualizar(e.aportacion, e.frecuencia));
+  let total = aExacto(e.inicial);
+  let aportado = aExacto(e.inicial);
+  const out: PuntoProyeccion[] = [];
+  for (let m = 1; m <= e.meses; m++) {
+    total = total + interesMensual(total, t) + ap;
+    aportado += ap;
+    const totalC = redondearACentavos(total);
+    const real = Math.round(totalC / Math.pow(1 + e.inflacion, m / 12));
+    out.push({ mes: m, aportado: redondearACentavos(aportado), rendimientos: totalC - redondearACentavos(aportado), total: totalC, real });
+  }
+  return out;
+}
+
+/** Horizontes de la proyección: 6 meses, 1, 3, 5, 10 y 20 años. */
+export const HORIZONTES_MESES = [6, 12, 36, 60, 120, 240] as const;
+
+export interface Inversion {
+  saldo: Centavos;
+  /** Rendimiento anual neto estimado (fracción). */
+  rendimientoNeto: number;
+}
+
+/** "Patrimonio que trabaja para ti": cuánto está invertido y cuánto produce al año y al mes (ESTIMACIÓN). */
+export function patrimonioQueTrabaja(inversiones: readonly Inversion[], patrimonioTotal: Centavos) {
+  const invertido = sumar(inversiones.map((i) => i.saldo));
+  const anual = sumar(inversiones.map((i) => redondearACentavos(multiplicarTasa(aExacto(i.saldo), tasaEscalada(Math.max(0, i.rendimientoNeto))))));
+  return { invertido, proporcion: patrimonioTotal > 0 ? invertido / patrimonioTotal : null, rendimientoAnual: anual, rendimientoMensual: Math.round(anual / 12) };
+}
+
+/** Siguiente hito de inversión por alcanzar (o null si ya pasaste todos). */
+export function siguienteHito(invertido: Centavos, hitos: readonly Centavos[]): { hito: Centavos; falta: Centavos; avance: number } | null {
+  const h = [...hitos].sort((a, b) => a - b).find((x) => x > invertido);
+  return h === undefined ? null : { hito: h, falta: h - invertido, avance: invertido / h };
 }

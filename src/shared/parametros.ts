@@ -5,7 +5,7 @@ import { diasEntre, type Dia } from './fechas';
 
 /** fraccion: 0.16 = 16 %; centavos: montos en centavos enteros. */
 export type TipoParametro = 'fraccion' | 'meses' | 'dias' | 'centavos' | 'numero';
-export type GrupoParametro = 'mercado' | 'fiscal' | 'indicadores' | 'deudas' | 'nivelSano' | 'fondo' | 'avisos';
+export type GrupoParametro = 'mercado' | 'fiscal' | 'indicadores' | 'deudas' | 'nivelSano' | 'fondo' | 'metas' | 'avisos';
 
 export interface DefinicionParametro {
   nombre: string;
@@ -94,6 +94,11 @@ export const DEFINICIONES = {
   colchon_minimo_meses: regla('Colchón mínimo (meses de gastos esenciales)', 'fondo', 'meses', 1),
   fondo_meses_min: regla('Fondo de emergencia: mínimo (meses)', 'fondo', 'meses', 3, 'Ingreso estable.'),
   fondo_meses_max: regla('Fondo de emergencia: máximo (meses)', 'fondo', 'meses', 6, 'Ingreso variable o un solo ingreso en casa.'),
+
+  // ----- Metas de inversión (hitos) -----
+  hito_inversion_1: regla('Primer hito: dinero invertido', 'metas', 'centavos', 1_000_000),
+  hito_inversion_2: regla('Segundo hito: dinero invertido', 'metas', 'centavos', 5_000_000),
+  hito_inversion_3: regla('Tercer hito: dinero invertido', 'metas', 'centavos', 10_000_000),
 
   // ----- Avisos -----
   aviso_presupuesto: regla('Aviso de presupuesto al llegar a', 'avisos', 'fraccion', 0.8),

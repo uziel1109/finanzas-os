@@ -8,6 +8,12 @@ import { IDS_PARAMETROS } from '../parametros';
 
 export const TIPOS_CUENTA = ['efectivo', 'debito', 'credito', 'inversion'] as const;
 export const TIPOS_CATEGORIA = ['NECESIDAD', 'DESEO', 'AHORRO_INVERSION', 'DEUDA', 'INGRESO'] as const;
+/** El dinero del negocio no es dinero personal disponible hasta descontar sus costos y obligaciones. */
+export const AMBITOS = ['personal', 'negocio'] as const;
+export const CATEGORIAS_INGRESO = ['sueldo', 'negocio', 'ventas', 'comisiones', 'rendimientos', 'extraordinario', 'prestacion', 'otro'] as const;
+export const CLASES_MOVIMIENTO = ['gasto', 'ingreso', 'transferencia', 'pagoDeuda', 'inversion', 'retiro', 'devolucion', 'comision'] as const;
+export const TIPOS_SOBRE = ['esenciales', 'obligaciones', 'deudas', 'emergencias', 'inversion', 'libre'] as const;
+export const TIPOS_OBJETIVO = ['deudas', 'fondo', 'inversion', 'independencia', 'auto', 'vivienda', 'otro'] as const;
 
 export interface PartidaQuincena {
   destino: string;
@@ -46,11 +52,17 @@ export const TABLAS = {
     columnas: {
       nombre: col.texto(),
       tipo: col.opcion(['fijo', 'variable'] as const, 'fijo'),
+      categoria: col.opcion(CATEGORIAS_INGRESO, 'sueldo'),
+      ambito: col.opcion(AMBITOS, 'personal'),
       /** Monto neto por periodo. */
       monto: col.centavos({ min: 0 }),
       frecuencia: col.opcion(FRECUENCIAS, 'quincenal'),
       diasPago: col.jsonOpc<number[]>(),
       cuentaId: col.refOpc('cuentas'),
+      /** Prestación de uso limitado (vales de despensa, monedero de una tienda): no es efectivo disponible. */
+      restringido: col.bool(false),
+      /** En qué se puede usar, si es restringido (p. ej. "supermercado"). */
+      usoPermitido: col.textoOpc(),
       activo: col.bool(true),
     },
   },
@@ -65,6 +77,9 @@ export const TABLAS = {
       deudaId: col.refOpc('deudas'),
       /** Dinero apartado para el colchón o el fondo de emergencia. */
       esColchon: col.bool(false),
+      /** Monedero de vales o prestación con uso limitado. */
+      restringida: col.bool(false),
+      ambito: col.opcion(AMBITOS, 'personal'),
       archivada: col.bool(false),
     },
   },
@@ -96,6 +111,7 @@ export const TABLAS = {
       usoReal: col.jsonOpc<Record<string, unknown>>(),
       ultimoUso: col.diaOpc(),
       notas: col.textoOpc(),
+      ambito: col.opcion(AMBITOS, 'personal'),
       activo: col.bool(true),
     },
   },
@@ -108,7 +124,15 @@ export const TABLAS = {
       tasaAnual: col.real({ min: 0, max: 10 }),
       cat: col.realOpc({ min: 0, max: 50 }),
       cobraIva: col.bool(true),
+      /** Pago mínimo por periodo (cada semana, quincena o mes). */
       pagoMinimo: col.centavos({ min: 0 }),
+      periodicidad: col.opcion(['semanal', 'quincenal', 'mensual'] as const, 'mensual'),
+      /** Días del mes en que se paga (p. ej. [15, 30] si es quincenal). */
+      diasPago: col.jsonOpc<number[]>(),
+      /** Intereses ya calculados en el contrato: el saldo los incluye y pagar antes no ahorra intereses. */
+      interesesFijos: col.bool(false),
+      plazoRestantePagos: col.enteroOpc({ min: 0, max: 1200 }),
+      ambito: col.opcion(AMBITOS, 'personal'),
       pagoNoIntereses: col.centavosOpc({ min: 0 }),
       limiteCredito: col.centavosOpc({ min: 0 }),
       cargosAnuales: col.centavosOpc({ min: 0 }),
@@ -150,6 +174,11 @@ export const TABLAS = {
       comercio: col.textoOpc(),
       nota: col.textoOpc(),
       origen: col.opcion(['manual', 'importado'] as const, 'manual'),
+      /** Qué es: gasto, ingreso, transferencia propia, pago de deuda, inversión, retiro, devolución o comisión. */
+      clase: col.opcionOpc(CLASES_MOVIMIENTO),
+      tipoGasto: col.opcionOpc(['fijo', 'variable', 'extraordinario'] as const),
+      metodoPago: col.textoOpc(),
+      ambito: col.opcion(AMBITOS, 'personal'),
       /** Huella del renglón importado para detectar duplicados. */
       huella: col.textoOpc(),
       /** Las dos patas de una transferencia entre tus cuentas comparten este id: no cuentan como gasto ni ingreso. */
@@ -195,6 +224,28 @@ export const TABLAS = {
       activo: col.bool(true),
     },
   },
+  /** Sobres digitales: dinero apartado para algo. El intocable no cuenta como dinero para gastar. */
+  sobres: {
+    columnas: {
+      nombre: col.texto(),
+      tipo: col.opcion(TIPOS_SOBRE),
+      monto: col.centavos({ defecto: 0, min: 0 }),
+      intocable: col.bool(true),
+      cuentaId: col.refOpc('cuentas'),
+      orden: col.entero({ defecto: 0 }),
+    },
+  },
+  objetivos: {
+    columnas: {
+      nombre: col.texto(),
+      tipo: col.opcion(TIPOS_OBJETIVO, 'otro'),
+      montoObjetivo: col.centavos({ min: 1 }),
+      fechaObjetivo: col.diaOpc(),
+      prioridad: col.entero({ defecto: 3, min: 1, max: 5 }),
+      aportado: col.centavos({ defecto: 0, min: 0 }),
+      activo: col.bool(true),
+    },
+  },
   fotosMensuales: {
     idPropio: true,
     validarId: esMes,
@@ -219,9 +270,20 @@ export const VALIDACIONES: Partial<Record<Tabla, (fila: Record<string, unknown>)
   msi: (f) => (Number(f.mensualidad) > 0 ? null : 'La mensualidad debe ser mayor que cero.'),
 };
 
+/** Sobres con los que empieza la app (en cero; el plan de la quincena los llena). */
+export const SOBRES_INICIALES: { nombre: string; tipo: (typeof TIPOS_SOBRE)[number]; intocable: boolean }[] = [
+  { nombre: 'Gastos esenciales', tipo: 'esenciales', intocable: true },
+  { nombre: 'Obligaciones', tipo: 'obligaciones', intocable: true },
+  { nombre: 'Pago extra a deudas', tipo: 'deudas', intocable: true },
+  { nombre: 'Fondo de emergencia', tipo: 'emergencias', intocable: true },
+  { nombre: 'Inversión', tipo: 'inversion', intocable: true },
+  { nombre: 'Dinero libre', tipo: 'libre', intocable: false },
+];
+
 /** Categorías con las que empieza la app (se pueden editar). */
 export const CATEGORIAS_INICIALES: { nombre: string; tipo: (typeof TIPOS_CATEGORIA)[number]; esencial: boolean }[] = [
   { nombre: 'Sueldo', tipo: 'INGRESO', esencial: false },
+  { nombre: 'Ingresos del negocio', tipo: 'INGRESO', esencial: false },
   { nombre: 'Otros ingresos', tipo: 'INGRESO', esencial: false },
   { nombre: 'Vivienda', tipo: 'NECESIDAD', esencial: true },
   { nombre: 'Luz, agua y gas', tipo: 'NECESIDAD', esencial: true },
@@ -241,5 +303,6 @@ export const CATEGORIAS_INICIALES: { nombre: string; tipo: (typeof TIPOS_CATEGOR
   { nombre: 'Intereses y comisiones', tipo: 'DEUDA', esencial: false },
   { nombre: 'Ahorro y fondo de emergencia', tipo: 'AHORRO_INVERSION', esencial: false },
   { nombre: 'Inversión y retiro', tipo: 'AHORRO_INVERSION', esencial: false },
+  { nombre: 'Gastos del negocio', tipo: 'NECESIDAD', esencial: false },
   { nombre: 'Otros gastos', tipo: 'DESEO', esencial: false },
 ];

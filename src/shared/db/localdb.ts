@@ -4,7 +4,7 @@
 import type { Database, SqlJsStatic, SqlValue } from 'sql.js';
 import { validarDia, validarMes } from '../fechas';
 import type { Columna, DefTabla } from './columnas';
-import { CATEGORIAS_INICIALES, NOMBRES_TABLAS, TABLAS, VALIDACIONES, esTabla, type Fila, type NuevaFila, type Tabla } from './esquema';
+import { CATEGORIAS_INICIALES, NOMBRES_TABLAS, SOBRES_INICIALES, TABLAS, VALIDACIONES, esTabla, type Fila, type NuevaFila, type Tabla } from './esquema';
 
 /** Versión del esquema. Las columnas y tablas nuevas se agregan solas; los cambios de datos van en MIGRACIONES. */
 export const VERSION_ESQUEMA = 1;
@@ -84,7 +84,7 @@ export class LocalDB {
     this.sincronizarEsquema();
     for (const m of MIGRACIONES) if (m.version > version) m.aplicar(this.db);
     this.escribirMeta('version_esquema', String(VERSION_ESQUEMA));
-    if (nueva || this.leerMeta('sembrada') !== '1') this.sembrar();
+    this.sembrar();
     this.guardarEnDisco();
   }
 
@@ -97,17 +97,32 @@ export class LocalDB {
       const existentes = new Set(this.filas(`PRAGMA table_info("${t}")`).map((r) => r.name as string));
       for (const [c, spec] of Object.entries(d.columnas)) {
         if (!existentes.has(c)) this.db.run(`ALTER TABLE "${t}" ADD COLUMN "${c}" ${sqlTipo(spec)}`);
+        // Una columna obligatoria nueva deja vacías las filas viejas: se rellenan con su valor por defecto.
+        // (Por eso toda columna obligatoria que se agregue en una versión posterior debe tener `defecto`.)
+        if (spec.requerida && spec.defecto !== undefined) {
+          const v = spec.tipo === 'bool' ? (spec.defecto ? 1 : 0) : (spec.defecto as SqlValue);
+          this.db.run(`UPDATE "${t}" SET "${c}" = ? WHERE "${c}" IS NULL`, [v]);
+        }
       }
       for (const i of d.indices ?? []) this.db.run(`CREATE INDEX IF NOT EXISTS "ix_${t}_${i}" ON "${t}"("${i}")`);
     }
   }
 
-  /** Datos iniciales: categorías y perfil. */
+  /**
+   * Datos iniciales, una sola vez cada uno (también en bases creadas antes de que existieran):
+   * categorías, perfil y sobres. Si los borras, no vuelven solos.
+   */
   private sembrar() {
     this.transaccion(() => {
-      if (this.contar('categorias') === 0) CATEGORIAS_INICIALES.forEach((c, i) => this.escribir('categorias', { ...c, orden: i }, true));
+      if (this.leerMeta('sembrada') !== '1') {
+        if (this.contar('categorias') === 0) CATEGORIAS_INICIALES.forEach((c, i) => this.escribir('categorias', { ...c, orden: i }, true));
+        this.escribirMeta('sembrada', '1');
+      }
       if (!this.obtener('perfil', 'perfil')) this.escribir('perfil', { id: 'perfil' }, true);
-      this.escribirMeta('sembrada', '1');
+      if (this.leerMeta('sembrada_sobres') !== '1') {
+        if (this.contar('sobres') === 0) SOBRES_INICIALES.forEach((sb, i) => this.escribir('sobres', { ...sb, orden: i }, true));
+        this.escribirMeta('sembrada_sobres', '1');
+      }
     });
   }
 
@@ -406,6 +421,7 @@ export class LocalDB {
       }
       if (!this.obtener('perfil', 'perfil')) this.escribir('perfil', { id: 'perfil' }, false);
       this.escribirMeta('sembrada', '1');
+      this.escribirMeta('sembrada_sobres', '1');
     });
     this.guardarEnDisco();
   }
@@ -415,6 +431,7 @@ export class LocalDB {
     this.transaccion(() => {
       for (const t of NOMBRES_TABLAS) this.db.run(`DELETE FROM "${t}"`);
       this.escribirMeta('sembrada', '0');
+      this.escribirMeta('sembrada_sobres', '0');
     });
     this.sembrar();
     this.guardarEnDisco();

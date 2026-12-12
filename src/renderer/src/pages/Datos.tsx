@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Database, Download, FileJson, FileUp, KeyRound, Palette, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
-import { hoy } from '@shared/fechas';
+import { formatoFechaHora, hoy } from '@shared/fechas';
 import { cifrarRespaldo, descifrarRespaldo, EXTENSION_RESPALDO, nombreArchivo, validarContrasena } from '@shared/respaldo';
 import type { Volcado } from '@shared/db/localdb';
 import { api, mensajeError } from '../api';
@@ -71,7 +71,7 @@ export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => voi
             ) : (
               <span className={`chip ${dias > 30 ? 'warn' : 'ok'}`}>
                 <ShieldCheck aria-hidden="true" />
-                Último respaldo: {dias === 0 ? 'hoy' : `hace ${dias} ${dias === 1 ? 'día' : 'días'}`} ({perfil.ultimoRespaldo})
+                Último respaldo: {dias === 0 ? 'hoy' : `hace ${dias} ${dias === 1 ? 'día' : 'días'}`} ({formatoFechaHora(perfil.ultimoRespaldo!)})
               </span>
             )}
             <span className="chip"><KeyRound aria-hidden="true" />AES-256 con tu contraseña</span>
@@ -271,7 +271,7 @@ function RestaurarRespaldo({ ocupado, tarea }: PropsTarea) {
         <div className="form-col">
           <div className="notice warn">
             <TriangleAlert size={18} color="var(--warn-ink)" aria-hidden="true" />
-            <p className="small">Respaldo del <b>{leido.creado}</b> con {registros} registros. Tus datos actuales se van a reemplazar.</p>
+            <p className="small">Respaldo del <b>{formatoFechaHora(leido.creado)}</b> con {registros} registros. Tus datos actuales se van a reemplazar.</p>
           </div>
           <div className="row">
             <button

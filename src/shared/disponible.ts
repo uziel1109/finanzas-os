@@ -1,0 +1,92 @@
+// "Dinero intocable": nunca confundir el dinero que tienes con el que puedes permitirte gastar.
+// Del dinero líquido personal se separa lo comprometido hasta el siguiente cobro (gastos fijos,
+// pagos de deudas, MSI), lo apartado en sobres intocables y una reserva para lo esencial.
+import { sumar, type Centavos } from './dinero';
+import { diasEntre, fechasEnDias, type Dia } from './fechas';
+
+export interface CuentaDisponible {
+  nombre: string;
+  saldo: Centavos;
+  tipo: 'efectivo' | 'debito' | 'credito' | 'inversion';
+  /** Dinero del colchón o del fondo de emergencia: no se gasta. */
+  esColchon?: boolean;
+  /** Monedero de vales o prestación con uso limitado: no es efectivo. */
+  restringida?: boolean;
+  ambito?: 'personal' | 'negocio';
+}
+
+/** Un cargo que se repite en ciertos días del mes (renta el 1, tarjeta el 20, préstamo cada quincena…). */
+export interface CargoProgramado {
+  concepto: string;
+  monto: Centavos;
+  dias: readonly number[];
+}
+
+export interface Sobre {
+  nombre: string;
+  monto: Centavos;
+  intocable: boolean;
+}
+
+export interface EntradaDisponible {
+  hoy: Dia;
+  proximoCobro: Dia;
+  cuentas: readonly CuentaDisponible[];
+  cargos: readonly CargoProgramado[];
+  sobres?: readonly Sobre[];
+  /** Lo que necesitas para comer y moverte hasta el cobro (supermercado, transporte…). */
+  reservaEsenciales?: Centavos;
+  /** Saldo de vales que puede cubrir parte de esa reserva (no se gasta en otra cosa). */
+  valesParaEsenciales?: Centavos;
+}
+
+export interface Comprometido {
+  concepto: string;
+  monto: Centavos;
+  fecha: Dia;
+}
+
+export interface ResultadoDisponible {
+  /** Efectivo y débito personales, sin colchón ni monederos restringidos. */
+  enCuentas: Centavos;
+  comprometido: Centavos;
+  detalleComprometido: Comprometido[];
+  apartado: Centavos;
+  reserva: Centavos;
+  /** Lo que de verdad puedes gastar hasta el próximo cobro (0 si no alcanza). */
+  libre: Centavos;
+  /** Cuánto falta para cubrir todo, si no alcanza. */
+  faltante: Centavos;
+  dias: number;
+  librePorDia: Centavos;
+}
+
+export function dineroLibre(e: EntradaDisponible): ResultadoDisponible {
+  const liquidas = e.cuentas.filter((c) => (c.tipo === 'efectivo' || c.tipo === 'debito') && !c.esColchon && !c.restringida && (c.ambito ?? 'personal') === 'personal');
+  const enCuentas = sumar(liquidas.map((c) => c.saldo));
+  // Cargos desde mañana hasta el día del cobro, incluido: el cobro puede llegar tarde en el día.
+  const detalle: Comprometido[] = e.cargos
+    .flatMap((c) => fechasEnDias(e.hoy, e.proximoCobro, c.dias).map((fecha) => ({ concepto: c.concepto, monto: c.monto, fecha })))
+    .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
+  const comprometido = sumar(detalle.map((d) => d.monto));
+  const apartado = sumar((e.sobres ?? []).filter((s) => s.intocable).map((s) => s.monto));
+  const reserva = Math.max(0, (e.reservaEsenciales ?? 0) - (e.valesParaEsenciales ?? 0));
+  const resto = enCuentas - comprometido - apartado - reserva;
+  const dias = Math.max(1, diasEntre(e.hoy, e.proximoCobro));
+  const libre = Math.max(0, resto);
+  return { enCuentas, comprometido, detalleComprometido: detalle, apartado, reserva, libre, faltante: Math.max(0, -resto), dias, librePorDia: Math.floor(libre / dias) };
+}
+
+export interface RespuestaAlcanza {
+  alcanza: boolean;
+  /** Lo libre que quedaría después del gasto (negativo si no alcanza). */
+  quedaria: Centavos;
+  /** Fracción de lo libre que se usaría. */
+  usa: number | null;
+}
+
+/** "¿Me alcanza para gastar $X hoy?" con lo libre hasta el próximo cobro. */
+export function meAlcanza(monto: Centavos, r: ResultadoDisponible): RespuestaAlcanza {
+  const quedaria = r.libre - monto;
+  return { alcanza: quedaria >= 0, quedaria, usa: r.libre > 0 ? monto / r.libre : null };
+}

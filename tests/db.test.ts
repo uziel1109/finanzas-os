@@ -22,10 +22,12 @@ function nueva(inicial: Uint8Array | null = null) {
 }
 
 describe('esquema y datos iniciales', () => {
-  it('crea las tablas, el perfil y las categorías iniciales', () => {
+  it('crea las tablas, el perfil, las categorías y los sobres iniciales', () => {
     const { db } = nueva();
     expect(db.versionEsquema()).toBe(VERSION_ESQUEMA);
     expect(db.listar('categorias')).toHaveLength(CATEGORIAS_INICIALES.length);
+    expect(db.listar('sobres', { orden: 'orden' }).map((s) => s.tipo)).toEqual(['esenciales', 'obligaciones', 'deudas', 'emergencias', 'inversion', 'libre']);
+    expect(db.listar('sobres', { donde: { intocable: false } }).map((s) => s.nombre)).toEqual(['Dinero libre']);
     expect(db.obtener('perfil', 'perfil')).toMatchObject({ estabilidadIngreso: 'estable', mesesFondoObjetivo: 3, diagnosticoCompleto: false });
   });
 
@@ -40,6 +42,12 @@ describe('esquema y datos iniciales', () => {
     expect(d.acreedor).toBe('Banco');
     expect(d.cobraIva).toBe(true);
     expect(d.diaCorte).toBeNull();
+    // Columnas obligatorias nuevas: las filas viejas reciben el valor por defecto.
+    expect(d.periodicidad).toBe('mensual');
+    expect(d.interesesFijos).toBe(false);
+    expect(d.ambito).toBe('personal');
+    // Datos iniciales que no existían en esa versión (sobres) se agregan una vez.
+    expect(db.listar('sobres')).toHaveLength(6);
     db.guardar('deudas', { id: 'd1', diaCorte: 15 });
     expect(db.obtener('deudas', 'd1')!.diaCorte).toBe(15);
   });
@@ -115,7 +123,7 @@ describe('consultas', () => {
     const dic = db.listar('movimientos', { rango: { columna: 'fecha', desde: '2026-12-01', hasta: '2026-12-31' }, orden: 'fecha', desc: true });
     expect(dic.map((m) => m.monto)).toEqual([5000, -200]);
     expect(db.listar('movimientos', { orden: 'monto', limite: 1 })[0].monto).toBe(-300);
-    expect(db.listar('categorias', { donde: { tipo: 'INGRESO' } })).toHaveLength(2);
+    expect(db.listar('categorias', { donde: { tipo: 'INGRESO' } })).toHaveLength(3);
     expect(db.listar('categorias', { donde: { esencial: true } }).length).toBeGreaterThan(5);
     expect(() => db.listar('movimientos', { orden: 'monto; DROP TABLE cuentas' })).toThrow(/Columna desconocida/);
   });
@@ -168,6 +176,24 @@ describe('volcado, restauración y borrado', () => {
     expect(() => db.restaurar({ formato: 'finanzasos-datos', versionEsquema: 1, creado: '', tablas: { hackeo: [] } as never })).toThrow(/desconocida/);
   });
 
+  it('los sobres borrados no vuelven solos al reabrir', async () => {
+    const { db, guardados } = nueva();
+    for (const s of db.listar('sobres')) db.borrar('sobres', s.id);
+    await db.esperarGuardado();
+    expect(nueva(guardados.at(-1)!).db.contar('sobres')).toBe(0);
+  });
+
+  it('valida prestaciones, deudas quincenales y objetivos', () => {
+    const { db } = nueva();
+    const i = db.guardar('ingresos', { nombre: 'Vales de despensa', categoria: 'prestacion', monto: pesos(1300), frecuencia: 'mensual', restringido: true, usoPermitido: 'supermercado' });
+    expect(i).toMatchObject({ restringido: true, ambito: 'personal', tipo: 'fijo' });
+    const d = db.guardar('deudas', { acreedor: 'Préstamo', tipo: 'prestamoPersonal', saldo: pesos(48000), tasaAnual: 0.4, pagoMinimo: pesos(1300), periodicidad: 'quincenal', diasPago: [15, 30], interesesFijos: true });
+    expect(d).toMatchObject({ periodicidad: 'quincenal', diasPago: [15, 30], interesesFijos: true });
+    expect(() => db.guardar('objetivos', { nombre: 'Auto', montoObjetivo: 0 })).toThrow(/al menos 1/);
+    expect(db.guardar('objetivos', { nombre: 'Primeros $10,000 invertidos', tipo: 'inversion', montoObjetivo: pesos(10000) })).toMatchObject({ prioridad: 3, aportado: 0 });
+    expect(() => db.guardar('movimientos', { fecha: '2026-12-01', monto: -1, cuentaId: db.guardar('cuentas', { nombre: 'X', tipo: 'debito' }).id, clase: 'regalo' as never })).toThrow(/no permitido/);
+  });
+
   it('borrar todo deja la app como nueva', () => {
     const { db } = nueva();
     db.guardar('cuentas', { nombre: 'A', tipo: 'debito' });
@@ -176,6 +202,7 @@ describe('volcado, restauración y borrado', () => {
     expect(db.contar('cuentas')).toBe(0);
     expect(db.obtener('perfil', 'perfil')!.diagnosticoCompleto).toBe(false);
     expect(db.contar('categorias')).toBe(CATEGORIAS_INICIALES.length);
+    expect(db.contar('sobres')).toBe(6);
   });
 });
 

@@ -16,7 +16,14 @@ export interface DeudaPlan {
   saldo: Centavos;
   tasaAnual: number;
   cobraIva: boolean;
+  /** Pago mínimo al mes (si pagas cada quincena, usa el equivalente mensual: `mensualizar`). */
   pagoMinimo: Centavos;
+  /**
+   * Los intereses ya están calculados en el contrato (muchos préstamos personales y de apps):
+   * `saldo` es lo que falta por pagar con intereses incluidos y pagar antes no ahorra intereses.
+   * Se simula sin interés y queda al final de la avalancha: el dinero extra rinde más en otra deuda.
+   */
+  interesesFijos?: boolean;
 }
 
 export interface OpcionesPlan {
@@ -79,8 +86,9 @@ interface Estado {
   mesLiquidacion: number | null;
 }
 
-/** Costo efectivo para ordenar en avalancha: tasa × (1 + IVA si aplica). */
+/** Costo efectivo para ordenar en avalancha: tasa × (1 + IVA si aplica). Con intereses fijos, adelantar no ahorra: 0. */
 function costoEfectivo(d: DeudaPlan, iva: number): number {
+  if (d.interesesFijos) return 0;
   return d.tasaAnual * (d.cobraIva ? 1 + iva : 1);
 }
 
@@ -102,7 +110,7 @@ export function simularPlan(deudas: readonly DeudaPlan[], presupuestoMensual: Ce
   const st: Estado[] = deudas.map((d) => ({
     d,
     saldo: aExacto(d.saldo),
-    tasa: tasaEscalada(d.tasaAnual),
+    tasa: d.interesesFijos ? 0n : tasaEscalada(d.tasaAnual),
     interes: 0n,
     iva: 0n,
     pagado: 0n,
@@ -123,7 +131,7 @@ export function simularPlan(deudas: readonly DeudaPlan[], presupuestoMensual: Ce
     // 1. Intereses sobre el saldo al inicio del mes.
     for (const s of pendientes()) {
       const i = interesMensual(s.saldo, s.tasa);
-      const v = s.d.cobraIva ? multiplicarTasa(i, ivaE) : 0n;
+      const v = s.d.cobraIva && !s.d.interesesFijos ? multiplicarTasa(i, ivaE) : 0n;
       s.saldo += i + v;
       s.interes += i;
       s.iva += v;
