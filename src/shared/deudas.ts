@@ -100,3 +100,40 @@ export function detectarEspiral(e: EntradaEspiral, v: Valores): { senal: SenalEs
   if (e.limiteTarjetas > 0 && compararFraccion(e.saldoTarjetas, e.limiteTarjetas, v.espiral_uso_tarjetas) > 0) senales.push({ senal: 'usoTarjetasAlto' });
   return senales;
 }
+
+export interface FlagsEspiral {
+  acreedor: string;
+  tipo: TipoDeuda;
+  saldo: Centavos;
+  limiteCredito?: Centavos | null;
+  totalero?: boolean;
+  soloMinimo?: boolean;
+  saldoCreciente?: boolean;
+  pagadaConCredito?: boolean;
+}
+
+export interface SenalDetectada {
+  senal: SenalEspiral;
+  titulo: string;
+  detalle: string;
+}
+
+/** Señales de espiral de deuda con lo que respondiste en el diagnóstico (sin historial de pagos todavía). */
+export function senalesEspiral(deudas: readonly FlagsEspiral[], v: Valores): SenalDetectada[] {
+  const activas = deudas.filter((d) => d.saldo > 0);
+  const nombres = (xs: FlagsEspiral[]) => xs.map((d) => d.acreedor).join(', ');
+  const out: SenalDetectada[] = [];
+  const minimo = activas.filter((d) => d.soloMinimo && !d.totalero);
+  if (minimo.length) out.push({ senal: 'soloMinimo', titulo: 'Pagas solo el mínimo', detalle: `${nombres(minimo)}: con el mínimo casi todo se va en intereses y el saldo apenas baja.` });
+  const crece = activas.filter((d) => d.saldoCreciente);
+  if (crece.length) out.push({ senal: 'saldoNoBaja', titulo: 'El saldo no baja', detalle: `${nombres(crece)}: sube aunque pagas. Deja de usarla para compras nuevas.` });
+  const conCredito = activas.filter((d) => d.pagadaConCredito);
+  if (conCredito.length) out.push({ senal: 'tarjetaPagaTarjeta', titulo: 'Pagas una deuda con otra', detalle: `${nombres(conCredito)}: solo cambia la deuda de lugar y suma intereses.` });
+  const tarjetas = activas.filter((d) => d.tipo === 'tarjeta' && (d.limiteCredito ?? 0) > 0);
+  const saldo = tarjetas.reduce((a, d) => a + d.saldo, 0);
+  const limite = tarjetas.reduce((a, d) => a + (d.limiteCredito ?? 0), 0);
+  if (limite > 0 && compararFraccion(saldo, limite, v.espiral_uso_tarjetas) > 0) {
+    out.push({ senal: 'usoTarjetasAlto', titulo: `Usas el ${Math.round((saldo / limite) * 100)} % de tus tarjetas`, detalle: `Arriba de ${Math.round(v.espiral_uso_tarjetas * 100)} % es señal de espiral y pesa en tu Buró.` });
+  }
+  return out;
+}

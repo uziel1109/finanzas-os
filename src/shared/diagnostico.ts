@@ -1,7 +1,7 @@
 // Diagnóstico financiero: la radiografía del mes a partir de lo que capturaste.
 // Flujo, distribución del gasto, semáforo de indicadores, los 5 hallazgos con más impacto en pesos,
 // plan de acción con fechas estimadas, foto mensual (para el nivel sano de deuda) y etapa actual.
-import { aExacto, multiplicarTasa, redondearACentavos, sumar, tasaEscalada, type Centavos } from './dinero';
+import { aExacto, compararFraccion, multiplicarTasa, redondearACentavos, sumar, tasaEscalada, type Centavos } from './dinero';
 import { clasificarCosto, costoRealAnual, NOMBRE_CLASE, type ClaseDeuda, type TipoDeuda } from './deudas';
 import { determinarEtapa, type ResultadoEtapa } from './etapas';
 import { mesesEntre, sumarMeses, type Mes } from './fechas';
@@ -56,6 +56,8 @@ export interface DeudaDx {
   totalero: boolean;
   atrasosRecientes: number;
   saldoCreciente: boolean;
+  soloMinimo?: boolean;
+  pagadaConCredito?: boolean;
   ambito: Ambito;
 }
 
@@ -137,6 +139,8 @@ export interface Diagnostico {
   superavit: Centavos;
   esenciales: Centavos;
   fondoLiquido: Centavos;
+  /** Meses para juntar el colchón de 1 mes con el sobrante actual (0 si ya está; null si no hay sobrante). */
+  mesesParaColchon: number | null;
   indicadores: Indicador[];
   salud: ResumenSalud;
   deudas: DeudaClasificada[];
@@ -267,9 +271,9 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
   if (atrasadas.length) {
     hallazgos.push({ id: 'atrasos', titulo: 'Tuviste pagos atrasados en los últimos 3 meses', detalle: `${atrasadas.map((d) => d.acreedor).join(', ')}: los atrasos generan recargos e intereses moratorios y afectan tu Buró.`, impactoAnual: null, nivel: 'serious', etiqueta: 'CALCULO' });
   }
-  const crecientes = deudasActivas.filter((d) => d.saldoCreciente);
+  const crecientes = deudasActivas.filter((d) => d.saldoCreciente || d.pagadaConCredito);
   if (crecientes.length) {
-    hallazgos.push({ id: 'creciente', titulo: 'Sigues generando deuda nueva', detalle: `${crecientes.map((d) => d.acreedor).join(', ')}: el saldo sube. Mientras no se detenga, ningún plan de pago avanza.`, impactoAnual: null, nivel: 'crit', etiqueta: 'CALCULO' });
+    hallazgos.push({ id: 'creciente', titulo: 'Sigues generando deuda nueva', detalle: `${crecientes.map((d) => d.acreedor).join(', ')}: ${crecientes.some((d) => d.pagadaConCredito) ? 'pagar una deuda con otra solo la cambia de lugar' : 'el saldo sube'}. Mientras no se detenga, ningún plan de pago avanza.`, impactoAnual: null, nivel: 'crit', etiqueta: 'CALCULO' });
   }
   // Los 5 más importantes (primero por gravedad, después por pesos), mostrados en orden de impacto en pesos.
   const orden: Record<Hallazgo['nivel'], number> = { crit: 0, serious: 1, warn: 2 };
@@ -301,6 +305,9 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
     v,
   );
 
+  const colchon = Math.round(esenciales * v.colchon_minimo_meses);
+  const mesesParaColchon = fondoLiquido >= colchon ? 0 : superavit > 0 ? Math.ceil((colchon - fondoLiquido) / superavit) : null;
+
   return {
     mes: e.mes,
     ingresoNeto,
@@ -311,6 +318,7 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
     superavit,
     esenciales,
     fondoLiquido,
+    mesesParaColchon,
     indicadores,
     salud: resumenSalud(indicadores),
     deudas,
@@ -387,4 +395,28 @@ function planDeAccion(x: {
   }
   pasos.push({ titulo: `Empiezas a invertir ${mxn(mensualLibre)} al mes`, detalle: 'Retiro con beneficio fiscal, metas de 1 a 5 años y largo plazo, según tu perfil.', mes: mesDe(t + 1) });
   return pasos;
+}
+
+export interface EvaluacionMsi {
+  fijosAntes: number | null;
+  fijosDespues: number | null;
+  estadoFijos: Indicador['estado'];
+  consumoDespues: number | null;
+  estadoConsumo: Indicador['estado'];
+  /** Se puede aceptar sin pasar ningún umbral sano. */
+  aceptable: boolean;
+}
+
+/** "¿Acepto otra compra a meses?": cómo quedarían tus gastos fijos y tus pagos de deuda con esa mensualidad. */
+export function evaluarNuevoMsi(dx: Diagnostico, mensualidad: Centavos, v: Valores): EvaluacionMsi {
+  const ind = Object.fromEntries(dx.indicadores.map((i) => [i.id, i]));
+  const estado = (num: number, den: number, sano: number, alerta: number): Indicador['estado'] =>
+    compararFraccion(num, den, sano) <= 0 ? 'sano' : compararFraccion(num, den, alerta) <= 0 ? 'alerta' : 'critico';
+  const ingreso = dx.ingresoNeto;
+  if (ingreso <= 0) return { fijosAntes: null, fijosDespues: null, estadoFijos: 'sinDatos', consumoDespues: null, estadoConsumo: 'sinDatos', aceptable: false };
+  const fijos = (ind.gastosFijos.numerador ?? 0) + mensualidad;
+  const consumo = (ind.deudaConsumo.numerador ?? 0) + mensualidad;
+  const estadoFijos = estado(fijos, ingreso, v.ind_fijos_sano, v.ind_fijos_alerta);
+  const estadoConsumo = estado(consumo, ingreso, v.ind_deuda_consumo_sano, v.ind_deuda_consumo_alerta);
+  return { fijosAntes: ind.gastosFijos.valor, fijosDespues: fijos / ingreso, estadoFijos, consumoDespues: consumo / ingreso, estadoConsumo, aceptable: estadoFijos === 'sano' && estadoConsumo === 'sano' };
 }

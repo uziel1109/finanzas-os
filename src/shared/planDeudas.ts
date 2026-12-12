@@ -32,6 +32,11 @@ export interface OpcionesPlan {
   maxMeses?: number;
   /** Guardar el detalle mes a mes (para gráficas y calendario). */
   detalle?: boolean;
+  /**
+   * Mes del plan (1, 2, …) desde el que se paga el presupuesto completo; antes solo los mínimos.
+   * Sirve para juntar primero el colchón. Por defecto 1.
+   */
+  extraDesdeMes?: number;
 }
 
 export interface PagoMes {
@@ -138,7 +143,10 @@ export function simularPlan(deudas: readonly DeudaPlan[], presupuestoMensual: Ce
       delMes.set(s.d.id, { interes: i, iva: v, pago: 0n });
     }
     // 2. Mínimos (en orden de prioridad, por si el presupuesto no alcanza).
-    let disponible = aExacto(presupuestoMensual);
+    const soloMinimos = mes < (op.extraDesdeMes ?? 1);
+    let disponible = soloMinimos
+      ? pendientes().reduce((a, s) => a + (aExacto(s.d.pagoMinimo) < s.saldo ? aExacto(s.d.pagoMinimo) : s.saldo), 0n)
+      : aExacto(presupuestoMensual);
     const ordenadas = pendientes().sort(prioridad(estrategia, op.ivaIntereses));
     for (const s of ordenadas) {
       const p = [aExacto(s.d.pagoMinimo), s.saldo, disponible].reduce((a, b) => (a < b ? a : b));

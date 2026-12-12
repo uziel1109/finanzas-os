@@ -35,6 +35,12 @@ export const TABLAS = {
       desbloqueoInversionManual: col.bool(false),
       /** Fecha y hora del último respaldo cifrado. */
       ultimoRespaldo: col.textoOpc(),
+      /** Plan de salida de deudas: estrategia elegida. */
+      estrategiaDeudas: col.opcion(['avalancha', 'bolaDeNieve'] as const, 'avalancha'),
+      /** Pago extra mensual a deudas; vacío = tu sobrante del diagnóstico. */
+      pagoExtraDeudas: col.centavosOpc({ min: 0 }),
+      /** El pago extra empieza cuando completas tu colchón de 1 mes (recomendado). */
+      extraDespuesColchon: col.bool(true),
     },
   },
   parametros: {
@@ -136,6 +142,10 @@ export const TABLAS = {
       atrasosRecientes: col.entero({ defecto: 0, min: 0, max: 99 }),
       /** El saldo ha subido en los últimos meses (se sigue generando deuda nueva). */
       saldoCreciente: col.bool(false),
+      /** Normalmente se paga solo el mínimo. */
+      soloMinimo: col.bool(false),
+      /** Se paga con otra tarjeta o con un préstamo. */
+      pagadaConCredito: col.bool(false),
       ambito: col.opcion(AMBITOS, 'personal'),
       pagoNoIntereses: col.centavosOpc({ min: 0 }),
       limiteCredito: col.centavosOpc({ min: 0 }),
