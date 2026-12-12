@@ -1,0 +1,8 @@
+node_modules/
+out/
+dist/
+dist-web/
+*.log
+.DS_Store
+*.tsbuildinfo
+e2e/screens/

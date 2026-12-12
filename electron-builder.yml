@@ -1,0 +1,22 @@
+appId: mx.finanzasos.app
+productName: FINANZAS OS
+directories:
+  buildResources: build
+  output: dist
+files:
+  - out/**/*
+  - package.json
+win:
+  target: [nsis, portable]
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: FINANZAS OS
+mac:
+  target: [dmg]
+  category: public.app-category.finance
+linux:
+  target: [AppImage, deb]
+  category: Office
+  maintainer: FINANZAS OS

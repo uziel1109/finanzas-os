@@ -1,0 +1,17 @@
+{
+  "name": "FINANZAS OS",
+  "short_name": "FINANZAS OS",
+  "description": "Primero ordenar y salir de deudas; después invertir. Tus datos se guardan solo en este dispositivo.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06222e",
+  "theme_color": "#06222e",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
