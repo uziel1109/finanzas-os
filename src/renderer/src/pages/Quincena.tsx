@@ -13,6 +13,7 @@ import { cargosProgramados, useDiagnostico } from '../diagnostico/contexto';
 import { useAvisar } from '../components/Toasts';
 import { Encabezado, PideDiagnostico, Vacio } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
+import { useInstrucciones } from '../deudas/QueHacer';
 
 export function Quincena({ ir }: { ir: Ir }) {
   const { perfil } = useDatos();
@@ -20,6 +21,8 @@ export function Quincena({ ir }: { ir: Ir }) {
   const avisar = useAvisar();
   const guardados = useTabla('planQuincena').filas ?? [];
   const [siguiente, setSiguiente] = useState(false);
+  // La misma instrucción que el plan de salida: a qué deuda va el pago extra (o si primero va al colchón).
+  const { q, esperar } = useInstrucciones();
   const cab = <Encabezado icono={CalendarCheck} grupo="Día a día" titulo="Plan de la quincena" sub="El día que cobras, primero lo obligatorio y tu prioridad; lo que queda es tuyo para gastar sin culpa." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="El plan se arma con tus ingresos, fechas de pago y deudas." /></div>;
 
@@ -45,9 +48,9 @@ export function Quincena({ ir }: { ir: Ir }) {
   const cobraEseDia = (d: number[]) => d.some((x) => x === dia || (x > finDeMes && dia === finDeMes));
   const ingreso = sumar(cobros.filter((i) => cobraEseDia(i.diasPago ?? [])).map((i) => i.monto));
   const etapa = dx.etapa.etapa;
-  const prioridadMensual = etapa === 2 ? Math.min(perfil.pagoExtraDeudas ?? Math.max(0, dx.superavit), Math.max(0, dx.superavit)) : Math.max(0, dx.superavit);
-  const deudasOrden = dx.deudas.filter((d) => !d.totalero && !d.interesesFijos && d.tipo !== 'hipotecario').sort((a, b) => (perfil.estrategiaDeudas === 'avalancha' ? b.costo - a.costo : a.saldo - b.saldo));
-  const plan = planQuincena({ fechaPago, siguienteCobro: sigCobro, ingreso, ingresoMensual: dx.ingresoNeto, cargos: cargosProgramados(filas, fechaPago), etapa, prioridadMensual, deudaPrioritaria: deudasOrden[0]?.acreedor ?? null });
+  const pagaDeuda = !!q.foco && (etapa === 2 || (etapa <= 1 && !esperar));
+  const prioridadMensual = pagaDeuda ? q.extra : Math.max(0, dx.superavit);
+  const plan = planQuincena({ fechaPago, siguienteCobro: sigCobro, ingreso, ingresoMensual: dx.ingresoNeto, cargos: cargosProgramados(filas, fechaPago), etapa: pagaDeuda ? 2 : etapa, prioridadMensual, deudaPrioritaria: q.foco?.nombre ?? null });
   const fila = guardados.find((g) => g.fechaPago === fechaPago);
   const hecho = (destino: string) => !!fila?.partidas.find((p) => p.destino === destino)?.hecho;
   const hechas = plan.partidas.filter((p) => p.tipo !== 'gasto' && hecho(p.destino)).length;

@@ -13,6 +13,7 @@ import { useGuardarPerfil, usePlanSalida } from '../deudas/comun';
 import { TusDeudas } from '../deudas/TusDeudas';
 import { Herramientas } from '../deudas/Herramientas';
 import { Recordatorios } from '../deudas/Recordatorios';
+import { QueHacer } from '../deudas/QueHacer';
 
 type Pestana = 'plan' | 'deudas' | 'herramientas' | 'recordatorios';
 const PESTANAS: { id: Pestana; nombre: string; icono: typeof ListChecks }[] = [
@@ -82,7 +83,12 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
           </button>
         ))}
       </div>
-      {pestana === 'plan' && <TuPlan />}
+      {pestana === 'plan' && (
+        <>
+          <QueHacer ir={ir} />
+          <TuPlan />
+        </>
+      )}
       {pestana === 'deudas' && <TusDeudas />}
       {pestana === 'herramientas' && <Herramientas />}
       {pestana === 'recordatorios' && <Recordatorios editar={editar} />}

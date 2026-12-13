@@ -911,3 +911,26 @@ button, a, select, input, summary { -webkit-tap-highlight-color: transparent; to
   .tab-ico { height: 24px; }
   .sheet { max-height: 92vh; }
 }
+
+/* Qué hacer con tus deudas */
+.qh-foco { padding: 16px 18px; border-radius: var(--r-md); background: var(--brand-soft); border: 1px solid var(--brand); color: var(--ink); }
+.qh-foco .micro { color: var(--brand-ink); }
+.qh-foco-n { font: 700 24px/1.15 var(--font-display); letter-spacing: -0.02em; margin: 4px 0 6px; color: var(--brand-ink); }
+.qh-foco p { margin: 0; }
+.qh-libera { margin-top: 6px !important; padding-top: 8px; border-top: 1px dashed rgba(176, 12, 79, 0.25); }
+.qh-otras { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.qh-otras li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 12px 14px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2); }
+.qh-txt { display: flex; flex-direction: column; min-width: 0; }
+.qh-monto { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
+.qh-sub { font-size: 15px; margin: 18px 0 10px; }
+.qh-cascada { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.qh-cascada li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; }
+.qh-cascada li.fin { padding-top: 8px; border-top: 1px solid var(--line); }
+.qh-fecha { font-weight: 700; color: var(--brand-ink); }
+.qh-linea { margin: 0; font-size: 15px; line-height: 1.55; }
+@media (max-width: 600px) {
+  .qh-otras li { grid-template-columns: minmax(0, 1fr) auto; }
+  .qh-otras li > .chip { grid-column: 1 / -1; justify-self: start; }
+  .qh-cascada li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .qh-foco-n { font-size: 21px; }
+}

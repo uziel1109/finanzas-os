@@ -9,6 +9,7 @@ import { useAvisosParametros, useDatos } from '../datos';
 import { useDiagnostico, useEtapa } from '../diagnostico/contexto';
 import { CampoAdornado } from '../components/Campos';
 import { Etiqueta } from '../components/Etiqueta';
+import { QueHacer } from '../deudas/QueHacer';
 import { diasDesde } from '../lib/tiempo';
 
 const ALTURAS = [42, 55, 68, 82, 100];
@@ -77,6 +78,8 @@ export function Inicio({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
       </section>
 
       {completo && libre && <DineroLibre libre={libre} actualizar={() => ir('diagnostico', 5)} />}
+
+      {completo && r.etapa <= 2 && <QueHacer ir={ir} compacto />}
 
       {completo && (
         <nav className="grid3" aria-label="Atajos" data-testid="atajos">

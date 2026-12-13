@@ -9,7 +9,7 @@ import { sumarMeses } from '@shared/fechas';
 import { valores } from '@shared/parametros';
 import { simularDeuda, simularPlan } from '@shared/planDeudas';
 import { eventosDeudas, generarIcs, proximosRecordatorios, reglaMensual } from '@shared/recordatorios';
-import { planDeSalida } from '@shared/salida';
+import { instruccionesSalida, planDeSalida } from '@shared/salida';
 
 const v = valores();
 const op = { ivaIntereses: v.iva_intereses };
@@ -157,5 +157,49 @@ describe('¿acepto otro MSI? y colchón', () => {
   it('pagar una deuda con otra cuenta como generar deuda nueva', () => {
     const dx = diagnosticar(entrada({ deudas: [deuda({ id: 'oro', acreedor: 'Tarjeta oro', pagadaConCredito: true })] }));
     expect(dx.hallazgos.find((h) => h.id === 'creciente')!.detalle).toContain('pagar una deuda con otra');
+  });
+});
+
+describe('qué hacer con cada deuda', () => {
+  const deudas = [
+    deuda({ id: 'oro', acreedor: 'Tarjeta oro', saldo: pesos(20000), tasaAnual: 0.6, pagoMinimo: pesos(1000) }),
+    deuda({ id: 'app', acreedor: 'App de préstamos', tipo: 'appPrestamos', saldo: pesos(9000), tasaAnual: 0.4, pagoMinimo: pesos(800) }),
+    deuda({ id: 'nom', acreedor: 'Crédito de nómina', tipo: 'nomina', saldo: pesos(24000), tasaAnual: 0.3, pagoMinimo: pesos(600), periodicidad: 'quincenal', interesesFijos: true }),
+  ];
+  const clases = new Map([['oro', 'toxica' as const], ['app', 'toxica' as const], ['nom', 'cara' as const]]);
+  const base = { deudas, clases, extra: pesos(2000), estrategia: 'avalancha' as const, mes: '2026-12', ivaIntereses: v.iva_intereses };
+
+  it('enfócate en la más cara, mínimo a las demás y pago fijo a la de intereses fijos', () => {
+    const plan = planDeSalida({ ...base, mesesSoloMinimos: 0 });
+    const q = instruccionesSalida(plan, 0);
+    expect(q.mes).toBe('2027-01');
+    expect(q.foco).toMatchObject({ id: 'oro', pago: pesos(3000), minimo: pesos(1000), extra: pesos(2000), accion: 'foco' });
+    expect(q.deudas.map((d) => [d.id, d.accion])).toEqual([['oro', 'foco'], ['app', 'minimo'], ['nom', 'fijo']]);
+    expect(q.deudas.find((d) => d.id === 'nom')!.minimo).toBe(pesos(1200));
+    // Al liquidar cada una se libera su pago, que pasa a la siguiente; al final, todo el pago mensual.
+    expect(q.cascada.map((c) => c.id)).toEqual(plan.porDeuda.slice().sort((a, b) => a.mesLiquidacion! - b.mesLiquidacion!).map((d) => d.id));
+    expect(q.cascada[0]).toMatchObject({ libera: q.deudas.find((d) => d.id === q.cascada[0].id)!.minimo, siguiente: q.cascada[1].nombre });
+    expect(q.cascada.at(-1)!.acumulado).toBe(pesos(1000 + 800 + 1200));
+    expect(q.cascada.at(-1)!.siguiente).toBeNull();
+    expect(q.totalLiberado).toBe(pesos(3000 + 2000));
+    expect(q.foco!.fecha).toBe(plan.porDeuda.find((d) => d.id === 'oro')!.fecha);
+  });
+
+  it('con bola de nieve el foco es la de menor saldo', () => {
+    const q = instruccionesSalida(planDeSalida({ ...base, estrategia: 'bolaDeNieve', mesesSoloMinimos: 0 }), 0);
+    expect(q.foco!.id).toBe('app');
+  });
+
+  it('si primero juntas el colchón, el extra empieza después y lo dice', () => {
+    const q = instruccionesSalida(planDeSalida({ ...base, mesesSoloMinimos: 3 }), 3);
+    expect(q.mesesColchon).toBe(3);
+    expect(q.mes).toBe('2027-04');
+    expect(q.foco!.id).toBe('oro');
+  });
+
+  it('sin pago extra no hay foco: mínimos a todas', () => {
+    const q = instruccionesSalida(planDeSalida({ ...base, extra: 0, mesesSoloMinimos: 0 }), 0);
+    expect(q.foco).toBeNull();
+    expect(q.deudas.every((d) => d.accion !== 'foco')).toBe(true);
   });
 });
