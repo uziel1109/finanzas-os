@@ -85,6 +85,12 @@ export function ultimoDia(m: Mes): number {
   return new Date(Date.UTC(a, mm, 0)).getUTCDate();
 }
 
+/** Fecha y hora local "AAAA-MM-DD HH:MM:SS" (como las guarda la base). */
+export function ahora(d: Date = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
 /** Suma n días a "AAAA-MM-DD". */
 export function sumarDias(d: Dia, n: number): Dia {
   const t = new Date(Date.UTC(Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1, Number(d.slice(8, 10)) + n));

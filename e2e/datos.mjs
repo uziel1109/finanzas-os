@@ -33,7 +33,7 @@ export async function parametrosYRespaldo(page, io) {
   await esperarValor(page, 'tasa_cetes_28', '7.25 %');
   check(true, 'La tasa de Cetes editada se muestra: 7.25 %');
   await irA(page, 'inicio');
-  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('4 '), 'Inicio: quedan 4 valores por revisar');
+  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('5 '), 'Inicio: quedan 5 valores por revisar');
 
   console.log('▶ Respaldo cifrado');
   await irA(page, 'datos');
@@ -83,7 +83,7 @@ export async function borrarTodo(page) {
   await page.waitForSelector('[data-testid=toast]:has-text("Se borraron")');
   await irA(page, 'parametros');
   await esperarValor(page, 'tasa_cetes_28', '7 %');
-  check((await page.locator('.status', { hasText: 'Por confirmar' }).count()) === 6, 'Todo vuelve a los valores iniciales');
+  check((await page.locator('.status', { hasText: 'Por confirmar' }).count()) === 7, 'Todo vuelve a los valores iniciales');
   await irA(page, 'diagnostico');
   check(await page.locator('[data-testid=paso-bienvenida][aria-current=step]').count() === 1, 'El diagnóstico vuelve a empezar desde cero');
   return fallas();

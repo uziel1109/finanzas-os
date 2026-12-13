@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Calculator, Check, ClipboardList, Flag, Lock, RefreshCw, ShieldCheck, SlidersHorizontal, Stethoscope, Wallet } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, CalendarCheck, Calculator, Check, ClipboardCheck, ClipboardList, CreditCard, Droplets, Flag, Lock, RefreshCw, ShieldCheck, SlidersHorizontal, Stethoscope, TrendingUp, Wallet } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { meAlcanza } from '@shared/disponible';
 import { formatoFecha } from '@shared/fechas';
@@ -77,6 +77,27 @@ export function Inicio({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
       </section>
 
       {completo && libre && <DineroLibre libre={libre} actualizar={() => ir('diagnostico', 5)} />}
+
+      {completo && (
+        <nav className="grid3" aria-label="Atajos" data-testid="atajos">
+          {(
+            [
+            ['movimientos', ArrowLeftRight, 'Registrar un gasto', 'Monto, categoría y listo'],
+            ['quincena', CalendarCheck, 'Plan de la quincena', 'A dónde va cada peso de tu cobro'],
+            ['presupuesto', Wallet, 'Presupuesto del mes', 'Cada peso con un trabajo'],
+            ['fugas', Droplets, 'Dinero recuperable', 'Lo que se te va sin notarlo'],
+            r.etapa <= 2 ? ['deudas', CreditCard, 'Plan de salida de deudas', 'Tu fecha para quedar libre'] : r.etapa === 3 ? ['fondo', ShieldCheck, 'Fondo de emergencia', 'Tu red de seguridad'] : ['inversiones', TrendingUp, 'Inversiones', 'Que tu dinero trabaje'],
+            ['revision', ClipboardCheck, 'Revisión de la semana', '5 minutos para tener todo al día'],
+            ] as [Pagina, typeof Wallet, string, string][]
+          ).map(([id, I, t, d]) => (
+            <button key={id} className="tile-link" onClick={() => ir(id)} data-testid={`atajo-${id}`}>
+              <span className="icon-badge brand"><I size={18} aria-hidden="true" /></span>
+              <span><b style={{ display: 'block' }}>{t}</b><span className="small muted">{d}</span></span>
+              <ArrowRight size={18} className="arrow" aria-hidden="true" />
+            </button>
+          ))}
+        </nav>
+      )}
 
       {completo && (
         <section className="card" aria-labelledby="t-mes">

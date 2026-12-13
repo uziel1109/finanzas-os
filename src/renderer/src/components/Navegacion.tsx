@@ -1,5 +1,10 @@
-// Navegación: barra lateral (escritorio), riel compacto (iPad horizontal chico) y barra inferior (iPad vertical).
-import { Calculator, CreditCard, Database, Home, Lock, Monitor, Moon, SlidersHorizontal, Stethoscope, Sun, type LucideIcon } from 'lucide-react';
+// Navegación: barra lateral (escritorio), riel compacto (iPad horizontal chico) y barra inferior con hoja "Más"
+// (iPad vertical): cuatro accesos directos a lo de todos los días y el resto agrupado.
+import { useEffect, useRef, useState } from 'react';
+import {
+  ArrowLeftRight, Calculator, CalendarCheck, ChartLine, ClipboardCheck, CreditCard, Database, Droplets, Ellipsis, Home, Landmark, Lock, Monitor, Moon,
+  Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Sun, Target, TrendingUp, Wallet, X, type LucideIcon,
+} from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import { MarcaCompleta, Logo } from './Marca';
 import type { Pagina, Tema } from '../App';
@@ -14,7 +19,14 @@ export interface ItemNav {
   alerta?: boolean;
 }
 
-export const ICONOS = { inicio: Home, diagnostico: Stethoscope, deudas: CreditCard, simulador: Calculator, parametros: SlidersHorizontal, datos: Database };
+export const ICONOS = {
+  inicio: Home, diagnostico: Stethoscope, deudas: CreditCard, fondo: ShieldCheck, inversiones: TrendingUp, metas: Target,
+  movimientos: ArrowLeftRight, presupuesto: Wallet, quincena: CalendarCheck, fijos: Receipt, fugas: Droplets, revision: ClipboardCheck,
+  patrimonio: Landmark, simulador: Calculator, simInversion: ChartLine, asistente: Sparkles, parametros: SlidersHorizontal, datos: Database,
+} satisfies Record<Pagina, LucideIcon>;
+
+/** Accesos directos de la barra inferior; lo demás vive en "Más". */
+export const PRINCIPALES: Pagina[] = ['inicio', 'movimientos', 'quincena', 'deudas'];
 
 interface Props {
   items: ItemNav[];
@@ -36,8 +48,9 @@ function Segmentos({ etapa }: { etapa: number }) {
   );
 }
 
+const grupos = (items: ItemNav[]) => [...new Set(items.map((i) => i.grupo))];
+
 export function BarraLateral({ items, pagina, ir, etapa, tema, setTema, escritorio }: Props) {
-  const grupos = [...new Set(items.map((i) => i.grupo))];
   return (
     <nav className="side" aria-label="Secciones">
       <MarcaCompleta />
@@ -49,21 +62,23 @@ export function BarraLateral({ items, pagina, ir, etapa, tema, setTema, escritor
         <span className="stage-n">{etapa}</span>
         <Segmentos etapa={etapa} />
       </button>
-      {grupos.map((g) => (
-        <div className="nav-group" key={g}>
-          <div className="nav-label micro">{g}</div>
-          {items
-            .filter((i) => i.grupo === g)
-            .map((i) => (
-              <button key={i.id} className="nav" data-testid={`nav-${i.id}`} aria-current={pagina === i.id ? 'page' : undefined} onClick={() => ir(i.id)} title={i.nombre}>
-                <i.icono size={19} strokeWidth={1.9} aria-hidden="true" />
-                <span>{i.nombre}</span>
-                {!!i.contador && <em className="count" aria-label={`${i.contador} por revisar`}>{i.contador}</em>}
-                {i.alerta && !i.contador && <em className="dot-alert" aria-label="Requiere atención" />}
-              </button>
-            ))}
-        </div>
-      ))}
+      <div className="side-scroll">
+        {grupos(items).map((g) => (
+          <div className="nav-group" key={g}>
+            <div className="nav-label micro">{g}</div>
+            {items
+              .filter((i) => i.grupo === g)
+              .map((i) => (
+                <button key={i.id} className="nav" data-testid={`nav-${i.id}`} aria-current={pagina === i.id ? 'page' : undefined} onClick={() => ir(i.id)} title={i.nombre}>
+                  <i.icono size={19} strokeWidth={1.9} aria-hidden="true" />
+                  <span>{i.nombre}</span>
+                  {!!i.contador && <em className="count" aria-label={`${i.contador} por revisar`}>{i.contador}</em>}
+                  {i.alerta && !i.contador && <em className="dot-alert" aria-label="Requiere atención" />}
+                </button>
+              ))}
+          </div>
+        ))}
+      </div>
       <div className="side-foot">
         <div className="privacy">
           <Lock size={15} aria-hidden="true" />
@@ -102,15 +117,73 @@ export function BarraSuperior({ etapa, ir }: { etapa: number; ir: (p: Pagina, pa
 }
 
 export function BarraInferior({ items, pagina, ir }: Pick<Props, 'items' | 'pagina' | 'ir'>) {
+  const [abierta, setAbierta] = useState(false);
+  const hoja = useRef<HTMLDivElement>(null);
+  const principales = PRINCIPALES.map((id) => items.find((i) => i.id === id)!);
+  const resto = items.filter((i) => !PRINCIPALES.includes(i.id));
+  const pendientes = resto.reduce((a, i) => a + (i.contador ?? 0), 0);
+  const enMas = !PRINCIPALES.includes(pagina);
+
+  useEffect(() => {
+    if (!abierta) return;
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setAbierta(false);
+    window.addEventListener('keydown', tecla);
+    hoja.current?.querySelector<HTMLButtonElement>('.sheet-item')?.focus();
+    return () => window.removeEventListener('keydown', tecla);
+  }, [abierta]);
+
   return (
-    <nav className="tabbar" aria-label="Secciones">
-      {items.map((i) => (
-        <button key={i.id} className="tab" data-testid={`tab-${i.id}`} aria-current={pagina === i.id ? 'page' : undefined} onClick={() => ir(i.id)}>
-          <span className="tab-ico"><i.icono size={20} strokeWidth={1.9} aria-hidden="true" /></span>
-          {i.corto}
-          {!!i.contador && <em className="count">{i.contador}</em>}
+    <>
+      <nav className="tabbar" aria-label="Secciones">
+        {principales.map((i) => (
+          <button key={i.id} className="tab" data-testid={`tab-${i.id}`} aria-current={pagina === i.id ? 'page' : undefined} onClick={() => ir(i.id)}>
+            <span className="tab-ico"><i.icono size={20} strokeWidth={1.9} aria-hidden="true" /></span>
+            {i.corto}
+            {!!i.contador && <em className="count">{i.contador}</em>}
+          </button>
+        ))}
+        <button className="tab" data-testid="tab-mas" aria-current={enMas ? 'page' : undefined} aria-expanded={abierta} aria-haspopup="dialog" onClick={() => setAbierta(true)}>
+          <span className="tab-ico"><Ellipsis size={20} strokeWidth={1.9} aria-hidden="true" /></span>
+          {enMas ? (items.find((i) => i.id === pagina)?.corto ?? 'Más') : 'Más'}
+          {pendientes > 0 && <em className="count">{pendientes}</em>}
         </button>
-      ))}
-    </nav>
+      </nav>
+      {abierta && (
+        <div className="sheet-fondo" onClick={() => setAbierta(false)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Todas las secciones" ref={hoja} onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <h2>Todas las secciones</h2>
+              <button className="btn ghost icon" aria-label="Cerrar" onClick={() => setAbierta(false)}><X size={20} /></button>
+            </div>
+            {grupos(resto).map((g) => (
+              <div key={g} className="sheet-group">
+                <div className="micro faint">{g}</div>
+                <div className="sheet-grid">
+                  {resto
+                    .filter((i) => i.grupo === g)
+                    .map((i) => (
+                      <button
+                        key={i.id}
+                        className="sheet-item"
+                        data-testid={`mas-${i.id}`}
+                        aria-current={pagina === i.id ? 'page' : undefined}
+                        onClick={() => {
+                          setAbierta(false);
+                          ir(i.id);
+                        }}
+                      >
+                        <span className="tab-ico"><i.icono size={20} strokeWidth={1.9} aria-hidden="true" /></span>
+                        <span>{i.nombre}</span>
+                        {!!i.contador && <em className="count">{i.contador}</em>}
+                        {i.alerta && !i.contador && <em className="dot-alert" aria-label="Requiere atención" />}
+                      </button>
+                    ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

@@ -10,6 +10,7 @@ import { recorrido } from './recorrido.mjs';
 import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
 import { diagnosticoGuiado, diagnosticoPersistio } from './diagnostico.mjs';
 import { planSalida } from './deudas.mjs';
+import { diaADia, visitarSecciones } from './diaadia.mjs';
 
 const require = createRequire(import.meta.url);
 const pw = require('playwright');
@@ -55,6 +56,23 @@ try {
         return fs.readFileSync(await d.path(), 'utf8');
       },
     });
+    const prefijo = `web-${nombre.replace(/\s+/g, '-').toLowerCase()}`;
+    if (nombre === 'iPad Pro 11 landscape') {
+      failures += await diaADia(page, {
+        shots,
+        prefijo,
+        abrirCsv: async (contenido, accion) => {
+          const [fc] = await Promise.all([page.waitForEvent('filechooser'), accion()]);
+          await fc.setFiles({ name: 'estado.csv', mimeType: 'text/csv', buffer: Buffer.from(contenido) });
+        },
+        leerDescarga: async (accion) => {
+          const [d] = await Promise.all([page.waitForEvent('download'), accion()]);
+          return fs.readFileSync(await d.path(), 'utf8');
+        },
+      });
+    } else {
+      failures += await visitarSecciones(page, { shots, prefijo });
+    }
     if (nombre === 'iPad Pro 11 landscape') {
       const ruta = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'finanzasos-web-')), 'respaldo.finanzasos');
       const io = {
@@ -71,7 +89,7 @@ try {
       console.log('▶ Recargar la página');
       await page.reload();
       failures += await persistio(page);
-      failures += await diagnosticoPersistio(page);
+      failures += await diagnosticoPersistio(page, '$4,150.00'); // el celular bajó de $450 a $300 en el recorrido de gastos fijos
       console.log('▶ Una segunda pestaña no puede abrir los mismos datos');
       const otra = await context.newPage();
       await otra.goto(base);

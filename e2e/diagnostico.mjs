@@ -99,10 +99,10 @@ export async function diagnosticoGuiado(page, { shots, prefijo }) {
 }
 
 /** Tras reabrir: el diagnóstico sigue ahí. */
-export async function diagnosticoPersistio(page) {
+export async function diagnosticoPersistio(page, sobrante = '$4,000.00') {
   const { check, fallas } = verificador();
   await irA(page, 'diagnostico');
   await page.waitForSelector('[data-testid=dx-flujo]', { timeout: 15000 });
-  check((await page.textContent('[data-testid=dx-flujo]')) === 'Te sobran $4,000.00', 'Al reabrir, el diagnóstico sigue guardado');
+  check((await page.textContent('[data-testid=dx-flujo]')) === `Te sobran ${sobrante}`, `Al reabrir, el diagnóstico sigue guardado (te sobran ${sobrante})`);
   return fallas();
 }

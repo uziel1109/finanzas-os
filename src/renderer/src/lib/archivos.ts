@@ -14,8 +14,8 @@ export async function guardarArchivo(bytes: Uint8Array, nombre: string, extensio
   return nombre;
 }
 
-export async function abrirArchivo(extensiones: string[]): Promise<{ nombre: string; bytes: Uint8Array } | null> {
-  if (window.finanzasos?.platform === 'desktop') return (await window.finanzasos.invoke('archivo:abrir', extensiones)) as { nombre: string; bytes: Uint8Array } | null;
+export async function abrirArchivo(extensiones: string[], nombreFiltro = 'Respaldo'): Promise<{ nombre: string; bytes: Uint8Array } | null> {
+  if (window.finanzasos?.platform === 'desktop') return (await window.finanzasos.invoke('archivo:abrir', extensiones, nombreFiltro)) as { nombre: string; bytes: Uint8Array } | null;
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');
     input.type = 'file';

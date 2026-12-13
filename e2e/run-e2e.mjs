@@ -10,6 +10,7 @@ import { recorrido } from './recorrido.mjs';
 import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
 import { diagnosticoGuiado, diagnosticoPersistio } from './diagnostico.mjs';
 import { planSalida } from './deudas.mjs';
+import { diaADia } from './diaadia.mjs';
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require('playwright');
@@ -47,6 +48,13 @@ try {
   failures += await diagnosticoGuiado(win, { shots, prefijo: 'desktop' });
   // Los diálogos de guardar escriben en la ruta fija del respaldo: se lee de ahí.
   failures += await planSalida(win, { shots, prefijo: 'desktop', leerDescarga: async (accion) => { await accion(); await win.waitForTimeout(500); return fs.readFileSync(respaldo, 'utf8'); } });
+  failures += await diaADia(win, {
+    shots,
+    prefijo: 'desktop',
+    // El diálogo de abrir devuelve siempre la misma ruta: se escribe ahí el CSV antes de elegirlo.
+    abrirCsv: async (contenido, accion) => { fs.writeFileSync(respaldo, contenido); await accion(); },
+    leerDescarga: async (accion) => { await accion(); await win.waitForTimeout(500); return fs.readFileSync(respaldo, 'utf8'); },
+  });
   const io = { guardar: (accion) => accion(), abrir: (accion) => accion() };
   failures += await parametrosYRespaldo(win, io);
   const okArchivo = fs.existsSync(respaldo) && fs.readFileSync(respaldo).subarray(0, 6).toString() === 'FINOSR';
@@ -69,7 +77,7 @@ try {
   await app.close();
   ({ app, win } = await abrir());
   failures += await persistio(win);
-  failures += await diagnosticoPersistio(win);
+  failures += await diagnosticoPersistio(win, '$4,150.00'); // el celular bajó de $450 a $300 en el recorrido de gastos fijos
   const archivos = fs.readdirSync(path.join(userData, 'datos'));
   console.log(`  ${archivos.includes('finanzas.anterior.db') ? '✔' : '✘'} Se guardó una copia de la versión anterior de la base`);
   if (!archivos.includes('finanzas.anterior.db')) failures++;

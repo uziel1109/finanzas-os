@@ -66,7 +66,8 @@ export function detectarFugas(e: EntradaFugas): ResultadoFugas {
 
   // Gastos hormiga: compras chicas de gusto o sin categoría.
   const hormiga = enVentana.filter((m) => esHormiga(m, m.categoriaId ? cat.get(m.categoriaId)?.tipo : undefined, e.v.fuga_hormiga_max));
-  const enHormiga = new Set(hormiga);
+  // Solo cuentan como hormiga si son varias; si no, siguen sumando en su categoría de gusto.
+  const enHormiga = new Set(hormiga.length >= 4 ? hormiga : []);
   if (hormiga.length >= 4) {
     const mensual = alMes(sumar(hormiga.map((m) => -m.monto)));
     fugas.push({

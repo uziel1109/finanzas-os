@@ -4,7 +4,12 @@ import path from 'node:path';
 /** Va a una sección con la barra lateral o, en pantallas angostas, con la barra inferior. */
 export async function irA(page, id) {
   const lateral = page.locator(`[data-testid=nav-${id}]`);
-  await ((await lateral.isVisible()) ? lateral : page.locator(`[data-testid=tab-${id}]`)).click();
+  if (await lateral.isVisible()) return lateral.click();
+  const tab = page.locator(`[data-testid=tab-${id}]`);
+  if (await tab.isVisible()) return tab.click();
+  // En iPad vertical, lo que no está en la barra inferior vive en "Más".
+  await page.click('[data-testid=tab-mas]');
+  await page.click(`[data-testid=mas-${id}]`);
 }
 
 export async function recorrido(page, { shots, prefijo }) {
@@ -23,7 +28,7 @@ export async function recorrido(page, { shots, prefijo }) {
   check((await page.locator('[aria-current=step]').textContent()).replace(/\u00ad/g, '').includes('Diagnóstico'), 'La etapa actual es Diagnóstico');
   check((await page.textContent('[data-testid=requisitos]')).includes('Completar el diagnóstico'), 'Muestra qué falta para pasar de etapa');
   check((await page.locator('[aria-label=Bloqueada]').count()) === 1, 'La etapa Invertir aparece bloqueada');
-  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('6 '), 'Seis valores de mercado y fiscales por revisar');
+  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('7 '), 'Siete valores de mercado y fiscales por revisar');
   await shot('01-inicio');
 
   console.log('▶ Simulador de deudas (prueba de aceptación 3)');
@@ -57,7 +62,7 @@ export async function recorrido(page, { shots, prefijo }) {
   console.log('▶ Parámetros');
   await irA(page, 'parametros');
   await page.waitForSelector('[data-testid=param-mercado]');
-  check((await page.locator('.status', { hasText: 'Por confirmar' }).count()) === 6, 'Seis datos de mercado y fiscales por confirmar');
+  check((await page.locator('.status', { hasText: 'Por confirmar' }).count()) === 7, 'Siete datos de mercado y fiscales por confirmar');
   await shot('03-parametros');
 
   check(errors.length === 0, `Sin errores en la consola${errors.length ? `: ${errors.join(' | ')}` : ''}`);

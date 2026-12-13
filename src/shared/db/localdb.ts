@@ -378,7 +378,7 @@ export class LocalDB {
     if (where.length) sql += ` WHERE ${where.join(' AND ')}`;
     if (q.orden) {
       this.columna(t, q.orden);
-      sql += ` ORDER BY "${q.orden}" ${q.desc ? 'DESC' : 'ASC'}, rowid`;
+      sql += ` ORDER BY "${q.orden}" ${q.desc ? 'DESC' : 'ASC'}, rowid${q.desc ? ' DESC' : ''}`;
     } else sql += ' ORDER BY creado, rowid'; // rowid = orden en que se capturó (los guardados juntos tienen la misma hora)
     if (q.limite !== undefined) {
       if (!Number.isInteger(q.limite) || q.limite < 1 || q.limite > 100_000) throw new Error('Límite inválido.');

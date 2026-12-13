@@ -2,8 +2,8 @@
 
 > **Estado:** arquitectura confirmada; se queda local, sin conexión a bancos ni nube. Ya están hechos y probados el motor
 > de cálculo, la base de datos local (escritorio y web), los respaldos cifrados, los parámetros editables y el
-> **diagnóstico guiado** con su reporte y el **plan de salida de deudas**. Siguen análisis de gastos fijos, movimientos,
-> presupuesto y plan de la quincena.
+> **diagnóstico guiado** con su reporte, el **plan de salida de deudas** y las **fases 1, 2 y 3** completas (día a día,
+> fugas e importación, fondo, patrimonio, revisiones, inversiones, metas, simulador con Monte Carlo, IA opcional y PIN).
 
 ## 1. Qué ya está hecho
 
@@ -17,8 +17,11 @@
 | Pantallas: Inicio (etapas, dinero libre, "¿me alcanza?"), Diagnóstico (asistente de 6 pasos y reporte), Simulador de deudas, Parámetros, Tus datos | Listas |
 | Diagnóstico: flujo, distribución, semáforo, 5 hallazgos, plan con fechas, deudas clasificadas y foto mensual | Listo, con pruebas unitarias y E2E |
 | Plan de salida de deudas: estrategia y pago extra guardados, colchón primero, fechas por deuda, nivel sano, espiral, "¿y si pago más?", guion de negociación, Buró, consolidación, "¿acepto otro MSI?", recordatorios y calendario .ics | Listo, con pruebas unitarias y E2E |
+| Fase 1: movimientos (captura rápida, transferencias, pagos a deudas, saldos reales), presupuesto base cero, plan de la quincena, análisis de gastos fijos | Listo, con pruebas unitarias y E2E |
+| Fase 2: dinero recuperable y plan de recorte con racha, importación CSV con reglas que aprenden y sin duplicados, recurrentes y cobros dobles, fondo de emergencia, patrimonio, revisión semanal, cierre de mes con informe, historial de cambios | Listo, con pruebas unitarias y E2E |
+| Fase 3: inversiones (bloqueo, perfil, catálogo, rendimiento real neto, XIRR, rebalanceo, PPR), metas con probabilidad, simulador Monte Carlo, asistente con IA opcional, PIN y exportación CSV | Listo, con pruebas unitarias y E2E (la IA se prueba sin clave: no hay conexión en las pruebas) |
 | Pruebas de extremo a extremo: escritorio (Electron) y web en iPad (Chromium y WebKit) | Listas |
-| GitHub Actions: pruebas en cada push; instaladores con etiqueta `v*`; GitHub Pages opcional | Listo |
+| GitHub Actions: pruebas en cada push; instaladores con etiqueta `v*` o a mano; GitHub Pages en cada push a `main` | Listo |
 
 ## 2. Arquitectura
 
@@ -38,9 +41,11 @@
 - **Un solo motor y un solo esquema** para escritorio y web: `src/shared/` contiene la lógica financiera y la capa `LocalDB` (sql.js) con sus migraciones. Escritorio y web solo cambian dónde se guardan los bytes (archivo o IndexedDB). Es el mismo patrón que ya funciona en BODY OS.
 - **El motor es puro**: recibe datos y parámetros y devuelve resultados. No lee la base de datos ni la hora del sistema; así cada cálculo se prueba de forma aislada.
 - **Lo calculado no se guarda**: indicadores, planes y etapas se recalculan al vuelo. La excepción son las **fotos mensuales** (`fotos_mensuales`): al cerrar cada mes se guarda una foto para la evolución del diagnóstico y para contar los meses seguidos de nivel sano.
-- **Privacidad**: sin red. CSP con `connect-src 'self'`, el proceso principal bloquea cualquier petición externa, sin permisos de cámara/micrófono y `sandbox` activado. El corrector ortográfico de Chromium descargaba diccionarios de Google aunque estuviera desactivado en la ventana: se desactiva en la sesión, sin idiomas. La prueba de escritorio graba el registro de red de Chromium y falla si aparece cualquier conexión externa. Cuando se agregue la IA opcional, se abrirá solo `https://api.anthropic.com` y únicamente si la activas.
+- **Privacidad**: sin red. CSP con `connect-src 'self'`, el proceso principal bloquea cualquier petición externa, sin permisos de cámara/micrófono y `sandbox` activado. El corrector ortográfico de Chromium descargaba diccionarios de Google aunque estuviera desactivado en la ventana: se desactiva en la sesión, sin idiomas. La prueba de escritorio graba el registro de red de Chromium y falla si aparece cualquier conexión externa. La única excepción es el asistente con IA, apagado por defecto: en escritorio lo llama el proceso principal (la ventana sigue sin red) y en la web la CSP permite solo `https://api.anthropic.com`.
 - **Respaldos cifrados**: PBKDF2 + AES-256-GCM con WebCrypto (funciona igual en escritorio y en iPad, así un respaldo del iPad se restaura en la computadora y al revés).
-- **Clave de la IA** (fase 3): en escritorio, cifrada con el llavero del sistema (`safeStorage`); en web, cifrada con tu PIN.
+- **Clave de la IA**: en escritorio, cifrada con el llavero del sistema (`safeStorage`; si el sistema no tiene llavero seguro, no se guarda); en web, cifrada con AES-GCM con una llave que el navegador marca como no exportable. Nunca regresa a la interfaz ni va en los respaldos. Antes de cada envío se muestra exactamente lo que sale; por defecto solo cifras agregadas y redondeadas a cientos, sin nombres. Modelo `claude-opus-5-5` con respaldo del servidor si declina (`fallbacks: "default"`).
+- **PIN**: solo una huella PBKDF2-SHA256 con sal; bloquea la pantalla al abrir y tras unos minutos sin uso. Si lo olvidas, restauras tu respaldo cifrado (su contraseña prueba que es tuyo) y el PIN se quita.
+- **Historial de cambios**: la base anota sola cada alta, cambio (con antes y después) y baja; conserva los últimos 1,500. Restaurar un respaldo reproduce los datos exactos, historial incluido.
 
 ### Reglas del diagnóstico
 
@@ -97,7 +102,13 @@ Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecue
 | `sobres` | nombre, tipo (esenciales, obligaciones, deudas, emergencias, inversión, libre), monto, intocable, cuentaId, orden | dinero intocable: lo apartado no cuenta para gastar |
 | `objetivos` | nombre, tipo, montoObjetivo, fechaObjetivo, prioridad, aportado, activo | metas con prioridad |
 | `fotosMensuales` | id = mes, foto (JSON: `FotoMes` + indicadores) | evolución y nivel sano |
-| Fase 2 y 3 | `historial`, `instrumentos`, `portafolio_movimientos`, `catalogo_planes` | registro de cambios, inversión, catálogo de telecom |
+| `cierresMes` | id = mes, informe (JSON) | informe del cierre de mes y evolución del patrimonio |
+| `instrumentos` | nombre, tipo, clase, tasaAnual, comisionAnual, isr (retención, exento, 10 % de ganancia, diferido), volatilidad, riesgo, liquidez, protección, fiscal, fuente, fechaDato, confirmado | catálogo editable de inversiones (10 iniciales, por confirmar) |
+| `inversiones` | nombre, instrumentoId, clase, valorActual, fechaValor, deducible, activo | tu portafolio |
+| `aportaciones` | inversionId, fecha, monto (+ aportación, − retiro) | XIRR de cada inversión y del portafolio |
+| `historial` | tabla, filaId, accion (alta, cambio, baja), resumen | historial de cambios (lo escribe la base) |
+
+Columnas agregadas en estas fases: `cuentas.saldoCapturado` (momento del saldo: los movimientos de ese día registrados después sí cuentan), `recortes.categoriaId/limiteMensual/origen` (plan de recorte), `objetivos.aportacionMensual/tasaAnual/volatilidad`, y en `perfil`: `perfilInversionista`, `respuestasPerfil`, `pinHash`, `pinSal`, `pinMinutos`, `iaActiva`, `ultimaRevisionSemanal`.
 
 ## 4. Pantallas
 
@@ -106,20 +117,22 @@ Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecue
 1. **Diagnóstico guiado** (hecho): ingresos (con días de pago y vales) → gastos fijos (catálogo con frecuencia y día de cobro) → gastos variables (necesarios o gustos) → deudas (tarjetas con límite, corte y MSI; préstamos con intereses fijos; pagos quincenales; atrasos) → dinero de hoy y estabilidad del ingreso. Guarda al avanzar y se puede editar.
 2. **Inicio**: etapa actual y qué falta; **dinero libre para gastar** hasta el próximo cobro (dinero intocable) con "¿me alcanza?"; **centro de decisiones** con recomendaciones justificadas para aceptar o rechazar; próximo plan de la quincena, fechas límite cercanas y avisos de parámetros.
 3. **Reporte del diagnóstico** (hecho): flujo mensual, distribución del gasto, semáforo de 8 indicadores, 5 hallazgos (los más graves, ordenados por pesos), plan con fechas y deudas de la más cara a la más barata. Cada mes se guarda una foto para la evolución y el nivel sano de deuda.
-4. **Gastos fijos**: lista con semáforo; detalle de telecomunicaciones (plan contra uso real, duplicados, guion de retención) y de renta (opciones, recordatorio de renovación).
+4. **Gastos fijos** (hecho): semáforo; detalle de telecomunicaciones (plan contra uso real, duplicados, guion de retención) y de renta (cuánto debería costar, recordatorio de renovación); "marcar como hecho" con su recorte; cuánto antes sales de deudas con lo que liberas.
 5. **Plan de salida de deudas** (hecho), en cuatro pestañas:
    - **Tu plan:** fecha para quedar sin deudas caras, estrategia, pago extra (por defecto tu sobrante), opción de juntar primero el colchón, calendario por deuda y las 5 condiciones del nivel sano.
    - **Tus deudas:** de la más cara a la más barata, con señales de espiral, regla del totalero, "¿y si pago más?" y guion para negociar con el banco, más una tabla de cómo afecta cada opción al Buró.
    - **Herramientas:** consolidación o transferencia de saldo (conviene solo si el costo total baja) y "¿acepto otra compra a meses?".
    - **Recordatorios:** próximos cortes y pagos con el monto para no generar intereses, y un archivo de calendario .ics con avisos mensuales.
-6. **Movimientos**: captura rápida (menos de 5 s, atajos de frecuentes) y lista con filtros.
-7. **Presupuesto**: base cero por quincena o mes; la primera línea depende de la etapa; aviso al 80 %.
-8. **Plan de la quincena**: lista de cuánto mandar a cada lugar con casillas; llena los sobres (esenciales, obligaciones, deudas, emergencias, inversión, libre).
+6. **Movimientos** (hecho): captura rápida (monto, categoría de los atajos frecuentes y Enter), transferencias, pagos a deudas, cuentas con saldo real, lista con filtros, importación CSV, reglas y exportación CSV.
+7. **Presupuesto** (hecho): base cero por mes; la primera línea depende de la etapa; aviso al 80 %; "por asignar".
+8. **Plan de la quincena** (hecho): cuánto mandar a cada lugar, en orden, con casillas y recordatorio de automatizar la transferencia.
 9. **Parámetros**: editar y confirmar valores con fuente y fecha.
-10. **Configuración y datos**: tema, PIN, respaldos cifrados, restaurar, exportar CSV/JSON, borrar todo, recordatorios .ics.
+10. **Configuración y datos** (hecho): tema, PIN, historial de cambios, respaldos cifrados, restaurar, exportar JSON, borrar todo (también la clave de la IA).
 
-**Fase 2**: detector de fugas como "dinero recuperable" (prioridad y justificación), importación CSV, Excel y PDF con reglas, gastos atípicos y duplicados, suscripciones, fondo de emergencia, tablero con salud financiera y patrimonio, informe mensual, historial de cambios y revisiones semanal y mensual.
-**Fase 3**: inversiones (con BONDDIA, BONDES F, BONOS M y UDIBONOS), patrimonio que trabaja para ti, hitos de inversión, objetivos, simulador de 6 meses a 20 años con Monte Carlo, IA opcional y ajustes finos para iPad.
+**Fase 2** (hecha): dinero recuperable con plan de recorte y racha, importación CSV con reglas que aprenden y sin duplicados (Excel: guardar como CSV; PDF queda pendiente), cargos recurrentes y cobros dobles, fondo de emergencia, patrimonio, revisión semanal, cierre de mes con informe imprimible e historial de cambios.
+**Fase 3** (hecha): inversiones (bloqueo hasta la etapa 4 o desbloqueo bajo tu responsabilidad, perfil, catálogo con BONDDIA, BONDES F, BONOS M y UDIBONOS, rendimiento real neto, XIRR contra Cetes e inflación, rebalanceo con umbral de 5 puntos, PPR), patrimonio que trabaja para ti, hitos, metas con probabilidad, simulador de 6 meses a 20 años con Monte Carlo, IA opcional y PIN.
+
+**Navegación**: barra lateral por grupos (Tu camino, Día a día, Herramientas, Configuración); en iPad vertical, barra inferior con Inicio, Movimientos, Quincena y Deudas, y el resto en la hoja "Más".
 
 Las ideas tomadas de FORTUNA, y las que necesitan tu decisión (sincronización bancaria, nube), están en [IDEAS-FORTUNA.md](IDEAS-FORTUNA.md).
 
@@ -143,7 +156,8 @@ Las reglas del sistema (umbrales del semáforo, nivel sano, clasificación de de
 1. ~~Arquitectura, esquema y pantallas~~: confirmado.
 2. Valores actuales de inflación, Banxico y Cetes; confirmar IVA, ISR y UMA (sección 5). Se pueden confirmar o editar en la pantalla Parámetros.
 3. Convención de redondeo: alta precisión (actual, coincide con las pruebas) o redondeo mensual a centavos como el banco.
-4. GitHub Pages: el repositorio es privado; publicar la versión web requiere un plan de pago de GitHub y el sitio queda público (la app no guarda nada en el servidor). Se activa con la variable `PAGES_ENABLED = true`.
+4. ~~GitHub Pages~~: activo en https://uziel1109.github.io/finanzas-os/ (cada push a `main` lo publica; el sitio solo sirve la app, no guarda datos).
+5. Importar estados de cuenta en PDF (hoy: CSV; Excel se guarda como CSV).
 
 ## 7. Diseño de la interfaz
 
@@ -179,6 +193,22 @@ src/shared/       motor puro (sin Electron ni DOM)
   inversion.ts    valor futuro, rendimiento real, XIRR, proyección de patrimonio, patrimonio que trabaja, hitos
   frecuencias.ts  montos semanales, quincenales, bimestrales… a mensual
   respaldo.ts     respaldos cifrados con contraseña (WebCrypto)
+  movimientos.ts  saldo real por cuenta, resumen del periodo, transferencias
+  presupuesto.ts  base cero: propuesta, por asignar, semáforo
+  quincena.ts     plan de cada día de pago
+  fijos.ts        análisis de gastos fijos y guion de retención
+  comercios.ts    normalizar descripciones bancarias y clave del comercio
+  importacion.ts  CSV, fechas y montos mexicanos, huella, reglas que aprenden
+  recurrentes.ts  cargos que se repiten y cobros dobles
+  fugas.ts        dinero recuperable, plan de recorte y racha
+  fondo.ts        fondo de emergencia
+  patrimonio.ts   patrimonio neto e intereses pagados contra ganados
+  revision.ts     revisión semanal e informe mensual
+  portafolio.ts   perfil de inversionista, rendimiento real neto, XIRR, rebalanceo, PPR
+  montecarlo.ts   simulación con semilla, probabilidad de meta, aportación necesaria
+  exportar.ts     movimientos a CSV
+  pin.ts          PIN (PBKDF2)
+  ia/             resumen que se envía (agregado) y cliente de la API de Anthropic
   db/             esquema, LocalDB (sql.js) y canales comunes de datos
 src/main/         proceso principal de Electron (archivo de la base, diálogos de archivo)
 src/preload/      puente seguro

@@ -5,6 +5,7 @@ import { cifrarRespaldo, descifrarRespaldo, EXTENSION_RESPALDO, nombreArchivo, v
 import type { Volcado } from '@shared/db/localdb';
 import { api, mensajeError } from '../api';
 import { abrirArchivo, guardarArchivo } from '../lib/archivos';
+import { borrarClaveIaSiExiste, Historial, SeccionPin } from '../components/PinYHistorial';
 import { diasDesde } from '../lib/tiempo';
 import { useDatos } from '../datos';
 import { Escudo } from '../components/Ilustraciones';
@@ -126,6 +127,8 @@ export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => voi
         </section>
       </div>
 
+      <SeccionPin />
+      <Historial />
       <BorrarTodo ocupado={ocupado} tarea={tarea} />
     </div>
   );
@@ -305,7 +308,7 @@ function BorrarTodo({ ocupado, tarea }: PropsTarea) {
           <span className="icon-badge crit"><Trash2 size={18} aria-hidden="true" /></span>
           <div>
             <h2 id="t-borrar">Borrar todos mis datos</h2>
-            <p className="desc">Deja la app como nueva. No se puede deshacer: haz antes un respaldo. Escribe <b>BORRAR</b> para confirmar.</p>
+            <p className="desc">Deja la app como nueva (también borra la clave del asistente con IA). No se puede deshacer: haz antes un respaldo. Escribe <b>BORRAR</b> para confirmar.</p>
           </div>
         </div>
       </div>
@@ -318,6 +321,7 @@ function BorrarTodo({ ocupado, tarea }: PropsTarea) {
           onClick={() =>
             tarea(async () => {
               await api.borrarTodo();
+              await borrarClaveIaSiExiste();
               setTexto('');
               return 'Se borraron todos tus datos.';
             })

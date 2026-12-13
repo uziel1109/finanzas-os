@@ -2,7 +2,9 @@
 // Se recalcula solo cuando cambian los datos.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { diagnosticar, msiVigentes, type Diagnostico } from '@shared/diagnostico';
-import { dineroLibre, type ResultadoDisponible } from '@shared/disponible';
+import { dineroLibre, type CargoProgramado, type ResultadoDisponible } from '@shared/disponible';
+import { saldoCuenta } from '@shared/movimientos';
+import type { Centavos } from '@shared/dinero';
 import { hoy, mesDe, proximoCobro, sumarDias } from '@shared/fechas';
 import type { Fila, Tabla } from '@shared/db/esquema';
 import type { FotoMes } from '@shared/nivelSano';
@@ -18,25 +20,47 @@ export interface DatosDiagnostico {
   cuentas: Fila<'cuentas'>[];
   sobres: Fila<'sobres'>[];
   fotosMensuales: Fila<'fotosMensuales'>[];
+  movimientos: Fila<'movimientos'>[];
+  categorias: Fila<'categorias'>[];
 }
 
-const TABLAS: (keyof DatosDiagnostico & Tabla)[] = ['ingresos', 'gastosFijos', 'estimaciones', 'deudas', 'msi', 'cuentas', 'sobres', 'fotosMensuales'];
+const TABLAS: (keyof DatosDiagnostico & Tabla)[] = ['ingresos', 'gastosFijos', 'estimaciones', 'deudas', 'msi', 'cuentas', 'sobres', 'fotosMensuales', 'movimientos', 'categorias'];
 
 interface Valor {
   filas: DatosDiagnostico;
   dx: Diagnostico;
+  /** Saldo actual de cada cuenta: el capturado más los movimientos posteriores. */
+  saldos: Map<string, Centavos>;
   libre: (ResultadoDisponible & { proximoCobro: string; fechaSaldos: string | null; sinDia: string[] }) | null;
 }
 
 const Ctx = createContext<Valor | null>(null);
 
 async function leer(): Promise<DatosDiagnostico> {
-  const r = await Promise.all(TABLAS.map((t) => api.listar(t, t === 'estimaciones' || t === 'sobres' ? { orden: 'orden' } : undefined)));
+  const r = await Promise.all(TABLAS.map((t) => api.listar(t, t === 'estimaciones' || t === 'sobres' || t === 'categorias' ? { orden: 'orden' } : undefined)));
   return Object.fromEntries(TABLAS.map((t, i) => [t, r[i]])) as unknown as DatosDiagnostico;
+}
+
+/** Pagos con día fijo: gastos fijos, mínimos de deudas y MSI (para el dinero libre y el plan de la quincena). */
+export function cargosProgramados(f: DatosDiagnostico, hoyDia: string): CargoProgramado[] {
+  return [
+    ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && g.diaCargo).map((g) => ({ concepto: g.nombre, monto: g.monto, dias: [g.diaCargo!] })),
+    ...f.deudas
+      .filter((d) => !d.liquidada && d.saldo > 0 && d.ambito === 'personal' && !(d.tipo === 'tarjeta' && d.totalero) && (d.diasPago?.length || d.diaLimitePago))
+      .map((d) => ({ concepto: d.acreedor, monto: d.pagoMinimo, dias: d.diasPago?.length ? d.diasPago : [d.diaLimitePago!] })),
+    ...msiVigentes(f.msi, mesDe(hoyDia)).flatMap((m) => {
+      const fila = f.msi.find((x) => x.descripcion === m.descripcion && x.primerMes === m.primerMes);
+      const deuda = f.deudas.find((d) => d.id === fila?.deudaId);
+      const dia = deuda?.diaLimitePago ?? deuda?.diasPago?.[0];
+      return dia ? [{ concepto: `MSI: ${m.descripcion}`, monto: m.mensualidad, dias: [dia] }] : [];
+    }),
+  ];
 }
 
 export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnType<typeof useDatos>['v']): Valor {
   const mes = mesDe(hoy());
+  const saldos = new Map(f.cuentas.map((c) => [c.id, saldoCuenta(c, f.movimientos)]));
+  const saldo = (id: string) => saldos.get(id) ?? 0;
   const dx = diagnosticar({
     mes,
     completo: perfil.diagnosticoCompleto,
@@ -49,7 +73,7 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
       .filter((d) => !d.liquidada)
       .map((d) => ({ id: d.id, acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: d.pagoMinimo, periodicidad: d.periodicidad, limiteCredito: d.limiteCredito, cargosAnuales: d.cargosAnuales, interesesFijos: d.interesesFijos, totalero: d.totalero, atrasosRecientes: d.atrasosRecientes, saldoCreciente: d.saldoCreciente, soloMinimo: d.soloMinimo, pagadaConCredito: d.pagadaConCredito, ambito: d.ambito })),
     msi: f.msi.map((m) => ({ descripcion: m.descripcion, mensualidad: m.mensualidad, totalMensualidades: m.totalMensualidades, primerMes: m.primerMes })),
-    cuentas: f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, tipo: c.tipo, saldo: c.saldoInicial, esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito })),
+    cuentas: f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, tipo: c.tipo, saldo: saldo(c.id), esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito })),
     fotosPrevias: f.fotosMensuales.map((x) => x.foto as unknown as FotoMes).filter((x) => x && typeof x.mes === 'string'),
   });
 
@@ -61,32 +85,21 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
   const semanal = cobros.some((i) => i.frecuencia === 'semanal');
   if (perfil.diagnosticoCompleto && (dias.length || semanal)) {
     const cobro = dias.length ? proximoCobro(hoyDia, dias) : sumarDias(hoyDia, 7);
-    const cargos = [
-      ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && g.diaCargo).map((g) => ({ concepto: g.nombre, monto: g.monto, dias: [g.diaCargo!] })),
-      ...f.deudas
-        .filter((d) => !d.liquidada && d.saldo > 0 && d.ambito === 'personal' && !(d.tipo === 'tarjeta' && d.totalero) && (d.diasPago?.length || d.diaLimitePago))
-        .map((d) => ({ concepto: d.acreedor, monto: d.pagoMinimo, dias: d.diasPago?.length ? d.diasPago : [d.diaLimitePago!] })),
-      ...msiVigentes(f.msi, mesDe(hoyDia)).flatMap((m) => {
-        const fila = f.msi.find((x) => x.descripcion === m.descripcion && x.primerMes === m.primerMes);
-        const deuda = f.deudas.find((d) => d.id === fila?.deudaId);
-        const dia = deuda?.diaLimitePago ?? deuda?.diasPago?.[0];
-        return dia ? [{ concepto: `MSI: ${m.descripcion}`, monto: m.mensualidad, dias: [dia] }] : [];
-      }),
-    ];
+    const cargos = cargosProgramados(f, hoyDia);
     const diasHasta = Math.max(1, Math.round((Date.parse(cobro) - Date.parse(hoyDia)) / 86_400_000));
     const necesariosDia = Math.round(f.estimaciones.filter((x) => x.tipo === 'necesario').reduce((a, x) => a + x.montoMensual, 0) / 30);
-    const vales = f.cuentas.filter((c) => c.restringida && !c.archivada).reduce((a, c) => a + Math.max(0, c.saldoInicial), 0);
+    const vales = f.cuentas.filter((c) => c.restringida && !c.archivada).reduce((a, c) => a + Math.max(0, saldo(c.id)), 0);
     const valesEsenciales = f.ingresos.some((i) => i.restringido && i.usoPermitido === 'esenciales') ? vales : 0;
     const r = dineroLibre({
       hoy: hoyDia,
       proximoCobro: cobro,
-      cuentas: f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, saldo: c.saldoInicial, tipo: c.tipo, esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito })),
+      cuentas: f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, saldo: saldo(c.id), tipo: c.tipo, esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito })),
       cargos,
       sobres: f.sobres.map((s) => ({ nombre: s.nombre, monto: s.monto, intocable: s.intocable })),
       reservaEsenciales: necesariosDia * diasHasta,
       valesParaEsenciales: valesEsenciales,
     });
-    const fechas = f.cuentas.map((c) => c.fechaSaldoInicial).filter((x): x is string => !!x).sort();
+    const fechas = [...f.cuentas.map((c) => c.fechaSaldoInicial), ...f.movimientos.map((m) => m.fecha)].filter((x): x is string => !!x && x <= hoyDia).sort();
     // Pagos sin día: no se pueden descontar; se avisa para que no parezca que sobra más de lo real.
     const sinDia = [
       ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && !g.diaCargo).map((g) => g.nombre),
@@ -94,7 +107,7 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
     ];
     libre = { ...r, proximoCobro: cobro, fechaSaldos: fechas.at(-1) ?? null, sinDia };
   }
-  return { filas: f, dx, libre };
+  return { filas: f, dx, libre, saldos };
 }
 
 export function DiagnosticoProvider({ children }: { children: ReactNode }) {

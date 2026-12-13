@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useState } from 'react';
 import { Banknote, Gift, Landmark, PiggyBank, Plus, Trash2 } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
-import { hoy } from '@shared/fechas';
+import { ahora, hoy } from '@shared/fechas';
 import type { NuevaFila } from '@shared/db/esquema';
 import type { PasoRef } from '../Asistente';
 import { useDiagnostico } from '../contexto';
@@ -30,7 +30,7 @@ const ICONO: Record<Clase, typeof Landmark> = { debito: Landmark, efectivo: Bank
 let n = 0;
 
 export const PasoDinero = forwardRef<PasoRef>(function PasoDinero(_p, ref) {
-  const { filas } = useDiagnostico();
+  const { filas, saldos } = useDiagnostico();
   const { perfil } = useDatos();
   const hayVales = filas.ingresos.some((i) => i.restringido);
   const claseDe = (c: (typeof filas.cuentas)[number]): Clase => (c.restringida ? 'vales' : c.esColchon ? 'colchon' : c.tipo === 'efectivo' ? 'efectivo' : 'debito');
@@ -38,10 +38,10 @@ export const PasoDinero = forwardRef<PasoRef>(function PasoDinero(_p, ref) {
     const propias = filas.cuentas.filter((c) => !c.archivada && c.ambito === 'personal' && c.tipo !== 'credito' && c.tipo !== 'inversion');
     const base = BASE.filter((b) => b.clase !== 'vales' || hayVales || propias.some((c) => c.restringida)).map((b) => {
       const c = propias.find((x) => claseDe(x) === b.clase);
-      return { id: c?.id, clave: b.clase, nombre: c?.nombre ?? b.nombre, clase: b.clase, saldo: aTextoMonto(c?.saldoInicial ?? null) };
+      return { id: c?.id, clave: b.clase, nombre: c?.nombre ?? b.nombre, clase: b.clase, saldo: aTextoMonto(c ? (saldos.get(c.id) ?? c.saldoInicial) : null) };
     });
     const usadas = new Set(base.map((b) => b.id).filter(Boolean));
-    const otras = propias.filter((c) => !usadas.has(c.id)).map((c) => ({ id: c.id, clave: c.id, nombre: c.nombre, clase: claseDe(c), saldo: aTextoMonto(c.saldoInicial) }));
+    const otras = propias.filter((c) => !usadas.has(c.id)).map((c) => ({ id: c.id, clave: c.id, nombre: c.nombre, clase: claseDe(c), saldo: aTextoMonto(saldos.get(c.id) ?? c.saldoInicial) }));
     return [...base, ...otras];
   });
   const [estabilidad, setEstabilidad] = useState(perfil.estabilidadIngreso);
@@ -57,7 +57,7 @@ export const PasoDinero = forwardRef<PasoRef>(function PasoDinero(_p, ref) {
         if (saldo === null) return `El saldo de "${x.nombre}" no es válido.`;
         if (!x.nombre.trim()) return 'Cada cuenta necesita un nombre.';
         if (saldo === 0 && !x.id) continue;
-        nuevas.push({ id: x.id, nombre: x.nombre.trim(), tipo: x.clase === 'efectivo' ? 'efectivo' : 'debito', esColchon: x.clase === 'colchon', restringida: x.clase === 'vales', saldoInicial: saldo, fechaSaldoInicial: hoy(), ambito: 'personal' });
+        nuevas.push({ id: x.id, nombre: x.nombre.trim(), tipo: x.clase === 'efectivo' ? 'efectivo' : 'debito', esColchon: x.clase === 'colchon', restringida: x.clase === 'vales', saldoInicial: saldo, fechaSaldoInicial: hoy(), saldoCapturado: ahora(), ambito: 'personal' });
       }
       const editables = filas.cuentas.filter((c) => !c.archivada && c.ambito === 'personal' && c.tipo !== 'credito' && c.tipo !== 'inversion');
       await sincronizar('cuentas', editables, nuevas);

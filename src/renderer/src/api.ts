@@ -1,6 +1,8 @@
 // Acceso a datos desde la interfaz, igual en escritorio y web.
 import type { Consulta, Volcado } from '@shared/db/localdb';
 import type { Fila, NuevaFila, Tabla } from '@shared/db/esquema';
+import type { PeticionIa } from '@shared/ia/resumen';
+import type { RespuestaIa } from '@shared/ia/cliente';
 
 const invoke = (canal: string, ...args: unknown[]) => {
   if (!window.finanzasos) throw new Error('La app no terminó de iniciar.');
@@ -37,6 +39,13 @@ export const api = {
   borrarTodo: async () => {
     await invoke('db:borrarTodo');
     avisar('*');
+  },
+  /** Asistente opcional con IA: la clave se guarda cifrada en el dispositivo y nunca vuelve a la interfaz. */
+  ia: {
+    estado: () => invoke('ia:estado') as Promise<{ configurada: boolean; cifradoDisponible: boolean }>,
+    guardarClave: (clave: string) => invoke('ia:guardarClave', clave) as Promise<boolean>,
+    borrarClave: () => invoke('ia:borrarClave') as Promise<boolean>,
+    preguntar: (p: PeticionIa) => invoke('ia:preguntar', p) as Promise<RespuestaIa>,
   },
   /** Avisa cuando cambian los datos de una tabla ('*' = todas). */
   escuchar(o: Oyente) {
