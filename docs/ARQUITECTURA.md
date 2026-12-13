@@ -20,7 +20,7 @@
 | Fase 1: movimientos (captura rápida, transferencias, pagos a deudas, saldos reales), presupuesto base cero, plan de la quincena, análisis de gastos fijos | Listo, con pruebas unitarias y E2E |
 | Fase 2: dinero recuperable y plan de recorte con racha, importación CSV con reglas que aprenden y sin duplicados, recurrentes y cobros dobles, fondo de emergencia, patrimonio, revisión semanal, cierre de mes con informe, historial de cambios | Listo, con pruebas unitarias y E2E |
 | Fase 3: inversiones (bloqueo, perfil, catálogo, rendimiento real neto, XIRR, rebalanceo, PPR), metas con probabilidad, simulador Monte Carlo, asistente con IA opcional, PIN y exportación CSV | Listo, con pruebas unitarias y E2E (la IA se prueba sin clave: no hay conexión en las pruebas) |
-| Pruebas de extremo a extremo: escritorio (Electron) y web en iPad (Chromium y WebKit) | Listas |
+| Pruebas de extremo a extremo: escritorio (Electron) y web en iPad e iPhone (Chromium y WebKit), con verificación de ancho en cada pantalla | Listas |
 | GitHub Actions: pruebas en cada push; instaladores con etiqueta `v*` o a mano; GitHub Pages en cada push a `main` | Listo |
 
 ## 2. Arquitectura
@@ -166,7 +166,8 @@ Concepto: **el camino que sube**. Todo el sistema visual sale de la escalera de 
 - **Color**: tinta azul petróleo profunda (`--deep`, `--ink`) para la estructura y rosa de marca (`--brand`) solo para lo que importa ahora: la etapa actual, la acción principal y la estrategia elegida. Estados con la paleta reservada (bien, atención, serio, crítico), siempre con icono y texto, nunca solo color.
 - **Tipografía**: Space Grotesk para títulos y cifras grandes (con números tabulares), Inter para la interfaz. Las fuentes van dentro de la app (sin internet).
 - **Temas**: claro y oscuro elegidos por separado (no es una inversión automática); siguen al sistema o se fijan a mano.
-- **Navegación adaptable**: barra lateral con la etapa siempre visible (escritorio e iPad horizontal grande), riel compacto de iconos (iPad horizontal chico) y barra inferior tipo app (iPad vertical).
+- **Navegación adaptable**: barra lateral con la etapa siempre visible (escritorio e iPad horizontal grande), riel compacto de iconos (iPad horizontal chico) y barra inferior tipo app con hoja "Más" (iPad vertical e iPhone).
+- **iPhone** (hasta 600 px): una columna, tarjetas compactas, pestañas en una fila que se desliza, segmentados en cuadrícula, campos de 16 px (Safari no hace zoom), márgenes del notch y la isla dinámica, y barras más bajas en horizontal. Las pruebas web corren en iPhone 13 y iPhone SE (320 px) y fallan si alguna pantalla se sale del ancho.
 - **Componentes**: tarjetas, chips de estado, campos con `$` y `%`, interruptores, deslizador, control segmentado, avisos flotantes, anillo de progreso e ilustraciones vectoriales propias.
 - **Gráficas**: paleta validada para daltonismo y contraste en ambos temas (avalancha en rosa, bola de nieve en azul), leyenda, etiquetas directas cuando las líneas se separan, información al pasar el cursor y vista de tabla.
 - **Movimiento**: entradas suaves y un pulso en "Estás aquí"; se apagan con "reducir movimiento" del sistema.

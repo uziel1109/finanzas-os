@@ -2,7 +2,7 @@
 
 Primero ordenar y salir de deudas; después invertir.
 
-FINANZAS OS es una app de finanzas personales para México, de escritorio (Windows, macOS, Linux) y web instalable en iPad. Funciona sin conexión y tus datos se quedan en tu equipo. Te guía por cinco etapas, en orden:
+FINANZAS OS es una app de finanzas personales para México, de escritorio (Windows, macOS, Linux) y web instalable en iPhone y iPad. Funciona sin conexión y tus datos se quedan en tu equipo. Te guía por cinco etapas, en orden:
 
 0. **Diagnóstico**: ingresos, gastos, gastos fijos y deudas.
 1. **Estabilizar**: cerrar el déficit, dejar de generar deuda y juntar un colchón de 1 mes.
@@ -48,7 +48,7 @@ Versión 0.1.0, **vista previa**. Ya incluye:
 - **Asistente con IA opcional** (apagado por defecto) con tu propia clave de Anthropic, vista previa obligatoria de lo que se envía y solo cifras agregadas por defecto.
 - **PIN opcional** para bloquear la pantalla.
 
-**Pruébala:** versión web para iPad en https://uziel1109.github.io/finanzas-os/ (Safari → Compartir → Agregar a pantalla de inicio). Los instaladores de escritorio se generan en GitHub Actions. Detalles en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
+**Pruébala:** versión web para iPhone y iPad en https://uziel1109.github.io/finanzas-os/ (Safari → Compartir → Agregar a pantalla de inicio). Los instaladores de escritorio se generan en GitHub Actions. Detalles en [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md).
 
 ## Instalar y usar
 
@@ -71,9 +71,9 @@ npm run dist:linux   # Linux (AppImage y .deb)
 
 En GitHub, los instaladores se generan al publicar una etiqueta `v*` (por ejemplo `v0.1.0`) o a mano desde Actions.
 
-### En el iPad
+### En el iPhone o el iPad
 
-Abre la versión web en Safari y elige **Compartir → Agregar a pantalla de inicio**. Después abre sin conexión.
+Abre la versión web en Safari y elige **Compartir → Agregar a pantalla de inicio**. Después abre sin conexión, a pantalla completa. En el iPhone la navegación va abajo (Inicio, Movimientos, Quincena, Deudas y "Más"), los campos no hacen zoom al escribir y respeta el notch y la isla dinámica. Cada dispositivo guarda sus propios datos: para pasarlos de uno a otro usa un respaldo cifrado.
 
 ## Pruebas
 
@@ -81,7 +81,7 @@ Abre la versión web en Safari y elige **Compartir → Agregar a pantalla de ini
 npm run typecheck    # tipos
 npm test             # pruebas unitarias y de aceptación (Vitest)
 npm run test:e2e     # app de escritorio real con Playwright (en Linux sin pantalla: xvfb-run -a npm run test:e2e)
-npm run test:web     # versión web emulando iPad (BROWSER=webkit para el motor de Safari)
+npm run test:web     # versión web emulando iPad y iPhone (BROWSER=webkit para el motor de Safari)
 ```
 
 Las pruebas de aceptación del prompt (`tests/aceptacion.test.ts`) verifican, entre otros:

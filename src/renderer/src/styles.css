@@ -795,3 +795,119 @@ textarea.input.area { min-height: 88px; padding: 10px 12px; font: inherit; resiz
   .main { overflow: visible; }
   .card { box-shadow: none; break-inside: avoid; }
 }
+
+/* =====================================================================
+   iPhone (y teléfonos en general): una columna, controles a la medida del pulgar
+   ===================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, a, select, input, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.main { overscroll-behavior-y: contain; }
+@media (max-width: 899px) {
+  /* Notch e isla dinámica en horizontal */
+  .page { padding-left: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-left)); padding-right: max(clamp(18px, 3.4vw, 48px), env(safe-area-inset-right)); }
+  .topbar { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .tabbar { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+}
+@media (max-width: 600px) {
+  :root { --r-xl: 22px; --r-lg: 18px; }
+  .page { padding-top: 18px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-bottom: 28px; gap: 16px; }
+  .page-head { gap: 12px; }
+  .page-head h1 { font-size: 27px; }
+  .page-head .sub { font-size: 15px; margin-top: 8px; }
+  .page-head > .row { width: 100%; }
+  .eyebrow { margin-bottom: 8px; }
+  .card { padding: 18px 16px; }
+  .card-head { margin-bottom: 12px; }
+  .card-head h2 { font-size: 18px; }
+  .card-inset { padding: 12px 13px; }
+  .grid2, .grid3 { gap: 14px; }
+  .stack { gap: 14px; }
+
+  /* Campos de 16 px: con menos, Safari del iPhone hace zoom al escribir */
+  input[type='text'], input[type='password'], input[type='date'], select, textarea, .input,
+  .cat-mas, .mov-cat { font-size: 16px !important; }
+  input.budget-input { font-size: 28px !important; }
+  input.pin-input { font-size: 24px !important; }
+  .btn { min-height: 46px; }
+  .btn.sm { min-height: 38px; }
+
+  /* Héroes */
+  .hero { padding: 22px 18px; }
+  .hero h1 { font-size: 27px; margin: 8px 0 10px; }
+  .hero .lead { font-size: 15px; }
+  .hero .row { flex-direction: column; align-items: stretch; margin-top: 18px; }
+  .hero .row .btn { width: 100%; }
+  .result-hero { padding: 20px 18px 18px; }
+  .result-hero .big { font-size: 34px; }
+  .result-hero .stats { margin-top: 16px; padding-top: 14px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .stat .value { font-size: 21px; }
+  .libre-big { font-size: 40px !important; }
+
+  /* Escalera de etapas: sigue subiendo, pero cabe en la pantalla */
+  .journey { gap: 10px; }
+  .step { width: calc(58% + var(--w) * 0.42); padding: 12px 12px 12px 14px; }
+  .step b { font-size: 15px; }
+  .you { top: 10px; right: 10px; transform: none; height: 24px; padding: 0 9px; font-size: 11.5px; }
+
+  /* Pestañas: una sola fila que se desliza con el dedo */
+  .seg.tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; align-self: stretch; max-width: 100%; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .seg.tabs::-webkit-scrollbar { display: none; }
+  .seg.tabs button { flex: none; white-space: nowrap; scroll-snap-align: start; }
+  /* Segmentados chicos (tipo de movimiento, plazo, frecuencia…): cuadrícula pareja */
+  .seg.sm { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); width: 100%; }
+  .seg.sm button { justify-content: center; text-align: center; white-space: normal; line-height: 1.15; min-height: 40px; padding: 4px 8px; }
+  .seg { max-width: 100%; }
+  .seg:not(.tabs):not(.sm) button { padding: 0 12px; }
+  .captura .card-head { flex-direction: column; align-items: stretch; }
+
+  /* Diagnóstico */
+  .dx-flow { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .dx-op { font-size: 20px; padding-left: 2px; }
+  .wizard-steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .wizard-steps::-webkit-scrollbar { display: none; }
+  .wstep { flex: none; }
+  .wizard-card { padding: 18px 16px; }
+  .wizard-nav .btn.lg { flex: 1; padding: 0 14px; }
+  .debt { padding: 12px 12px 12px 16px; }
+  .debt-head { flex-wrap: wrap; }
+  .debt-head .debt-name { flex: 1 1 calc(100% - 52px); }
+  .debt-head > .chip { order: 3; }
+
+  /* Presupuesto: nombre y monto arriba; estado y borrar abajo */
+  .bline-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'nombre monto' 'estado borrar'; gap: 8px 10px; align-items: center; }
+  .bline-top > .bline-name { grid-area: nombre; min-width: 0; }
+  .bline-top > div { grid-area: monto; width: 118px !important; }
+  .bline-top > .chip { grid-area: estado; justify-self: start; }
+  .bline-top > .btn { grid-area: borrar; justify-self: end; }
+
+  /* Listas */
+  .fijo-pct { display: none; }
+  .fijo-det > summary { gap: 10px; padding: 12px; }
+  .mov { padding: 10px; gap: 10px; }
+  .sug { padding: 13px 14px; }
+  .tl-row { grid-template-columns: minmax(60px, 84px) minmax(0, 1fr); gap: 8px; }
+  .tl-end { font-size: 11px; }
+  .sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sheet-item { min-height: 56px; padding: 6px 8px; font-size: 13.5px; gap: 8px; }
+  .sheet-item .tab-ico { width: 30px; height: 30px; }
+  .cuenta-card { min-width: 150px; }
+  .chart { height: 240px; }
+  .toasts { left: 12px; right: 12px; }
+  .lock-card { padding: 26px 20px; }
+}
+@media (max-width: 360px) {
+  .tab { font-size: 10.5px; letter-spacing: -0.01em; }
+  .tab-ico { width: 40px; }
+  .page-head h1 { font-size: 25px; }
+  .result-hero .big { font-size: 30px; }
+  .stat .value { font-size: 19px; }
+}
+.sheet::before { content: ''; display: block; width: 40px; height: 5px; border-radius: 99px; background: var(--line-2); margin: -4px auto 10px; }
+@media (max-width: 899px) and (max-height: 500px) {
+  /* iPhone en horizontal: barras más bajas para dejar espacio al contenido */
+  .topbar { padding-top: max(6px, env(safe-area-inset-top)); padding-bottom: 6px; }
+  .tab { min-height: 44px; padding: 3px 2px; }
+  .tab-ico { height: 24px; }
+  .sheet { max-height: 92vh; }
+}

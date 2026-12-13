@@ -39,16 +39,18 @@ const check = (c, m) => {
   if (!c) failures++;
 };
 try {
-  for (const nombre of ['iPad Pro 11 landscape', 'iPad Mini']) {
+  for (const nombre of ['iPad Pro 11 landscape', 'iPad Mini', 'iPhone 13', 'iPhone SE']) {
     const device = pw.devices[nombre];
     const context = await browser.newContext({ ...device, serviceWorkers: 'allow' });
     const page = await context.newPage();
     console.log(`\n▶▶ Versión web en ${browserName}, ${nombre} (${device.viewport.width}×${device.viewport.height})`);
     await page.goto(base);
-    failures += await recorrido(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
-    // El diagnóstico se recorre en los dos tamaños (en iPad Mini, con la barra inferior).
+    const chico = nombre === 'iPhone SE';
+    if (!chico) failures += await recorrido(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
+    else await page.waitForSelector('[data-testid=escalera]', { timeout: 20000 });
+    // El diagnóstico se recorre en todos los tamaños (en iPad Mini y iPhone, con la barra inferior y "Más").
     failures += await diagnosticoGuiado(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
-    failures += await planSalida(page, {
+    if (!chico) failures += await planSalida(page, {
       shots,
       prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}`,
       leerDescarga: async (accion) => {

@@ -57,7 +57,7 @@ export function SeccionPin() {
       <div className="card-head">
         <div className="card-title">
           <span className="icon-badge"><LockKeyhole size={18} aria-hidden="true" /></span>
-          <div><h2 id="t-pin">PIN de la app</h2><p className="desc">Bloquea la pantalla si alguien más usa tu {api.plataforma() === 'desktop' ? 'equipo' : 'iPad'}. No cifra tus datos: para eso están los respaldos.</p></div>
+          <div><h2 id="t-pin">PIN de la app</h2><p className="desc">Bloquea la pantalla si alguien más usa tu {api.plataforma() === 'desktop' ? 'equipo' : 'iPhone o iPad'}. No cifra tus datos: para eso están los respaldos.</p></div>
         </div>
         <span className={`chip ${tiene ? 'ok' : ''}`}>{tiene ? 'Activado' : 'Sin PIN'}</span>
       </div>

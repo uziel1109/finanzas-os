@@ -1,5 +1,5 @@
 // Navegación: barra lateral (escritorio), riel compacto (iPad horizontal chico) y barra inferior con hoja "Más"
-// (iPad vertical): cuatro accesos directos a lo de todos los días y el resto agrupado.
+// (iPad vertical e iPhone): cuatro accesos directos a lo de todos los días y el resto agrupado.
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight, Calculator, CalendarCheck, ChartLine, ClipboardCheck, CreditCard, Database, Droplets, Ellipsis, Home, Landmark, Lock, Monitor, Moon,

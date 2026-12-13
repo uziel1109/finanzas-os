@@ -63,7 +63,7 @@ export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => voi
             {escritorio ? (
               <>Se guardan en <span className="num" data-testid="carpeta-datos">{carpeta ?? '…'}</span>. Al abrir la app se guarda además una copia de la versión anterior.</>
             ) : (
-              <>Se guardan en el almacenamiento de este navegador. En iPad, agrega la app a la pantalla de inicio (Compartir → Agregar a pantalla de inicio) para que Safari no la borre si pasa tiempo sin usarla.</>
+              <>Se guardan en el almacenamiento de este navegador. En iPhone o iPad, agrega la app a la pantalla de inicio (Compartir → Agregar a pantalla de inicio) para que Safari no la borre si pasa tiempo sin usarla.</>
             )}
           </p>
           <div className="row" style={{ marginTop: 14 }} data-testid="ultimo-respaldo">
@@ -244,7 +244,7 @@ function RestaurarRespaldo({ ocupado, tarea }: PropsTarea) {
         >
           <FileUp size={26} aria-hidden="true" />
           Elegir archivo .{EXTENSION_RESPALDO}
-          <span className="small faint" style={{ fontWeight: 500 }}>Funciona con respaldos del iPad y de la computadora</span>
+          <span className="small faint" style={{ fontWeight: 500 }}>Funciona con respaldos del iPhone, el iPad y la computadora</span>
         </button>
       ) : !leido ? (
         <form

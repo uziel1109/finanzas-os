@@ -235,15 +235,25 @@ export async function visitarSecciones(page, { shots, prefijo }) {
   page.on('pageerror', onError);
   const secciones = ['movimientos', 'presupuesto', 'quincena', 'fijos', 'fugas', 'revision', 'fondo', 'patrimonio', 'inversiones', 'metas', 'simInversion', 'asistente'];
   console.log('▶ Cada sección abre desde la navegación');
-  for (const s of secciones) {
+  const anchas = [];
+  for (const s of [...secciones, 'inicio', 'diagnostico', 'deudas', 'simulador', 'parametros', 'datos']) {
     await irA(page, s);
-    const ok = await page.waitForSelector('.page-head h1', { timeout: 8000 }).then(() => true, () => false);
+    const ok = await page.waitForSelector('.page-head h1, [data-testid=escalera]', { timeout: 8000 }).then(() => true, () => false);
     if (!ok) {
       console.log(`  ✘ ${s} no abrió`);
       failures++;
     }
+    await page.waitForTimeout(150);
+    // Nada debe salirse del ancho de la pantalla (lo que se desliza a propósito vive en contenedores con scroll).
+    const w = await page.evaluate(() => {
+      const m = document.querySelector('.main');
+      return { main: m.scrollWidth - m.clientWidth, doc: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    if (w.main > 1 || w.doc > 1) anchas.push(`${s} (+${Math.max(w.main, w.doc)} px)`);
   }
-  console.log(`  ${failures ? '✘' : '✔'} ${secciones.length} secciones abren`);
+  console.log(`  ${failures ? '✘' : '✔'} ${secciones.length + 6} secciones abren`);
+  console.log(`  ${anchas.length ? '✘' : '✔'} Ninguna pantalla se sale del ancho${anchas.length ? `: ${anchas.join(', ')}` : ''}`);
+  if (anchas.length) failures++;
   await irA(page, 'movimientos');
   await page.screenshot({ path: path.join(shots, `${prefijo}-05-movimientos.png`) });
   await page.click('[data-testid=tab-mas]');
