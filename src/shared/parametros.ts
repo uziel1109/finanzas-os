@@ -53,6 +53,11 @@ export const DEFINICIONES = {
     fuente: 'Ley de Ingresos de la Federación 2026, art. 21', actualizado: null, caduca: true, confirmado: false,
     nota: 'Valor que recuerdo para 2026 (0.90 %); verifícalo en el DOF.',
   },
+  tasa_marginal_isr: {
+    nombre: 'Tu tasa marginal de ISR', grupo: 'fiscal', tipo: 'fraccion', valor: 0.2136,
+    fuente: 'Tarifa anual del ISR para personas físicas (art. 152 LISR), según tu ingreso', actualizado: null, caduca: true, confirmado: false,
+    nota: 'Supuesto inicial para estimar la devolución del PPR; búscala en la tarifa anual del SAT o pregúntale a tu contador.',
+  },
   uma_diaria: {
     nombre: 'UMA diaria', grupo: 'fiscal', tipo: 'centavos', valor: 11_731,
     fuente: 'INEGI, Unidad de Medida y Actualización 2026 (publicada en el DOF en enero)', actualizado: null, caduca: true, confirmado: false,
@@ -99,10 +104,12 @@ export const DEFINICIONES = {
   hito_inversion_1: regla('Primer hito: dinero invertido', 'metas', 'centavos', 1_000_000),
   hito_inversion_2: regla('Segundo hito: dinero invertido', 'metas', 'centavos', 5_000_000),
   hito_inversion_3: regla('Tercer hito: dinero invertido', 'metas', 'centavos', 10_000_000),
+  rebalanceo_umbral: regla('Rebalancear si una clase se desvía más de', 'metas', 'fraccion', 0.05, '5 puntos porcentuales.'),
 
   // ----- Avisos -----
   aviso_presupuesto: regla('Aviso de presupuesto al llegar a', 'avisos', 'fraccion', 0.8),
   hallazgo_recorte_deseos: regla('Recorte sugerido en gustos (hallazgos del diagnóstico)', 'avisos', 'fraccion', 0.2),
+  fuga_hormiga_max: regla('Gasto hormiga: compras de gusto menores a', 'avisos', 'centavos', 15_000),
   aviso_renovacion_renta_dias: regla('Recordatorio de renovación de renta (días antes)', 'avisos', 'dias', 60),
   parametros_caducan_dias: regla('Avisar si un dato de mercado lleva sin actualizarse más de (días)', 'avisos', 'dias', 60),
 } satisfies Record<string, DefinicionParametro>;

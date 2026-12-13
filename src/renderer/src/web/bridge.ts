@@ -41,7 +41,13 @@ export async function crearPuenteWeb() {
   await db.esperarGuardado();
   // Pide al navegador que no borre los datos por falta de espacio (en iPad, instala la app en la pantalla de inicio).
   navigator.storage?.persist?.().catch(() => {});
-  const manejadores = crearManejadores(db);
+  const manejadores: Record<string, (...a: never[]) => unknown> = {
+    ...crearManejadores(db),
+    'ia:estado': () => import('./iaWeb').then((m) => m.estadoIa()),
+    'ia:guardarClave': (clave: string) => import('./iaWeb').then((m) => m.guardarClaveIa(clave)),
+    'ia:borrarClave': () => import('./iaWeb').then((m) => m.borrarClaveIa()),
+    'ia:preguntar': (p: unknown) => import('./iaWeb').then((m) => m.preguntarIa(p)),
+  };
   return {
     platform: 'web' as const,
     async invoke(canal: string, ...args: unknown[]) {

@@ -1,11 +1,13 @@
 // Proceso principal de Electron: ventana segura, base de datos local y archivos (respaldos); sin conexiones externas.
-import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import initSqlJs from 'sql.js';
 import { abrirArchivo } from './db';
 import { crearManejadores } from '../shared/db/canales';
 import type { LocalDB } from '../shared/db/localdb';
+import { preguntarClaude } from '../shared/ia/cliente';
+import { MODELO_IA, SISTEMA_IA, type PeticionIa } from '../shared/ia/resumen';
 
 // Permite aislar los datos en pruebas automatizadas.
 if (process.env.FINANZASOS_USER_DATA) app.setPath('userData', process.env.FINANZASOS_USER_DATA);
@@ -17,6 +19,9 @@ let win: BrowserWindow | null = null;
 let db: LocalDB;
 const dirDatos = () => path.join(app.getPath('userData'), 'datos');
 const MAX_ARCHIVO = 50 * 1024 * 1024;
+// Clave de la API de Anthropic (asistente opcional): cifrada con el llavero del sistema, fuera de la base y de los respaldos.
+const archivoClaveIa = () => path.join(app.getPath('userData'), 'ia-clave.bin');
+const cifradoSeguro = () => safeStorage.isEncryptionAvailable() && !(process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text');
 
 // Una sola instancia: dos procesos escribiendo el mismo archivo perderían datos.
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -107,11 +112,31 @@ app.whenReady().then(async () => {
     fs.writeFileSync(r.filePath, bytes as Uint8Array);
     return path.basename(r.filePath);
   });
-  handle('archivo:abrir', async (extensiones) => {
-    const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: 'Respaldo', extensions: extensiones as string[] }] });
+  handle('archivo:abrir', async (extensiones, nombreFiltro) => {
+    const r = await dialog.showOpenDialog(win!, { properties: ['openFile'], filters: [{ name: String(nombreFiltro ?? 'Respaldo'), extensions: extensiones as string[] }] });
     if (r.canceled || !r.filePaths[0]) return null;
     if (fs.statSync(r.filePaths[0]).size > MAX_ARCHIVO) throw new Error('El archivo es demasiado grande.');
     return { nombre: path.basename(r.filePaths[0]), bytes: new Uint8Array(fs.readFileSync(r.filePaths[0])) };
+  });
+  // Asistente con IA (opcional): la llamada sale de aquí, nunca de la ventana, y solo a api.anthropic.com.
+  handle('ia:estado', () => ({ configurada: fs.existsSync(archivoClaveIa()), cifradoDisponible: cifradoSeguro() }));
+  handle('ia:guardarClave', (clave) => {
+    const c = String(clave ?? '').trim();
+    if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(c)) throw new Error('Esa no parece una clave de la API de Anthropic (empieza con sk-ant-).');
+    if (!cifradoSeguro()) throw new Error('Este equipo no tiene un llavero seguro disponible para cifrar la clave; no se guardó.');
+    fs.writeFileSync(archivoClaveIa(), safeStorage.encryptString(c), { mode: 0o600 });
+    return true;
+  });
+  handle('ia:borrarClave', () => {
+    if (fs.existsSync(archivoClaveIa())) fs.unlinkSync(archivoClaveIa());
+    return true;
+  });
+  handle('ia:preguntar', async (peticion) => {
+    const p = peticion as PeticionIa;
+    // La ventana no puede cambiar el modelo ni las instrucciones del asistente.
+    if (!p || p.modelo !== MODELO_IA || p.sistema !== SISTEMA_IA || typeof p.mensaje !== 'string' || p.mensaje.length > 40_000) throw new Error('Petición no válida.');
+    if (!fs.existsSync(archivoClaveIa())) throw new Error('Primero guarda tu clave de la API de Anthropic.');
+    return preguntarClaude(safeStorage.decryptString(fs.readFileSync(archivoClaveIa())), p, false);
   });
   createWindow();
   app.on('activate', () => {

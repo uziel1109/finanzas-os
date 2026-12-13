@@ -4,7 +4,7 @@
 import type { Database, SqlJsStatic, SqlValue } from 'sql.js';
 import { validarDia, validarMes } from '../fechas';
 import type { Columna, DefTabla } from './columnas';
-import { CATEGORIAS_INICIALES, NOMBRES_TABLAS, SOBRES_INICIALES, TABLAS, VALIDACIONES, esTabla, type Fila, type NuevaFila, type Tabla } from './esquema';
+import { CATEGORIAS_INICIALES, INSTRUMENTOS_INICIALES, NOMBRES_TABLAS, SOBRES_INICIALES, TABLAS, VALIDACIONES, esTabla, type Fila, type NuevaFila, type Tabla } from './esquema';
 
 /** Versión del esquema. Las columnas y tablas nuevas se agregan solas; los cambios de datos van en MIGRACIONES. */
 export const VERSION_ESQUEMA = 1;
@@ -58,6 +58,37 @@ function ahoraLocal(): string {
 }
 
 const def = (t: Tabla): DefTabla => TABLAS[t] as DefTabla;
+
+const MAX_HISTORIAL = 1500;
+const SIN_HISTORIAL = new Set<Tabla>(['historial', 'fotosMensuales']);
+const CAMPOS_NOMBRE = ['nombre', 'descripcion', 'acreedor', 'concepto', 'comercio', 'patron', 'banco', 'periodo', 'fecha'];
+
+/** Texto corto que identifica una fila. */
+function describirFila(f: Record<string, unknown>): string {
+  for (const c of CAMPOS_NOMBRE) if (typeof f[c] === 'string' && f[c]) return String(f[c]);
+  return String(f.id ?? '');
+}
+
+function textoValor(spec: Columna, v: unknown): string {
+  if (v === null || v === undefined || v === '') return '—';
+  if (spec.tipo === 'centavos' && typeof v === 'number') return `$${(v / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (spec.tipo === 'bool') return v ? 'sí' : 'no';
+  if (spec.tipo === 'json') return '(lista)';
+  const t = String(v);
+  return t.length > 40 ? `${t.slice(0, 37)}…` : t;
+}
+
+/** "monto: $1,250.00 → $1,100.00; activo: sí → no". Vacío si nada cambió. */
+function describirCambios(d: DefTabla, antes: Record<string, unknown>, despues: Record<string, unknown>): string {
+  const partes: string[] = [];
+  for (const [c, spec] of Object.entries(d.columnas)) {
+    const a = antes[c] ?? null;
+    const b = despues[c] ?? null;
+    if (JSON.stringify(a) === JSON.stringify(b)) continue;
+    partes.push(`${c}: ${textoValor(spec, a)} → ${textoValor(spec, b)}`);
+  }
+  return partes.length ? `${describirFila(despues)} · ${partes.join('; ')}` : '';
+}
 
 export class LocalDB {
   private db: Database;
@@ -122,6 +153,10 @@ export class LocalDB {
       if (this.leerMeta('sembrada_sobres') !== '1') {
         if (this.contar('sobres') === 0) SOBRES_INICIALES.forEach((sb, i) => this.escribir('sobres', { ...sb, orden: i }, true));
         this.escribirMeta('sembrada_sobres', '1');
+      }
+      if (this.leerMeta('sembrada_instrumentos') !== '1') {
+        if (this.contar('instrumentos') === 0) INSTRUMENTOS_INICIALES.forEach((x, i) => this.escribir('instrumentos', { ...x, orden: i, fuente: 'Supuesto inicial: confírmalo con la institución' }, true));
+        this.escribirMeta('sembrada_instrumentos', '1');
       }
     });
   }
@@ -248,7 +283,7 @@ export class LocalDB {
   }
 
   /** Inserta o actualiza una fila validada. `crudo` conserva id y fechas (restauración). */
-  private escribir(t: Tabla, entrada: Fila_, revisarRefs: boolean, crudo = false): Fila_ {
+  private escribir(t: Tabla, entrada: Fila_, revisarRefs: boolean, crudo = false, registrar = false): Fila_ {
     if (!esTabla(t)) throw new Error(`Tabla no permitida: ${String(t)}`);
     const d = def(t);
     for (const c of Object.keys(entrada)) this.columna(t, c);
@@ -280,7 +315,19 @@ export class LocalDB {
     } else {
       this.db.run(`INSERT INTO "${t}" (id, creado, actualizado${cols.map((c) => `, "${c}"`).join('')}) VALUES (?, ?, ?${cols.map(() => ', ?').join('')})`, [id, creado, actualizado, ...cols.map((c) => valores[c])]);
     }
-    return this.decodificar(t, this.filas(`SELECT * FROM "${t}" WHERE id = ?`, [id])[0]);
+    const final = this.decodificar(t, this.filas(`SELECT * FROM "${t}" WHERE id = ?`, [id])[0]);
+    if (registrar && !SIN_HISTORIAL.has(t)) {
+      const resumen = previa ? describirCambios(d, base, final) : describirFila(final);
+      if (!previa || resumen) this.anotar(previa ? 'cambio' : 'alta', t, id, resumen || null);
+    }
+    return final;
+  }
+
+  /** Agrega una entrada al historial de cambios (se conservan las más recientes). */
+  private anotar(accion: 'alta' | 'cambio' | 'baja', tabla: string, filaId: string | null, resumen: string | null) {
+    const ahora = this.reloj();
+    this.db.run('INSERT INTO "historial" (id, creado, actualizado, tabla, filaId, accion, resumen) VALUES (?, ?, ?, ?, ?, ?, ?)', [globalThis.crypto.randomUUID(), ahora, ahora, tabla, filaId, accion, resumen ? resumen.slice(0, 300) : null]);
+    this.db.run(`DELETE FROM "historial" WHERE rowid IN (SELECT rowid FROM "historial" ORDER BY rowid DESC LIMIT -1 OFFSET ${MAX_HISTORIAL})`);
   }
 
   /** Guarda la base completa (escritura en orden; los errores se informan en `esperarGuardado`). */
@@ -362,14 +409,14 @@ export class LocalDB {
   }
 
   guardar<T extends Tabla>(t: T, fila: NuevaFila<T>): Fila<T> {
-    const r = this.transaccion(() => this.escribir(t, fila as Fila_, true));
+    const r = this.transaccion(() => this.escribir(t, fila as Fila_, true, false, true));
     this.guardarEnDisco();
     return r as Fila<T>;
   }
 
   /** Varias filas en una sola transacción: o se guardan todas o ninguna. */
   guardarVarios<T extends Tabla>(t: T, filas: NuevaFila<T>[]): Fila<T>[] {
-    const r = this.transaccion(() => filas.map((f) => this.escribir(t, f as Fila_, true)));
+    const r = this.transaccion(() => filas.map((f) => this.escribir(t, f as Fila_, true, false, true)));
     this.guardarEnDisco();
     return r as Fila<T>[];
   }
@@ -392,7 +439,11 @@ export class LocalDB {
     if (t === 'perfil') throw new ErrorValidacion(t, null, 'El perfil no se puede borrar.');
     const refs = this.referencias(t, id);
     if (refs.length) throw new ErrorValidacion(t, null, `No se puede borrar: lo usan ${refs.map((r) => `${r.n} registro(s) de ${r.tabla}`).join(' y ')}.`);
-    this.db.run(`DELETE FROM "${t}" WHERE id = ?`, [id]);
+    const previa = this.filas(`SELECT * FROM "${t}" WHERE id = ?`, [id])[0];
+    this.transaccion(() => {
+      this.db.run(`DELETE FROM "${t}" WHERE id = ?`, [id]);
+      if (previa && !SIN_HISTORIAL.has(t)) this.anotar('baja', t, id, describirFila(this.decodificar(t, previa)));
+    });
     this.guardarEnDisco();
   }
 
@@ -422,6 +473,7 @@ export class LocalDB {
       if (!this.obtener('perfil', 'perfil')) this.escribir('perfil', { id: 'perfil' }, false);
       this.escribirMeta('sembrada', '1');
       this.escribirMeta('sembrada_sobres', '1');
+      this.escribirMeta('sembrada_instrumentos', '1');
     });
     this.guardarEnDisco();
   }
@@ -432,6 +484,7 @@ export class LocalDB {
       for (const t of NOMBRES_TABLAS) this.db.run(`DELETE FROM "${t}"`);
       this.escribirMeta('sembrada', '0');
       this.escribirMeta('sembrada_sobres', '0');
+      this.escribirMeta('sembrada_instrumentos', '0');
     });
     this.sembrar();
     this.guardarEnDisco();

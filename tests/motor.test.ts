@@ -202,7 +202,7 @@ describe('inversión', () => {
 describe('parámetros', () => {
   it('los datos de mercado y fiscales propuestos quedan por confirmar', () => {
     const avisos = revisarParametros(parametrosIniciales(), '2026-12-12');
-    expect(avisos.map((a) => a.id).sort()).toEqual(['inflacion_anual', 'isr_retencion_intereses', 'iva_intereses', 'tasa_banxico', 'tasa_cetes_28', 'uma_diaria']);
+    expect(avisos.map((a) => a.id).sort()).toEqual(['inflacion_anual', 'isr_retencion_intereses', 'iva_intereses', 'tasa_banxico', 'tasa_cetes_28', 'tasa_marginal_isr', 'uma_diaria']);
     expect(avisos.every((a) => a.motivo === 'porConfirmar')).toBe(true);
   });
   it('avisa cuando un dato confirmado lleva más de 60 días sin actualizarse', () => {

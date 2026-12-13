@@ -30,3 +30,4 @@ function tx<T>(modo: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
 
 export const idbLeer = <T,>(clave: string) => tx<T>('readonly', (s) => s.get(clave) as IDBRequest<T>);
 export const idbGuardar = (clave: string, valor: unknown) => tx('readwrite', (s) => void s.put(valor, clave));
+export const idbBorrar = (clave: string) => tx('readwrite', (s) => void s.delete(clave));

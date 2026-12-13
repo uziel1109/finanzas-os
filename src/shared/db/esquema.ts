@@ -15,6 +15,11 @@ export const CLASES_MOVIMIENTO = ['gasto', 'ingreso', 'transferencia', 'pagoDeud
 export const TIPOS_SOBRE = ['esenciales', 'obligaciones', 'deudas', 'emergencias', 'inversion', 'libre'] as const;
 export const TIPOS_OBJETIVO = ['deudas', 'fondo', 'inversion', 'independencia', 'auto', 'vivienda', 'otro'] as const;
 
+export const PERFILES_INVERSION = ['conservador', 'moderado', 'agresivo'] as const;
+export const CLASES_ACTIVO = ['liquidez', 'rentaFija', 'rentaVariable', 'retiro'] as const;
+export const TIPOS_INSTRUMENTO = ['gubernamental', 'fondo', 'bancario', 'sofipo', 'retiro', 'bolsa'] as const;
+export const ISR_INSTRUMENTO = ['retencion', 'exento', 'ganancia10', 'diferido'] as const;
+
 export interface PartidaQuincena {
   destino: string;
   monto: number;
@@ -41,6 +46,17 @@ export const TABLAS = {
       pagoExtraDeudas: col.centavosOpc({ min: 0 }),
       /** El pago extra empieza cuando completas tu colchón de 1 mes (recomendado). */
       extraDespuesColchon: col.bool(true),
+      /** Perfil de inversionista (cuestionario). */
+      perfilInversionista: col.opcionOpc(PERFILES_INVERSION),
+      respuestasPerfil: col.jsonOpc<number[]>(),
+      /** PIN opcional: bloqueo de pantalla (no cifra los datos). Hash PBKDF2 y sal en base64. */
+      pinHash: col.textoOpc(),
+      pinSal: col.textoOpc(),
+      /** Minutos sin uso para volver a pedir el PIN. */
+      pinMinutos: col.entero({ defecto: 5, min: 1, max: 120 }),
+      /** Asistente con IA (opcional, apagado por defecto). */
+      iaActiva: col.bool(false),
+      ultimaRevisionSemanal: col.diaOpc(),
     },
   },
   parametros: {
@@ -80,6 +96,8 @@ export const TABLAS = {
       limiteCredito: col.centavosOpc({ min: 0 }),
       saldoInicial: col.centavos({ defecto: 0 }),
       fechaSaldoInicial: col.diaOpc(),
+      /** Momento en que se capturó el saldo: los movimientos de ese día registrados después sí cuentan. */
+      saldoCapturado: col.textoOpc(),
       deudaId: col.refOpc('deudas'),
       /** Dinero apartado para el colchón o el fondo de emergencia. */
       esColchon: col.bool(false),
@@ -236,6 +254,11 @@ export const TABLAS = {
       desde: col.mes(),
       destino: col.opcion(['deudas', 'fondo', 'inversion'] as const, 'deudas'),
       activo: col.bool(true),
+      /** Límite mensual para la categoría (plan de recorte de fugas). */
+      categoriaId: col.refOpc('categorias'),
+      limiteMensual: col.centavosOpc({ min: 0 }),
+      /** De dónde salió: "fijo:<id>", "fuga:<id>"… */
+      origen: col.textoOpc(),
     },
   },
   /** Gastos variables aproximados del diagnóstico (se afinan después con el registro real). */
@@ -268,6 +291,10 @@ export const TABLAS = {
       prioridad: col.entero({ defecto: 3, min: 1, max: 5 }),
       aportado: col.centavos({ defecto: 0, min: 0 }),
       activo: col.bool(true),
+      aportacionMensual: col.centavosOpc({ min: 0 }),
+      /** Rendimiento anual esperado y volatilidad para estimar la probabilidad de llegar. */
+      tasaAnual: col.realOpc({ min: 0, max: 1 }),
+      volatilidad: col.realOpc({ min: 0, max: 1 }),
     },
   },
   fotosMensuales: {
@@ -275,6 +302,67 @@ export const TABLAS = {
     validarId: esMes,
     columnas: {
       foto: col.json<Record<string, unknown>>(),
+    },
+  },
+  /** Cierre de mes: informe mensual guardado. */
+  cierresMes: {
+    idPropio: true,
+    validarId: esMes,
+    columnas: {
+      informe: col.json<Record<string, unknown>>(),
+    },
+  },
+  /** Catálogo editable de instrumentos de inversión (tasas y datos por confirmar). */
+  instrumentos: {
+    columnas: {
+      nombre: col.texto(),
+      tipo: col.opcion(TIPOS_INSTRUMENTO),
+      clase: col.opcion(CLASES_ACTIVO),
+      tasaAnual: col.real({ min: 0, max: 1 }),
+      comisionAnual: col.real({ defecto: 0, min: 0, max: 0.2 }),
+      isr: col.opcion(ISR_INSTRUMENTO, 'retencion'),
+      volatilidad: col.real({ defecto: 0, min: 0, max: 1 }),
+      riesgo: col.opcion(['bajo', 'medio', 'alto'] as const, 'bajo'),
+      liquidez: col.texto({ defecto: '' }),
+      proteccion: col.texto({ defecto: '' }),
+      fiscal: col.texto({ defecto: '' }),
+      montoMinimo: col.textoOpc(),
+      fuente: col.textoOpc(),
+      fechaDato: col.diaOpc(),
+      confirmado: col.bool(false),
+      orden: col.entero({ defecto: 0 }),
+      archivado: col.bool(false),
+    },
+  },
+  /** Tus inversiones (posiciones) y su valor actual. */
+  inversiones: {
+    columnas: {
+      nombre: col.texto(),
+      instrumentoId: col.refOpc('instrumentos'),
+      clase: col.opcion(CLASES_ACTIVO),
+      valorActual: col.centavos({ defecto: 0, min: 0 }),
+      fechaValor: col.diaOpc(),
+      /** Aportaciones deducibles (PPR, Afore de largo plazo). */
+      deducible: col.bool(false),
+      activo: col.bool(true),
+    },
+  },
+  /** Aportaciones (positivo) y retiros (negativo) de cada inversión: con ellos se calcula tu rendimiento real (XIRR). */
+  aportaciones: {
+    indices: ['inversionId', 'fecha'],
+    columnas: {
+      inversionId: col.ref('inversiones'),
+      fecha: col.dia(),
+      monto: col.centavos(),
+    },
+  },
+  /** Historial de cambios: qué se agregó, cambió o borró (lo escribe la base sola). */
+  historial: {
+    columnas: {
+      tabla: col.texto(),
+      filaId: col.textoOpc(),
+      accion: col.opcion(['alta', 'cambio', 'baja'] as const),
+      resumen: col.textoOpc(),
     },
   },
 } satisfies Record<string, DefTabla>;
@@ -329,4 +417,23 @@ export const CATEGORIAS_INICIALES: { nombre: string; tipo: (typeof TIPOS_CATEGOR
   { nombre: 'Inversión y retiro', tipo: 'AHORRO_INVERSION', esencial: false },
   { nombre: 'Gastos del negocio', tipo: 'NECESIDAD', esencial: false },
   { nombre: 'Otros gastos', tipo: 'DESEO', esencial: false },
+];
+
+type InstrumentoInicial = Omit<NuevaFila<'instrumentos'>, 'id'> & { nombre: string; tipo: (typeof TIPOS_INSTRUMENTO)[number]; clase: (typeof CLASES_ACTIVO)[number]; tasaAnual: number };
+
+/**
+ * Catálogo inicial de instrumentos en México. Tasas y datos son supuestos POR CONFIRMAR: cada uno se edita con
+ * su fuente y fecha. La volatilidad es una estimación para las simulaciones, no una promesa.
+ */
+export const INSTRUMENTOS_INICIALES: InstrumentoInicial[] = [
+  { nombre: 'Cetes', tipo: 'gubernamental', clase: 'liquidez', tasaAnual: 0.07, isr: 'retencion', volatilidad: 0.005, riesgo: 'bajo', liquidez: 'Al vencimiento: 28, 91, 182 o 364 días', proteccion: 'Deuda del Gobierno Federal', fiscal: 'Retención anual de ISR sobre el capital', montoMinimo: '$100 en Cetesdirecto' },
+  { nombre: 'BONDDIA', tipo: 'fondo', clase: 'liquidez', tasaAnual: 0.067, isr: 'retencion', volatilidad: 0.003, riesgo: 'bajo', liquidez: 'Diaria (vendes hoy, recibes el siguiente día hábil)', proteccion: 'Fondo que invierte en reportos de deuda gubernamental', fiscal: 'Retención anual de ISR sobre el capital', montoMinimo: 'Sin mínimo en Cetesdirecto' },
+  { nombre: 'BONDES F', tipo: 'gubernamental', clase: 'rentaFija', tasaAnual: 0.072, isr: 'retencion', volatilidad: 0.01, riesgo: 'bajo', liquidez: 'Plazos de 1 a 5 años; tasa variable que sigue a la de Banxico', proteccion: 'Deuda del Gobierno Federal', fiscal: 'Retención anual de ISR sobre el capital', montoMinimo: '$100 en Cetesdirecto' },
+  { nombre: 'BONOS M', tipo: 'gubernamental', clase: 'rentaFija', tasaAnual: 0.085, isr: 'retencion', volatilidad: 0.06, riesgo: 'medio', liquidez: 'Plazos de 3 a 30 años; pagan intereses cada 6 meses. Si vendes antes, el precio puede bajar', proteccion: 'Deuda del Gobierno Federal', fiscal: 'Retención anual de ISR sobre el capital', montoMinimo: '$100 en Cetesdirecto' },
+  { nombre: 'UDIBONOS', tipo: 'gubernamental', clase: 'rentaFija', tasaAnual: 0.085, isr: 'retencion', volatilidad: 0.06, riesgo: 'medio', liquidez: 'Plazos de 3 a 30 años; en UDIs, protegidos contra la inflación', proteccion: 'Deuda del Gobierno Federal', fiscal: 'Retención anual de ISR; la ganancia por inflación también se considera', montoMinimo: '$100 en Cetesdirecto' },
+  { nombre: 'Pagaré bancario', tipo: 'bancario', clase: 'liquidez', tasaAnual: 0.055, isr: 'retencion', volatilidad: 0, riesgo: 'bajo', liquidez: 'Al vencimiento: de 7 a 364 días', proteccion: 'IPAB: hasta 400,000 UDIS por persona y por banco', fiscal: 'Retención anual de ISR sobre el capital', montoMinimo: 'Varía por banco' },
+  { nombre: 'SOFIPO', tipo: 'sofipo', clase: 'liquidez', tasaAnual: 0.1, isr: 'exento', volatilidad: 0, riesgo: 'medio', liquidez: 'Diaria o a plazo según el producto', proteccion: 'PROSOFIPO: hasta 25,000 UDIS por persona y por SOFIPO (solo autorizadas por la CNBV)', fiscal: 'Intereses exentos si tu saldo en SOFIPOs no pasa de 5 UMA anuales', montoMinimo: 'Desde $1 en varias' },
+  { nombre: 'PPR (Plan Personal de Retiro)', tipo: 'retiro', clase: 'retiro', tasaAnual: 0.08, isr: 'diferido', volatilidad: 0.08, riesgo: 'medio', liquidez: 'Hasta los 65 años; retirar antes tiene retención de ISR', proteccion: 'Depende de la institución y de lo que compre el plan', fiscal: 'Deducible hasta 10 % de tus ingresos sin pasar de 5 UMA anuales', montoMinimo: 'Varía' },
+  { nombre: 'Afore: aportación voluntaria', tipo: 'retiro', clase: 'retiro', tasaAnual: 0.08, isr: 'diferido', volatilidad: 0.07, riesgo: 'medio', liquidez: 'Corto plazo: retiros cada 2 a 6 meses. Largo plazo: hasta el retiro', proteccion: 'Regulada por la CONSAR', fiscal: 'Las de largo plazo son deducibles con el mismo tope del PPR', montoMinimo: 'Desde $50 en tiendas y apps' },
+  { nombre: 'ETF de índice (casa de bolsa)', tipo: 'bolsa', clase: 'rentaVariable', tasaAnual: 0.1, isr: 'ganancia10', volatilidad: 0.16, riesgo: 'alto', liquidez: 'Días hábiles; el precio sube y baja todos los días', proteccion: 'Tus títulos están a tu nombre en la casa de bolsa; no hay garantía de rendimiento', fiscal: 'ISR de 10 % sobre la ganancia al vender', montoMinimo: 'El precio de un título' },
 ];
