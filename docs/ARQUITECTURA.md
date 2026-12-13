@@ -2,7 +2,8 @@
 
 > **Estado:** arquitectura confirmada; se queda local, sin conexión a bancos ni nube. Ya están hechos y probados el motor
 > de cálculo, la base de datos local (escritorio y web), los respaldos cifrados, los parámetros editables y el
-> **diagnóstico guiado** con su reporte. Siguen gastos fijos, deudas, movimientos, presupuesto y plan de la quincena.
+> **diagnóstico guiado** con su reporte y el **plan de salida de deudas**. Siguen análisis de gastos fijos, movimientos,
+> presupuesto y plan de la quincena.
 
 ## 1. Qué ya está hecho
 
@@ -15,6 +16,7 @@
 | Respaldos cifrados (PBKDF2 + AES-256-GCM), exportación JSON y borrado total | Listos; prueba de aceptación 8 pasa |
 | Pantallas: Inicio (etapas, dinero libre, "¿me alcanza?"), Diagnóstico (asistente de 6 pasos y reporte), Simulador de deudas, Parámetros, Tus datos | Listas |
 | Diagnóstico: flujo, distribución, semáforo, 5 hallazgos, plan con fechas, deudas clasificadas y foto mensual | Listo, con pruebas unitarias y E2E |
+| Plan de salida de deudas: estrategia y pago extra guardados, colchón primero, fechas por deuda, nivel sano, espiral, "¿y si pago más?", guion de negociación, Buró, consolidación, "¿acepto otro MSI?", recordatorios y calendario .ics | Listo, con pruebas unitarias y E2E |
 | Pruebas de extremo a extremo: escritorio (Electron) y web en iPad (Chromium y WebKit) | Listas |
 | GitHub Actions: pruebas en cada push; instaladores con etiqueta `v*`; GitHub Pages opcional | Listo |
 
@@ -105,7 +107,11 @@ Ajustes frente a la propuesta: gastos fijos e ingresos guardan `monto` + `frecue
 2. **Inicio**: etapa actual y qué falta; **dinero libre para gastar** hasta el próximo cobro (dinero intocable) con "¿me alcanza?"; **centro de decisiones** con recomendaciones justificadas para aceptar o rechazar; próximo plan de la quincena, fechas límite cercanas y avisos de parámetros.
 3. **Reporte del diagnóstico** (hecho): flujo mensual, distribución del gasto, semáforo de 8 indicadores, 5 hallazgos (los más graves, ordenados por pesos), plan con fechas y deudas de la más cara a la más barata. Cada mes se guarda una foto para la evolución y el nivel sano de deuda.
 4. **Gastos fijos**: lista con semáforo; detalle de telecomunicaciones (plan contra uso real, duplicados, guion de retención) y de renta (opciones, recordatorio de renovación).
-5. **Deudas**: lista por clase, señales de espiral, plan de salida con la estrategia elegida, simulador "mínimo contra $X", consolidación, recordatorios de corte y pago.
+5. **Plan de salida de deudas** (hecho), en cuatro pestañas:
+   - **Tu plan:** fecha para quedar sin deudas caras, estrategia, pago extra (por defecto tu sobrante), opción de juntar primero el colchón, calendario por deuda y las 5 condiciones del nivel sano.
+   - **Tus deudas:** de la más cara a la más barata, con señales de espiral, regla del totalero, "¿y si pago más?" y guion para negociar con el banco, más una tabla de cómo afecta cada opción al Buró.
+   - **Herramientas:** consolidación o transferencia de saldo (conviene solo si el costo total baja) y "¿acepto otra compra a meses?".
+   - **Recordatorios:** próximos cortes y pagos con el monto para no generar intereses, y un archivo de calendario .ics con avisos mensuales.
 6. **Movimientos**: captura rápida (menos de 5 s, atajos de frecuentes) y lista con filtros.
 7. **Presupuesto**: base cero por quincena o mes; la primera línea depende de la etapa; aviso al 80 %.
 8. **Plan de la quincena**: lista de cuánto mandar a cada lugar con casillas; llena los sobres (esenciales, obligaciones, deudas, emergencias, inversión, libre).
@@ -166,6 +172,9 @@ src/shared/       motor puro (sin Electron ni DOM)
   nivelSano.ts    5 condiciones y meses seguidos
   disponible.ts   dinero libre para gastar (dinero intocable) y "¿me alcanza?"
   diagnostico.ts  radiografía del mes: flujo, distribución, semáforo, hallazgos, plan con fechas, etapa
+  salida.ts       plan de salida con tus deudas reales (estrategia, pago extra, colchón primero)
+  consolidacion.ts ¿conviene consolidar o transferir el saldo?
+  recordatorios.ts fechas de corte y pago, y archivo de calendario .ics
   etapas.ts       etapas 0 a 4, bloqueo de inversión, costo de invertir con deuda
   inversion.ts    valor futuro, rendimiento real, XIRR, proyección de patrimonio, patrimonio que trabaja, hitos
   frecuencias.ts  montos semanales, quincenales, bimestrales… a mensual

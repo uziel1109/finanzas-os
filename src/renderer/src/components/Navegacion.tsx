@@ -1,5 +1,5 @@
 // Navegación: barra lateral (escritorio), riel compacto (iPad horizontal chico) y barra inferior (iPad vertical).
-import { Calculator, Database, Home, Lock, Monitor, Moon, SlidersHorizontal, Stethoscope, Sun, type LucideIcon } from 'lucide-react';
+import { Calculator, CreditCard, Database, Home, Lock, Monitor, Moon, SlidersHorizontal, Stethoscope, Sun, type LucideIcon } from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import { MarcaCompleta, Logo } from './Marca';
 import type { Pagina, Tema } from '../App';
@@ -14,7 +14,7 @@ export interface ItemNav {
   alerta?: boolean;
 }
 
-export const ICONOS = { inicio: Home, diagnostico: Stethoscope, simulador: Calculator, parametros: SlidersHorizontal, datos: Database };
+export const ICONOS = { inicio: Home, diagnostico: Stethoscope, deudas: CreditCard, simulador: Calculator, parametros: SlidersHorizontal, datos: Database };
 
 interface Props {
   items: ItemNav[];

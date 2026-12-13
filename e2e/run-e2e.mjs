@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { recorrido } from './recorrido.mjs';
 import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
 import { diagnosticoGuiado, diagnosticoPersistio } from './diagnostico.mjs';
+import { planSalida } from './deudas.mjs';
 
 const require = createRequire(import.meta.url);
 const { _electron: electron } = require('playwright');
@@ -44,6 +45,8 @@ try {
   ({ app, win } = await abrir());
   failures += await recorrido(win, { shots, prefijo: 'desktop' });
   failures += await diagnosticoGuiado(win, { shots, prefijo: 'desktop' });
+  // Los diálogos de guardar escriben en la ruta fija del respaldo: se lee de ahí.
+  failures += await planSalida(win, { shots, prefijo: 'desktop', leerDescarga: async (accion) => { await accion(); await win.waitForTimeout(500); return fs.readFileSync(respaldo, 'utf8'); } });
   const io = { guardar: (accion) => accion(), abrir: (accion) => accion() };
   failures += await parametrosYRespaldo(win, io);
   const okArchivo = fs.existsSync(respaldo) && fs.readFileSync(respaldo).subarray(0, 6).toString() === 'FINOSR';

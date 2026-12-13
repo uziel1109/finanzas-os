@@ -4,13 +4,14 @@ import { Simulador } from './pages/Simulador';
 import { ParametrosPage } from './pages/Parametros';
 import { Datos } from './pages/Datos';
 import { Diagnostico } from './pages/Diagnostico';
+import { Deudas } from './pages/Deudas';
 import { ToastProvider } from './components/Toasts';
 import { BarraInferior, BarraLateral, BarraSuperior, ICONOS, type ItemNav } from './components/Navegacion';
 import { useAvisosParametros, useDatos } from './datos';
 import { useEtapa } from './diagnostico/contexto';
 import { api } from './api';
 
-export type Pagina = 'inicio' | 'diagnostico' | 'simulador' | 'parametros' | 'datos';
+export type Pagina = 'inicio' | 'diagnostico' | 'deudas' | 'simulador' | 'parametros' | 'datos';
 export type Tema = 'sistema' | 'claro' | 'oscuro';
 
 // Preferencia de interfaz (no es un dato financiero): se guarda en el navegador.
@@ -47,9 +48,10 @@ export function App() {
   const items: ItemNav[] = [
     { id: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: ICONOS.inicio, grupo: 'Tu camino' },
     { id: 'diagnostico', nombre: 'Diagnóstico', corto: 'Diagnóstico', icono: ICONOS.diagnostico, grupo: 'Tu camino', alerta: !perfil.diagnosticoCompleto },
+    { id: 'deudas', nombre: 'Plan de salida de deudas', corto: 'Deudas', icono: ICONOS.deudas, grupo: 'Tu camino' },
     { id: 'simulador', nombre: 'Simulador de deudas', corto: 'Simulador', icono: ICONOS.simulador, grupo: 'Herramientas' },
     { id: 'parametros', nombre: 'Parámetros', corto: 'Parámetros', icono: ICONOS.parametros, grupo: 'Configuración', contador: avisos.length },
-    { id: 'datos', nombre: 'Tus datos', corto: 'Tus datos', icono: ICONOS.datos, grupo: 'Configuración', alerta: !perfil.ultimoRespaldo },
+    { id: 'datos', nombre: 'Tus datos', corto: 'Datos', icono: ICONOS.datos, grupo: 'Configuración', alerta: !perfil.ultimoRespaldo },
   ];
 
   return (
@@ -60,6 +62,7 @@ export function App() {
         <main className="main" ref={main}>
           {pagina === 'inicio' && <Inicio ir={ir} />}
           {pagina === 'diagnostico' && <Diagnostico key={visita} pasoInicial={paso} />}
+          {pagina === 'deudas' && <Deudas ir={ir} />}
           {pagina === 'simulador' && <Simulador />}
           {pagina === 'parametros' && <ParametrosPage />}
           {pagina === 'datos' && <Datos tema={tema} setTema={setTema} />}

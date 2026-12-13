@@ -9,6 +9,7 @@ import os from 'node:os';
 import { recorrido } from './recorrido.mjs';
 import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
 import { diagnosticoGuiado, diagnosticoPersistio } from './diagnostico.mjs';
+import { planSalida } from './deudas.mjs';
 
 const require = createRequire(import.meta.url);
 const pw = require('playwright');
@@ -46,6 +47,14 @@ try {
     failures += await recorrido(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
     // El diagnóstico se recorre en los dos tamaños (en iPad Mini, con la barra inferior).
     failures += await diagnosticoGuiado(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
+    failures += await planSalida(page, {
+      shots,
+      prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}`,
+      leerDescarga: async (accion) => {
+        const [d] = await Promise.all([page.waitForEvent('download'), accion()]);
+        return fs.readFileSync(await d.path(), 'utf8');
+      },
+    });
     if (nombre === 'iPad Pro 11 landscape') {
       const ruta = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'finanzasos-web-')), 'respaldo.finanzasos');
       const io = {

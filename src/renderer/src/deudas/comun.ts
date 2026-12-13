@@ -1,0 +1,40 @@
+// Datos comunes de la pantalla de Deudas: el plan con lo que guardaste (estrategia, pago extra, colchón).
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { DeudaDx } from '@shared/diagnostico';
+import { planDeSalida } from '@shared/salida';
+import type { NuevaFila } from '@shared/db/esquema';
+import { useDiagnostico } from '../diagnostico/contexto';
+import { useDatos } from '../datos';
+import { api } from '../api';
+
+export function deudasDx(filas: ReturnType<typeof useDiagnostico>['filas']): DeudaDx[] {
+  return filas.deudas
+    .filter((d) => !d.liquidada && d.saldo > 0)
+    .map((d) => ({ id: d.id, acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: d.pagoMinimo, periodicidad: d.periodicidad, limiteCredito: d.limiteCredito, cargosAnuales: d.cargosAnuales, interesesFijos: d.interesesFijos, totalero: d.totalero, atrasosRecientes: d.atrasosRecientes, saldoCreciente: d.saldoCreciente, soloMinimo: d.soloMinimo, pagadaConCredito: d.pagadaConCredito, ambito: d.ambito }));
+}
+
+/** Guarda en el perfil con un pequeño retraso (para el deslizador). */
+export function useGuardarPerfil() {
+  const t = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => void (t.current && clearTimeout(t.current)), []);
+  return (cambios: Omit<NuevaFila<'perfil'>, 'id'>, demora = 0) => {
+    if (t.current) clearTimeout(t.current);
+    t.current = setTimeout(() => void api.guardar('perfil', { id: 'perfil', ...cambios }), demora);
+  };
+}
+
+export function usePlanSalida() {
+  const { dx, filas } = useDiagnostico();
+  const { perfil, v } = useDatos();
+  const sobrante = Math.max(0, dx.superavit);
+  const [extra, setExtra] = useState<number>(perfil.pagoExtraDeudas ?? sobrante);
+  useEffect(() => setExtra(perfil.pagoExtraDeudas ?? sobrante), [perfil.pagoExtraDeudas, sobrante]);
+  const esperar = perfil.extraDespuesColchon && (dx.mesesParaColchon ?? 0) > 0;
+  const deudas = useMemo(() => deudasDx(filas), [filas]);
+  const clases = useMemo(() => new Map(dx.deudas.map((d) => [d.id, d.clase])), [dx.deudas]);
+  const plan = useMemo(
+    () => planDeSalida({ deudas, clases, extra, estrategia: perfil.estrategiaDeudas, mesesSoloMinimos: esperar ? dx.mesesParaColchon! : 0, mes: dx.mes, ivaIntereses: v.iva_intereses }),
+    [deudas, clases, extra, perfil.estrategiaDeudas, esperar, dx.mesesParaColchon, dx.mes, v.iva_intereses],
+  );
+  return { plan, extra, setExtra, sobrante, esperar, deudas };
+}

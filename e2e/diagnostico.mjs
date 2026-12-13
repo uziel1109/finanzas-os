@@ -93,7 +93,7 @@ export async function diagnosticoGuiado(page, { shots, prefijo }) {
   await page.waitForSelector('[data-testid=ingreso-monto-0]');
   const editado = await page.inputValue('[data-testid=ingreso-monto-0]');
   check(editado === '10,000', `Las respuestas guardadas se pueden editar${editado === '10,000' ? '' : ` (se leyó "${editado}")`}`);
-  await page.click('text=Volver al reporte');
+  await page.click('[data-testid=volver-reporte]');
   await page.waitForSelector('[data-testid=dx-flujo]');
   return fallas();
 }

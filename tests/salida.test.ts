@@ -1,0 +1,161 @@
+// Plan de salida de deudas: pago extra después del colchón, plan con deudas reales, consolidación,
+// recordatorios y calendario .ics, señales de espiral y "¿acepto otro MSI?".
+import { describe, expect, it } from 'vitest';
+import { pesos } from '@shared/dinero';
+import { evaluarConsolidacion, pagoFijo } from '@shared/consolidacion';
+import { senalesEspiral } from '@shared/deudas';
+import { diagnosticar, evaluarNuevoMsi, type DeudaDx, type EntradaDiagnostico } from '@shared/diagnostico';
+import { sumarMeses } from '@shared/fechas';
+import { valores } from '@shared/parametros';
+import { simularDeuda, simularPlan } from '@shared/planDeudas';
+import { eventosDeudas, generarIcs, proximosRecordatorios, reglaMensual } from '@shared/recordatorios';
+import { planDeSalida } from '@shared/salida';
+
+const v = valores();
+const op = { ivaIntereses: v.iva_intereses };
+
+const deuda = (d: Partial<DeudaDx> & Pick<DeudaDx, 'id' | 'acreedor'>): DeudaDx => ({
+  tipo: 'tarjeta', saldo: pesos(30000), tasaAnual: 0.8, cobraIva: false, pagoMinimo: pesos(2500), periodicidad: 'mensual',
+  interesesFijos: false, totalero: false, atrasosRecientes: 0, saldoCreciente: false, ambito: 'personal', ...d,
+});
+
+describe('pago extra después de juntar el colchón', () => {
+  it('los primeros meses paga solo mínimos; después, el presupuesto completo', () => {
+    const d = [{ id: 'oro', nombre: 'Tarjeta oro', saldo: pesos(30000), tasaAnual: 0.8, cobraIva: false, pagoMinimo: pesos(2500) }];
+    const ya = simularPlan(d, pesos(6600), 'avalancha', { ...op, detalle: true });
+    const luego = simularPlan(d, pesos(6600), 'avalancha', { ...op, detalle: true, extraDesdeMes: 4 });
+    expect(luego.detalle!.slice(0, 3).map((m) => m.pagos[0].pago)).toEqual([pesos(2500), pesos(2500), pesos(2500)]);
+    expect(luego.detalle![3].pagos[0].pago).toBe(pesos(6600));
+    expect(luego.meses!).toBeGreaterThan(ya.meses!);
+    expect(luego.costoFinanciero).toBeGreaterThan(ya.costoFinanciero);
+    expect(ya.meses).toBe(simularDeuda(d[0], pesos(6600), op).meses);
+  });
+});
+
+describe('plan de salida con tus deudas', () => {
+  const deudas = [
+    deuda({ id: 'oro', acreedor: 'Tarjeta oro' }),
+    deuda({ id: 'azul', acreedor: 'Tarjeta azul', saldo: pesos(5000), totalero: true }),
+    deuda({ id: 'auto', acreedor: 'Crédito auto', tipo: 'automotriz', saldo: pesos(100000), tasaAnual: 0.12, pagoMinimo: pesos(1500), periodicidad: 'quincenal' }),
+    deuda({ id: 'casa', acreedor: 'Hipoteca', tipo: 'hipotecario', saldo: pesos(900000), tasaAnual: 0.1, pagoMinimo: pesos(9000) }),
+  ];
+  const clases = new Map([['oro', 'toxica' as const], ['auto', 'manejable' as const]]);
+  const p = planDeSalida({ deudas, clases, extra: pesos(4000), estrategia: 'avalancha', mesesSoloMinimos: 3, mes: '2026-12', ivaIntereses: v.iva_intereses });
+
+  it('incluye las de consumo; deja fuera la hipoteca y la tarjeta que pagas completa', () => {
+    expect(p.deudas.map((d) => d.id)).toEqual(['oro', 'auto']);
+    expect(p.minimos).toBe(pesos(2500 + 3000)); // el auto es quincenal: 1,500 × 2
+    expect(p.pagoMensual).toBe(pesos(9500));
+    expect(p.inicio).toBe('2027-01');
+  });
+  it('fechas por deuda: primero la tóxica; el nivel sano llega al liquidarla', () => {
+    expect(p.elegido.ordenLiquidacion[0]).toBe('oro');
+    const oro = p.porDeuda.find((d) => d.id === 'oro')!;
+    expect(oro.fecha).toBe(sumarMeses('2027-01', oro.mesLiquidacion! - 1));
+    expect(p.fechaSinCaras).toBe(oro.fecha);
+    expect(p.fechaLibre).toBe(sumarMeses('2027-01', p.elegido.meses! - 1));
+  });
+  it('compara avalancha y bola de nieve con el mismo dinero', () => {
+    const b = planDeSalida({ deudas, clases, extra: pesos(4000), estrategia: 'bolaDeNieve', mesesSoloMinimos: 3, mes: '2026-12', ivaIntereses: v.iva_intereses });
+    expect(b.elegido.estrategia).toBe('bolaDeNieve');
+    expect(b.ahorroAvalancha).toBe(p.ahorroAvalancha);
+    expect(p.ahorroAvalancha).toBe(p.bolaDeNieve.costoFinanciero - p.avalancha.costoFinanciero);
+  });
+});
+
+describe('consolidación o transferencia de saldo', () => {
+  it('pago fijo de un crédito: $100,000 al 24 % a 24 meses ≈ $5,287.11', () => {
+    expect(Math.abs(pagoFijo(pesos(100000), 0.24, 24) - pesos(5287.11))).toBeLessThanOrEqual(1);
+    expect(pagoFijo(pesos(1200), 0, 12)).toBe(pesos(100));
+  });
+  const tarjeta = [{ id: 'oro', nombre: 'Tarjeta oro', saldo: pesos(30000), tasaAnual: 0.8, cobraIva: false, pagoMinimo: pesos(2500) }];
+  it('conviene si el crédito nuevo es más barato con el mismo pago mensual', () => {
+    const r = evaluarConsolidacion({ deudas: tarjeta, tasaAnual: 0.3, cobraIva: true, plazoMeses: 12, comision: 0.02, ivaIntereses: v.iva_intereses });
+    expect(r.monto).toBe(pesos(30000));
+    expect(r.comision).toBe(pesos(600));
+    expect(r.meses).toBe(12);
+    expect(r.costoActual).not.toBeNull();
+    expect(r.ahorro!).toBeGreaterThan(0);
+    expect(r.conviene).toBe(true);
+  });
+  it('no conviene si el crédito nuevo cuesta más', () => {
+    const r = evaluarConsolidacion({ deudas: tarjeta, tasaAnual: 1.2, cobraIva: true, plazoMeses: 12, comision: 0.02, ivaIntereses: v.iva_intereses });
+    expect(r.ahorro!).toBeLessThan(0);
+    expect(r.conviene).toBe(false);
+  });
+});
+
+describe('recordatorios y calendario', () => {
+  const deudas = [
+    { id: 'oro', acreedor: 'Tarjeta oro', tipo: 'tarjeta', saldo: pesos(30000), pagoMinimo: pesos(2500), pagoNoIntereses: pesos(8000), diaCorte: 5, diaLimitePago: 25 },
+    { id: 'p', acreedor: 'Préstamo', tipo: 'prestamoPersonal', saldo: pesos(20000), pagoMinimo: pesos(1300), diasPago: [15, 30] },
+    { id: 'pagada', acreedor: 'Pagada', tipo: 'tarjeta', saldo: 0, pagoMinimo: 0, diaLimitePago: 10 },
+  ];
+  it('próximas fechas de corte y pago, en orden', () => {
+    const r = proximosRecordatorios(deudas, '2026-12-12', 25);
+    expect(r.map((x) => `${x.fecha} ${x.tipo} ${x.deudaId}`)).toEqual(['2026-12-15 pago p', '2026-12-25 pago oro', '2026-12-30 pago p', '2027-01-05 corte oro']);
+    expect(r[1].titulo).toBe('Pago de Tarjeta oro: $8,000.00 para no generar intereses');
+    expect(r[1].monto).toBe(pesos(8000));
+  });
+  it('días 29 a 31 caen en el último día de los meses cortos', () => {
+    expect(reglaMensual(20)).toBe('FREQ=MONTHLY;BYMONTHDAY=20');
+    expect(reglaMensual(30)).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1');
+    expect(reglaMensual(31)).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1');
+  });
+  it('genera un .ics válido: CRLF, reglas mensuales, comas escapadas y líneas de máximo 75 octetos', () => {
+    const ics = generarIcs(eventosDeudas(deudas, '2026-12-12'), new Date('2026-12-12T18:00:00Z'));
+    const lineas = ics.split('\r\n');
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+    expect(lineas.filter((l) => l === 'BEGIN:VEVENT')).toHaveLength(4); // 1 pago + 1 corte de la tarjeta, 2 pagos del préstamo
+    expect(ics).toContain('RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30;BYSETPOS=-1');
+    expect(ics).toContain('DTSTART;VALUE=DATE:20261215');
+    expect(ics).toContain('$8\\,000.00');
+    expect(ics).toContain('DTSTAMP:20261212T180000Z');
+    for (const l of lineas) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
+    expect(ics).not.toContain('Pagada');
+  });
+});
+
+describe('señales de espiral', () => {
+  it('detecta mínimo, saldo que sube, pagar con otra deuda y uso alto', () => {
+    const s = senalesEspiral(
+      [
+        { acreedor: 'Oro', tipo: 'tarjeta', saldo: pesos(35000), limiteCredito: pesos(40000), soloMinimo: true, saldoCreciente: true },
+        { acreedor: 'App', tipo: 'appPrestamos', saldo: pesos(5000), pagadaConCredito: true },
+        { acreedor: 'Azul', tipo: 'tarjeta', saldo: pesos(2000), limiteCredito: pesos(20000), totalero: true, soloMinimo: true },
+      ],
+      v,
+    );
+    expect(s.map((x) => x.senal)).toEqual(['soloMinimo', 'saldoNoBaja', 'tarjetaPagaTarjeta', 'usoTarjetasAlto']);
+    expect(s[0].detalle).toContain('Oro');
+    expect(s[0].detalle).not.toContain('Azul'); // la totalera no cuenta
+    expect(s[3].titulo).toBe('Usas el 62 % de tus tarjetas');
+  });
+});
+
+describe('¿acepto otro MSI? y colchón', () => {
+  const entrada = (cambios: Partial<EntradaDiagnostico> = {}): EntradaDiagnostico => ({
+    mes: '2026-12', completo: true, mesesFondoObjetivo: 3, v, msi: [], estimaciones: [],
+    ingresos: [{ nombre: 'Sueldo', monto: pesos(20000), frecuencia: 'mensual', ambito: 'personal', restringido: false, activo: true }],
+    gastosFijos: [{ nombre: 'Renta', categoria: 'vivienda', monto: pesos(7000), frecuencia: 'mensual', esencial: true, ambito: 'personal', activo: true }],
+    deudas: [deuda({ id: 'oro', acreedor: 'Tarjeta oro' })],
+    cuentas: [],
+    ...cambios,
+  });
+  it('avisa antes de aceptar un MSI que te saca del rango sano', () => {
+    const dx = diagnosticar(entrada());
+    const caro = evaluarNuevoMsi(dx, pesos(1000), v);
+    expect(caro).toMatchObject({ fijosAntes: 0.475, fijosDespues: 0.525, estadoFijos: 'alerta', consumoDespues: 0.175, estadoConsumo: 'alerta', aceptable: false });
+    expect(evaluarNuevoMsi(dx, pesos(300), v).aceptable).toBe(true);
+  });
+  it('meses para juntar el colchón con el sobrante', () => {
+    expect(diagnosticar(entrada()).mesesParaColchon).toBe(1); // faltan 9,500 y sobran 10,500
+    expect(diagnosticar(entrada({ cuentas: [{ nombre: 'Ahorro', tipo: 'debito', saldo: pesos(10000), esColchon: true, restringida: false, ambito: 'personal' }] })).mesesParaColchon).toBe(0);
+    expect(diagnosticar(entrada({ gastosFijos: [{ nombre: 'Renta', categoria: 'vivienda', monto: pesos(20000), frecuencia: 'mensual', esencial: true, ambito: 'personal', activo: true }] })).mesesParaColchon).toBeNull();
+  });
+  it('pagar una deuda con otra cuenta como generar deuda nueva', () => {
+    const dx = diagnosticar(entrada({ deudas: [deuda({ id: 'oro', acreedor: 'Tarjeta oro', pagadaConCredito: true })] }));
+    expect(dx.hallazgos.find((h) => h.id === 'creciente')!.detalle).toContain('pagar una deuda con otra');
+  });
+});

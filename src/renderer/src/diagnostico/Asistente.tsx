@@ -57,6 +57,21 @@ export function Asistente({ pasoInicial = 0, terminar }: { pasoInicial?: number;
     }
   };
 
+  // Volver al reporte guarda primero lo que acabas de escribir.
+  const volver = async () => {
+    setError(null);
+    setOcupado(true);
+    try {
+      const err = await ref.current?.guardar();
+      if (err) setError(err);
+      else terminar();
+    } catch (e) {
+      setError(mensajeError(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
   const finalizar = async () => {
     setError(null);
     setOcupado(true);
@@ -90,7 +105,7 @@ export function Asistente({ pasoInicial = 0, terminar }: { pasoInicial?: number;
           <h1>{paso === 0 ? 'Tu radiografía financiera' : PASOS[paso].nombre}</h1>
         </div>
         {perfil.diagnosticoCompleto && (
-          <button className="btn ghost" onClick={terminar}>Volver al reporte</button>
+          <button className="btn ghost" onClick={volver} disabled={ocupado} data-testid="volver-reporte">Guardar y volver al reporte</button>
         )}
       </header>
 

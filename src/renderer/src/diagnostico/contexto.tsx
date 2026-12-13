@@ -47,7 +47,7 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
     estimaciones: f.estimaciones.map((x) => ({ nombre: x.nombre, tipo: x.tipo, montoMensual: x.montoMensual })),
     deudas: f.deudas
       .filter((d) => !d.liquidada)
-      .map((d) => ({ id: d.id, acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: d.pagoMinimo, periodicidad: d.periodicidad, limiteCredito: d.limiteCredito, cargosAnuales: d.cargosAnuales, interesesFijos: d.interesesFijos, totalero: d.totalero, atrasosRecientes: d.atrasosRecientes, saldoCreciente: d.saldoCreciente, ambito: d.ambito })),
+      .map((d) => ({ id: d.id, acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: d.pagoMinimo, periodicidad: d.periodicidad, limiteCredito: d.limiteCredito, cargosAnuales: d.cargosAnuales, interesesFijos: d.interesesFijos, totalero: d.totalero, atrasosRecientes: d.atrasosRecientes, saldoCreciente: d.saldoCreciente, soloMinimo: d.soloMinimo, pagadaConCredito: d.pagadaConCredito, ambito: d.ambito })),
     msi: f.msi.map((m) => ({ descripcion: m.descripcion, mensualidad: m.mensualidad, totalMensualidades: m.totalMensualidades, primerMes: m.primerMes })),
     cuentas: f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, tipo: c.tipo, saldo: c.saldoInicial, esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito })),
     fotosPrevias: f.fotosMensuales.map((x) => x.foto as unknown as FotoMes).filter((x) => x && typeof x.mes === 'string'),

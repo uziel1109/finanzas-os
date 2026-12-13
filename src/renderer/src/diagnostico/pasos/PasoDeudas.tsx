@@ -42,6 +42,8 @@ interface Borrador {
   interesesFijos: boolean;
   atraso: boolean;
   creciente: boolean;
+  soloMinimo: boolean;
+  conCredito: boolean;
   msi: MsiBorrador[];
 }
 
@@ -78,6 +80,8 @@ const nueva = (tipo: TipoDeuda): Borrador => ({
   interesesFijos: false,
   atraso: false,
   creciente: false,
+  soloMinimo: false,
+  conCredito: false,
   msi: [],
 });
 
@@ -106,6 +110,8 @@ export const PasoDeudas = forwardRef<PasoRef>(function PasoDeudas(_p, ref) {
         interesesFijos: d.interesesFijos,
         atraso: d.atrasosRecientes > 0,
         creciente: d.saldoCreciente,
+        soloMinimo: d.soloMinimo,
+        conCredito: d.pagadaConCredito,
         msi: filas.msi
           .filter((m) => m.deudaId === d.id)
           .map((m) => {
@@ -155,6 +161,8 @@ export const PasoDeudas = forwardRef<PasoRef>(function PasoDeudas(_p, ref) {
           interesesFijos: PRESTAMO.includes(x.tipo) && x.interesesFijos,
           atrasosRecientes: x.atraso ? 1 : 0,
           saldoCreciente: tarjeta && x.creciente,
+          soloMinimo: tarjeta && !x.totalero && x.soloMinimo,
+          pagadaConCredito: x.conCredito,
           ambito: 'personal',
         });
         for (const m of tarjeta ? x.msi : []) {
@@ -242,7 +250,7 @@ export const PasoDeudas = forwardRef<PasoRef>(function PasoDeudas(_p, ref) {
                 </label>
                 <label className="field">
                   <span className="label">{x.periodicidad === 'quincenal' ? 'Días de pago' : 'Día límite de pago'}</span>
-                  <input type="text" inputMode="numeric" value={x.dias} onChange={(e) => cambiar(x.clave, { dias: e.target.value })} placeholder={x.periodicidad === 'quincenal' ? '15, 30' : 'Ej. 20'} aria-invalid={leerDias(x.dias) === null} />
+                  <input type="text" inputMode="numeric" value={x.dias} onChange={(e) => cambiar(x.clave, { dias: e.target.value })} placeholder={x.periodicidad === 'quincenal' ? '15, 30' : 'Ej. 20'} aria-invalid={leerDias(x.dias) === null} data-testid={`deuda-dias-${i}`} />
                 </label>
                 {tarjeta && (
                   <>
@@ -256,7 +264,7 @@ export const PasoDeudas = forwardRef<PasoRef>(function PasoDeudas(_p, ref) {
                     </label>
                     <label className="field">
                       <span className="label">Día de corte</span>
-                      <input type="text" inputMode="numeric" value={x.diaCorte} onChange={(e) => cambiar(x.clave, { diaCorte: e.target.value })} placeholder="Ej. 5" />
+                      <input type="text" inputMode="numeric" value={x.diaCorte} onChange={(e) => cambiar(x.clave, { diaCorte: e.target.value })} placeholder="Ej. 5" data-testid={`deuda-corte-${i}`} />
                     </label>
                   </>
                 )}
@@ -265,6 +273,8 @@ export const PasoDeudas = forwardRef<PasoRef>(function PasoDeudas(_p, ref) {
                 {x.tipo !== 'familiar' && <Interruptor activo={x.cobraIva} cambiar={(b) => cambiar(x.clave, { cobraIva: b })} texto="Cobra IVA sobre intereses" />}
                 {tarjeta && <Interruptor activo={x.totalero} cambiar={(b) => cambiar(x.clave, { totalero: b })} texto="La pago completa cada mes" />}
                 {tarjeta && <Interruptor activo={x.creciente} cambiar={(b) => cambiar(x.clave, { creciente: b })} texto="El saldo ha subido en los últimos meses" />}
+                {tarjeta && !x.totalero && <Interruptor activo={x.soloMinimo} cambiar={(b) => cambiar(x.clave, { soloMinimo: b })} texto="Normalmente pago solo el mínimo" />}
+                <Interruptor activo={x.conCredito} cambiar={(b) => cambiar(x.clave, { conCredito: b })} texto="La pago con otra tarjeta o préstamo" />
                 {PRESTAMO.includes(x.tipo) && <Interruptor activo={x.interesesFijos} cambiar={(b) => cambiar(x.clave, { interesesFijos: b })} texto="Los intereses ya vienen sumados en lo que debo" />}
                 <Interruptor activo={x.atraso} cambiar={(b) => cambiar(x.clave, { atraso: b })} texto="Me atrasé en algún pago (últimos 3 meses)" />
               </div>
