@@ -278,6 +278,17 @@ try {
     await p.click('[data-testid=colchon-guardar]');
     await p.waitForSelector('[data-testid=colchon-resumen]:has-text("$3,000.00")');
     check(antes - (await monto()) === 3000, 'Apartar el colchón lo quita del dinero para gastar');
+    await p.click('[data-testid=sacar-colchon]');
+    await p.fill('[data-testid=colchon-sacar-monto]', '1,000');
+    await p.click('[data-testid=colchon-sacar-guardar]');
+    await p.waitForSelector('[data-testid=colchon-resumen]:has-text("$2,000.00")');
+    check(antes - (await monto()) === 2000, 'Sacar del colchón lo regresa a la cuenta y vuelve a contar para gastar');
+    await p.click('[data-testid=sacar-colchon]');
+    await p.click('[data-testid=colchon-sacar-todo]');
+    await p.click('[data-testid=colchon-sacar-guardar]');
+    await p.waitForSelector('[data-testid=colchon-resumen]:has-text("mezclado")');
+    const fin = await monto();
+    check(fin === antes, `Sacar todo deja el colchón en cero (${antes} → ${fin})`);
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
     await ctx.close();
   }

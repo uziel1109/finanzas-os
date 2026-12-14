@@ -1093,3 +1093,5 @@ body { background: var(--bg); }
 @media (max-width: 899px) {
   .tab { font-size: 10px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 2px; padding-right: 2px; }
 }
+
+.link-btn { border: 0; background: none; padding: 0; color: var(--brand); font: inherit; font-weight: 650; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }

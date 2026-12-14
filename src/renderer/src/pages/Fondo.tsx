@@ -11,6 +11,7 @@ import { usePlanSalida } from '../deudas/comun';
 import { useAvisar } from '../components/Toasts';
 import { Encabezado, mayuscula, PideDiagnostico } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
+import { ApartarColchon } from '../components/ApartarColchon';
 
 const DONDE = [
   { t: 'Cuenta de ahorro separada', d: 'En un banco, distinta a la de tu nómina para no gastarlo. Protección IPAB hasta 400,000 UDIS por persona y por banco.', ok: true },
@@ -73,7 +74,7 @@ export function Fondo({ ir }: { ir: Ir }) {
               {colchones.map((c) => <li key={c.id} className="mov"><PiggyBank size={16} aria-hidden="true" className="faint" /><div className="mov-txt"><b>{c.nombre}</b></div><span className="display num">{formatoMXN(saldos.get(c.id) ?? 0)}</span></li>)}
             </ul>
           )}
-          <button className="btn sm" style={{ marginTop: 12 }} onClick={() => ir('movimientos')}>Registrar una transferencia al fondo</button>
+          <ApartarColchon />
         </section>
       </div>
 
