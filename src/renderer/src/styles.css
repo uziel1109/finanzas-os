@@ -934,3 +934,8 @@ button, a, select, input, summary { -webkit-tap-highlight-color: transparent; to
   .qh-cascada li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .qh-foco-n { font-size: 21px; }
 }
+
+/* Aviso de versión nueva (web) */
+.aviso-version { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background: var(--deep); color: var(--on-deep); font-weight: 600; font-size: 14px; box-shadow: var(--shadow-2); }
+.aviso-version span { flex: 1; min-width: 160px; }
+.sheet-version { text-align: center; margin-top: 14px; }

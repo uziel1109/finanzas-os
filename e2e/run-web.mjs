@@ -6,7 +6,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
-import { recorrido } from './recorrido.mjs';
+import { irA, recorrido } from './recorrido.mjs';
 import { borrarTodo, parametrosYRespaldo, persistio } from './datos.mjs';
 import { diagnosticoGuiado, diagnosticoPersistio } from './diagnostico.mjs';
 import { planSalida } from './deudas.mjs';
@@ -22,11 +22,14 @@ const browserName = process.env.BROWSER ?? 'chromium';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.json': 'application/json' };
 // Se sirve bajo /finanzas-os/ como en GitHub Pages.
+// Para probar las actualizaciones: con `publicacion` distinta, el service worker cambia como en una publicación nueva.
+let publicacion = '';
 const server = http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname.replace(/^\/finanzas-os/, ''));
   let f = path.join(dist, p === '/' ? 'index.html' : p);
   if (!f.startsWith(dist) || !fs.existsSync(f)) f = path.join(dist, 'index.html');
   res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] ?? 'application/octet-stream' });
+  if (publicacion && f.endsWith('sw.js')) return res.end(fs.readFileSync(f, 'utf8').replace(/const VERSION = "([^"]*)";/, `const VERSION = "$1${publicacion}";`));
   fs.createReadStream(f).pipe(res);
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
@@ -101,6 +104,35 @@ try {
       failures += await borrarTodo(page);
     }
     await context.close();
+  }
+
+  console.log('\n▶ La app instalada se actualiza cuando hay una publicación nueva');
+  {
+    const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'allow' });
+    const p = await ctx.newPage();
+    await p.goto(base);
+    await p.evaluate(() => navigator.serviceWorker.ready);
+    await p.reload();
+    await p.waitForSelector('[data-testid=escalera]');
+    check(await p.evaluate(() => !!navigator.serviceWorker.controller), 'El service worker controla la app instalada');
+    publicacion = ' · nueva';
+    await irA(p, 'datos');
+    await p.click('[data-testid=buscar-actualizacion]');
+    const aviso = await p.waitForSelector('[data-testid=aviso-version]', { timeout: 30000 }).then(() => true, () => false);
+    check(aviso, 'Detecta la versión nueva y ofrece "Actualizar"');
+    if (aviso) {
+      await p.click('[data-testid=actualizar-app]');
+      await p.waitForSelector('[data-testid=escalera]', { timeout: 20000 });
+      await irA(p, 'datos');
+      const v = await p.evaluate(() => new Promise((r) => {
+        navigator.serviceWorker.addEventListener('message', (e) => e.data?.tipo === 'version' && r(e.data.version));
+        navigator.serviceWorker.controller?.postMessage('version');
+        setTimeout(() => r(null), 3000);
+      }));
+      check(typeof v === 'string' && v.endsWith(' · nueva'), `Después de actualizar corre la versión nueva (${v})`);
+    }
+    publicacion = '';
+    await ctx.close();
   }
 
   console.log('\n▶ Funciona sin conexión (service worker)');

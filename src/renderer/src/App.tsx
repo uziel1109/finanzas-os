@@ -23,6 +23,8 @@ import { BarraInferior, BarraLateral, BarraSuperior, ICONOS, type ItemNav } from
 import { useAvisosParametros, useDatos } from './datos';
 import { useEtapa } from './diagnostico/contexto';
 import { api } from './api';
+import { EVENTO_ACTUALIZACION, hayActualizacion } from './lib/actualizacion';
+import { RefreshCw } from 'lucide-react';
 
 export type Pagina =
   | 'inicio' | 'diagnostico' | 'deudas' | 'fondo' | 'inversiones' | 'metas'
@@ -49,6 +51,13 @@ export function App() {
   const avisos = useAvisosParametros();
   const main = useRef<HTMLElement>(null);
   const [bloqueada, setBloqueada] = useState(() => !!perfil.pinHash);
+  // Versión nueva de la app web lista: se ofrece recargar (sin recargar sola, para no perder lo que escribes).
+  const [nueva, setNueva] = useState(hayActualizacion);
+  useEffect(() => {
+    const f = () => setNueva(true);
+    window.addEventListener(EVENTO_ACTUALIZACION, f);
+    return () => window.removeEventListener(EVENTO_ACTUALIZACION, f);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -112,6 +121,13 @@ export function App() {
         <BarraLateral items={items} pagina={pagina} ir={ir} etapa={etapa} tema={tema} setTema={setTema} escritorio={api.plataforma() === 'desktop'} />
         <BarraSuperior etapa={etapa} ir={ir} />
         <main className="main" ref={main}>
+          {nueva && (
+            <div className="aviso-version" role="status" data-testid="aviso-version">
+              <RefreshCw size={17} aria-hidden="true" />
+              <span>Hay una versión nueva de FINANZAS OS.</span>
+              <button className="btn primary sm" onClick={() => window.location.reload()} data-testid="actualizar-app">Actualizar</button>
+            </div>
+          )}
           {pagina === 'inicio' && <Inicio ir={ir} />}
           {pagina === 'diagnostico' && <Diagnostico key={visita} pasoInicial={paso} />}
           {pagina === 'deudas' && <Deudas ir={ir} />}

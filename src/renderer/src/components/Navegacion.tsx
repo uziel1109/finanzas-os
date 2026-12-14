@@ -181,6 +181,7 @@ export function BarraInferior({ items, pagina, ir }: Pick<Props, 'items' | 'pagi
                 </div>
               </div>
             ))}
+            <p className="small faint sheet-version">FINANZAS OS v{__APP_VERSION__} · {__BUILD_ID__}</p>
           </div>
         </div>
       )}

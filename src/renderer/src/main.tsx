@@ -6,6 +6,7 @@ import './styles.css';
 import { App } from './App';
 import { DatosProvider } from './datos';
 import { DiagnosticoProvider } from './diagnostico/contexto';
+import { registrarServiceWorker } from './lib/actualizacion';
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -41,7 +42,7 @@ async function arrancar() {
   if (!window.finanzasos) {
     const { crearPuenteWeb } = await import('./web/bridge');
     window.finanzasos = await crearPuenteWeb();
-    if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if (import.meta.env.PROD) void registrarServiceWorker();
   }
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>

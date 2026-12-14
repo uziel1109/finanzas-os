@@ -1,5 +1,6 @@
 import { resolve } from 'path';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
+import { idCompilacion } from './build/version';
 import react from '@vitejs/plugin-react';
 import pkg from './package.json';
 import { cspPlugin, DESKTOP_CSP } from './build/csp';
@@ -16,7 +17,7 @@ export default defineConfig({
     root: 'src/renderer',
     resolve: { alias: { '@shared': resolve('src/shared'), '@renderer': resolve('src/renderer/src') } },
     plugins: [react(), cspPlugin(DESKTOP_CSP)],
-    define: { __APP_VERSION__: JSON.stringify(pkg.version), __PLATFORM__: JSON.stringify('desktop') },
+    define: { __APP_VERSION__: JSON.stringify(pkg.version), __PLATFORM__: JSON.stringify('desktop'), __BUILD_ID__: JSON.stringify(idCompilacion()) },
     build: { rollupOptions: { input: resolve('src/renderer/index.html') } },
   },
 });

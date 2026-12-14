@@ -6,6 +6,7 @@ import type { Volcado } from '@shared/db/localdb';
 import { api, mensajeError } from '../api';
 import { abrirArchivo, guardarArchivo } from '../lib/archivos';
 import { borrarClaveIaSiExiste, Historial, SeccionPin } from '../components/PinYHistorial';
+import { SeccionVersion } from '../components/Version';
 import { diasDesde } from '../lib/tiempo';
 import { useDatos } from '../datos';
 import { Escudo } from '../components/Ilustraciones';
@@ -127,6 +128,7 @@ export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => voi
         </section>
       </div>
 
+      <SeccionVersion />
       <SeccionPin />
       <Historial />
       <BorrarTodo ocupado={ocupado} tarea={tarea} />
