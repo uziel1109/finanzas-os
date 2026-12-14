@@ -322,12 +322,18 @@ try {
     await p.reload();
     check(await p.waitForSelector('[data-testid=guia-tab-novedades][aria-selected=true]', { timeout: 15000 }).then(() => true, () => false), 'Al actualizar se abre sola en Novedades');
     await p.locator('[data-testid=novedad-ver]').first().click();
-    check(await p.waitForSelector('[data-testid=lib-cifras].resaltado', { timeout: 8000 }).then(() => true, () => false), '"Ver" lleva a lo nuevo (Libertad financiera) y lo resalta');
+    check(await p.waitForSelector('[data-testid=lib-escalera].resaltado', { timeout: 8000 }).then(() => true, () => false), '"Ver" lleva a lo nuevo (tu escalera) y lo resalta');
+    // Un café de $60 al mes a 8 %: 60 × 12 ÷ 0.08 = $9,000; es el siguiente escalón y aún no hay aportaciones.
+    check(/9\s?k/.test(await p.textContent('[data-testid=escalon-cafe]')), 'Libertad: el café pide $9 k a 8 %');
+    check((await p.textContent('[data-testid=lib-siguiente]')).includes('$60'), 'Libertad: el siguiente escalón es el café');
+    await p.click('[data-seccion=lib-constancia] summary');
+    check(await p.waitForSelector('[data-testid=lib-constancia-vacia]', { timeout: 5000 }).then(() => true, () => false), 'Libertad: sin aportaciones, explica cómo empezar tu racha');
+    await p.evaluate(() => localStorage.removeItem('finanzasos-seccion-lib-constancia'));
     // Ingreso inventado de $30,000 al mes: a 4 % de retiro necesitas 30,000 × 12 ÷ 0.04 = $9,000,000.
     check((await p.textContent('[data-testid=lib-numero]')).includes('9,000,000'), 'Libertad: tu número = ingreso × 12 ÷ 4 %');
     await p.click('[data-testid=lib-meta-10000]');
     check((await p.textContent('[data-testid=lib-numero]')).includes('3,000,000'), 'Libertad: al elegir $10 k al mes, el número cambia');
-    await p.evaluate(() => localStorage.removeItem('finanzasos-libertad'));
+    await p.evaluate(() => localStorage.removeItem('finanzasos-libertad-2'));
     await p.reload();
     await p.waitForSelector('[data-testid=tablero]');
     check(!(await p.isVisible('[data-testid=guia]')), 'Ya vista, no se vuelve a abrir sola');

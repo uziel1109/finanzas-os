@@ -18,7 +18,7 @@ export const GUIA: EntradaGuia[] = [
   { pagina: 'deudas', grupo: 'Tu camino', que: 'Tu plan para salir de deudas.', puntos: ['Cuánto llevas pagado y cuándo terminas', 'Qué pagarle a cada deuda y marcar lo que pagas', 'Créditos de Mercado Pago: cuáles liquidar primero'] },
   { pagina: 'fondo', grupo: 'Tu camino', que: 'Tu dinero para imprevistos.', puntos: ['Meta: de 3 a 6 meses de gastos', 'Apartar o sacar del colchón', 'Dónde guardarlo y cuándo usarlo'] },
   { pagina: 'inversiones', grupo: 'Tu camino', que: 'Para cuando ya no tengas deudas caras.', puntos: ['Tu perfil de riesgo', 'Cetes, fondos y ahorro para el retiro', 'Se abre en la etapa 4'] },
-  { pagina: 'libertad', grupo: 'Tu camino', que: 'Cuánto necesitas invertido para que tu dinero te pague cada mes.', puntos: ['Tu número y en cuánto llegas', 'Tabla de interés compuesto', 'Si ya estás listo para invertir'] },
+  { pagina: 'libertad', grupo: 'Tu camino', que: 'Tu dinero trabajando, paso a paso: del primer café a vivir de tus inversiones.', puntos: ['Tu escalera de micro-hitos', 'Cuándo bajas a 30 % de deuda para empezar', 'Tabla de interés compuesto y tu constancia'] },
   { pagina: 'metas', grupo: 'Tu camino', que: 'Ahorros con fecha: viaje, enganche, retiro.', puntos: ['Cuánto apartar al mes', 'Cuánto llevas de cada una'] },
   { pagina: 'movimientos', grupo: 'Día a día', que: 'Lo que entra y sale de tus cuentas.', puntos: ['Registra un gasto en segundos', 'Importa tu estado de cuenta (CSV)', 'Transferencias entre tus cuentas'] },
   { pagina: 'presupuesto', grupo: 'Día a día', que: 'Cada peso con un trabajo, antes de que empiece el mes.', puntos: ['Propuesta desde tu diagnóstico', 'Avisa cuando te acercas al límite'] },
@@ -48,6 +48,7 @@ export const CONCEPTOS: { termino: string; que: string }[] = [
   { termino: 'Totalero', que: 'Pagas la tarjeta completa cada mes y no pagas intereses.' },
   { termino: 'Número de libertad', que: 'Lo que necesitas invertido para vivir de ello: lo que quieres al mes × 12 ÷ 4 %.' },
   { termino: 'Interés compuesto', que: 'Ganas intereses sobre tus intereses. Por eso el tiempo pesa más que el monto.' },
+  { termino: 'Lo que gana vs. lo que puedes gastar', que: 'Tu dinero gana su rendimiento, pero para que dure solo gastas la parte que no se come la inflación (≈ 4 %).' },
   { termino: 'Rendimiento real', que: 'Lo que ganas ya sin inflación, comisiones ni impuestos. Es el que importa.' },
   { termino: 'Patrimonio', que: 'Todo lo que tienes menos todo lo que debes.' },
   { termino: 'Dato · Cálculo · Estimación · Recomendación', que: 'De dónde sale cada número. Toca la etiqueta para ver la fórmula.' },
@@ -66,14 +67,17 @@ export interface Novedad {
 /** De la más nueva a la más vieja. El id es la fecha de la versión (se compara como texto). */
 export const NOVEDADES: { id: string; fecha: string; cosas: Novedad[] }[] = [
   {
-    id: '2026-12-14b',
+    id: '2026-12-14c',
     fecha: 'Diciembre 2026 · Libertad financiera',
     cosas: [
-      { titulo: 'Libertad financiera', texto: 'Cuánto necesitas invertido para vivir de tus inversiones y en cuánto tiempo llegas.', pagina: 'libertad', selector: '[data-testid=lib-cifras]' },
+      { titulo: 'Tu escalera', texto: 'Lo que gana tu dinero al mes, paso a paso: un café, una comida, un recibo… hasta tu sueldo y $100 mil.', pagina: 'libertad', seccion: 'lib-escalera', selector: '[data-testid=lib-escalera]' },
+      { titulo: 'De deudas a inversión', texto: 'En qué mes tus pagos de deuda bajan a 30 % de tu ingreso para empezar a invertir.', pagina: 'libertad', seccion: 'lib-partida', selector: '[data-seccion=lib-partida]' },
+      { titulo: 'Cuánto necesitas', texto: 'Capital para cada escalón a 8, 10 y 12 %, y para vivir de ello sin que se acabe.', pagina: 'libertad', seccion: 'lib-metas', selector: '[data-seccion=lib-metas]' },
+      { titulo: 'Tu constancia', texto: 'Tu racha de meses seguidos aportando y cuánto ha ganado tu dinero.', pagina: 'libertad', seccion: 'lib-constancia', selector: '[data-seccion=lib-constancia]' },
       { titulo: 'Tabla de interés compuesto', texto: 'Cuánto juntas aportando de $1,000 a $20,000 al mes, de 5 a 25 años.', pagina: 'libertad', seccion: 'lib-interes', selector: '[data-seccion=lib-interes]' },
-      { titulo: '¿Ya puedo invertir?', texto: 'Cuánto de tu ingreso va a deudas y qué te falta para empezar.', pagina: 'libertad', seccion: 'lib-partida', selector: '[data-seccion=lib-partida]' },
     ],
   },
+
   {
     id: '2026-12-14',
     fecha: 'Diciembre 2026',

@@ -1203,3 +1203,32 @@ body { background: var(--bg); }
 .lib-tabla td.sel { color: var(--brand); }
 .lib-interes td { white-space: nowrap; }
 @media (max-width: 600px) { .lib-txt { display: none; } }
+/* Escalera de micro-hitos, ruta de deudas a inversión y constancia */
+.lib-escalera { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lib-escalera li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.lib-escalera li.sig { border-color: var(--brand); background: var(--brand-soft); }
+.lib-escalera li.ok { opacity: 0.75; }
+.lib-escalera li.hito .lib-esc-txt b { color: var(--brand); }
+.lib-esc-ico { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--line-2); color: var(--ink-3); }
+.lib-escalera li.ok .lib-esc-ico { background: var(--ok); border-color: var(--ok); color: #fff; }
+.lib-escalera li.sig .lib-esc-ico { border-color: var(--brand); }
+.lib-esc-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lib-esc-txt b { font-size: 15px; }
+.lib-esc-txt > span { font-size: 13px; color: var(--ink-3); }
+.lib-ruta { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lib-ruta li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; color: var(--ink-2); }
+.lib-ruta-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 var(--font-display); background: var(--surface-3); color: var(--ink-2); }
+.lib-ruta li.ok .lib-ruta-n { background: var(--ok); color: #fff; }
+.lib-ruta li.ok > span:nth-child(2) { color: var(--ink); }
+.lib-habito { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+.lib-habito li { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--ink-3); }
+.lib-habito i { width: 100%; aspect-ratio: 1; max-width: 34px; border-radius: 8px; background: var(--surface-3); border: 1px solid var(--line-2); }
+.lib-habito li.ok i { background: var(--brand); border-color: var(--brand); }
+@media (max-width: 600px) {
+  .lib-escalera li { grid-template-columns: 24px minmax(0, 1fr); padding: 10px 12px; }
+  .lib-escalera li > .chip { grid-column: 2; justify-self: start; }
+  .lib-esc-ico { width: 24px; height: 24px; }
+  .lib-habito { gap: 3px; }
+  .lib-habito li span { font-size: 9.5px; }
+}
+.lib-ajustes .switch { text-align: left; }
