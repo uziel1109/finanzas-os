@@ -14,7 +14,7 @@ import { CampoAdornado, Interruptor } from '../components/Campos';
 import { Etiqueta } from '../components/Etiqueta';
 import { abrirArchivo } from '../lib/archivos';
 import { aTextoMonto, leerPorcentaje } from '../lib/formularios';
-import { antesDesdeHistorial, deshacerPagoLinea, importarCreditos, liquidarSubcredito, moverCreditos, quitarCreditos } from './linea';
+import { comoEstaba, deshacerPagoLinea, importarCreditos, liquidarSubcredito, moverCreditos, quitarCreditos } from './linea';
 import { useInstrucciones } from './QueHacer';
 
 const SERVICIOS = /telcel|megacable|totalplay|izzi|cfe|telmex|at&t|movistar|netflix|spotify/i;
@@ -281,10 +281,9 @@ function CorregirLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'sub
   const [confirmarQuitar, setConfirmarQuitar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const destino = otras.find((d) => d.id === destinoId) ?? null;
-  const desde = subs.reduce((a, s) => (s.creado < a ? s.creado : a), '9999');
-  const antes = (deuda.antesDeLinea as Partial<Fila<'deudas'>> | null) ?? antesDesdeHistorial(historial, deuda.id, desde);
+  const antes = comoEstaba(deuda, subs, historial);
   const suma = sumar(subs.filter((s) => !s.liquidado && restantesDe(s.siguiente, s.total) > 0).map((s) => s.faltaPagar));
-  const comoEstaba = antes ? (
+  const vuelve = antes ? (
     <><b>{deuda.acreedor}</b> regresa a como estaba: debes <b>{formatoMXN(antes.saldo ?? deuda.saldo)}</b> y pagas <b>{formatoMXN(antes.pagoMinimo ?? deuda.pagoMinimo)} {PERIODO[antes.periodicidad ?? deuda.periodicidad] ?? ''}</b>.</>
   ) : (
     <>No encontré cómo estaba <b>{deuda.acreedor}</b> antes de los créditos: después corrige su saldo y su pago en Diagnóstico → Editar respuestas → Deudas.</>
@@ -331,7 +330,7 @@ function CorregirLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'sub
             {destino && (
               <ul className="linea-mover" data-testid="linea-mover-vista">
                 <li><b>{destino.acreedor}</b> toma la suma de los créditos: pasa de {formatoMXN(destino.saldo)} a <b>{formatoMXN(suma)}</b>.</li>
-                <li>{comoEstaba}</li>
+                <li>{vuelve}</li>
               </ul>
             )}
             <div className="row">
@@ -344,7 +343,7 @@ function CorregirLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'sub
             <button className="btn ghost sm" disabled={ocupado} onClick={() => setConfirmarQuitar(true)} data-testid="linea-quitar"><Trash2 size={14} aria-hidden="true" />Quitar estos créditos</button>
           ) : (
             <>
-              <span className="small">Se borran los {subs.length} créditos. {comoEstaba}</span>
+              <span className="small">Se borran los {subs.length} créditos y los pagos que marcaste en ellos (lo que descontaron de tus cuentas regresa). {vuelve}</span>
               <button className="btn danger sm" disabled={ocupado} onClick={quitar} data-testid="linea-quitar-si">Sí, quitarlos</button>
               <button className="btn ghost sm" onClick={() => setConfirmarQuitar(false)}>Cancelar</button>
             </>

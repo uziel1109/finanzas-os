@@ -88,8 +88,7 @@ export async function guardarAntes(deuda: Fila<'deudas'>) {
 }
 
 async function restaurar(deuda: Fila<'deudas'>, subs: Fila<'subcreditos'>[], historial: readonly Fila<'historial'>[]): Promise<boolean> {
-  const desde = subs.reduce((a, s) => (s.creado < a ? s.creado : a), '9999');
-  const antes = (deuda.antesDeLinea as AntesDeLinea | null) ?? antesDesdeHistorial(historial, deuda.id, desde);
+  const antes = comoEstaba(deuda, subs, historial);
   if (!antes) return false;
   await api.guardar('deudas', { id: deuda.id, ...antes, liquidada: null, antesDeLinea: null });
   return true;
@@ -97,9 +96,25 @@ async function restaurar(deuda: Fila<'deudas'>, subs: Fila<'subcreditos'>[], his
 
 export { antesDesdeHistorial };
 
-/** Quita los créditos de la deuda y la regresa a como estaba. false si no se encontró cómo estaba (se corrige a mano). */
+/** Cómo estaba la deuda antes de recibir estos créditos (foto guardada o, si no hay, el historial). */
+export function comoEstaba(deuda: Fila<'deudas'>, subs: Fila<'subcreditos'>[], historial: readonly Fila<'historial'>[]): AntesDeLinea | null {
+  const desde = subs.reduce((a, s) => (s.creado < a ? s.creado : a), '9999');
+  return (deuda.antesDeLinea as AntesDeLinea | null) ?? antesDesdeHistorial(historial, deuda.id, desde);
+}
+
+/**
+ * Quita los créditos de la deuda y la regresa a como estaba. Los pagos marcados en esos créditos (mensualidades y
+ * liquidaciones) se borran también, y lo que descontaron de tus cuentas regresa: eran de créditos capturados por error.
+ * false si no se encontró cómo estaba (se corrige a mano).
+ */
 export async function quitarCreditos(deuda: Fila<'deudas'>, subs: Fila<'subcreditos'>[], historial: readonly Fila<'historial'>[]) {
   const ok = await restaurar(deuda, subs, historial);
+  const ids = new Set(subs.map((s) => s.id));
+  const pagos = (await api.listar('pagosDeuda', { donde: { deudaId: deuda.id } })).filter((p) => p.tipoLinea && (p.subcreditos ?? []).every((id) => ids.has(id)));
+  for (const p of pagos) {
+    await api.borrar('pagosDeuda', p.id);
+    if (p.movimientoId) await api.borrar('movimientos', p.movimientoId).catch(() => {});
+  }
   for (const s of subs) await api.borrar('subcreditos', s.id);
   return ok;
 }

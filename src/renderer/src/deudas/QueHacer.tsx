@@ -14,7 +14,7 @@ import { CampoAdornado } from '../components/Campos';
 import { aTextoMonto } from '../lib/formularios';
 import { leerMonto } from '@shared/dinero';
 import { deshacerPagoDeuda, registrarPagoDeuda } from './pagos';
-import { deshacerPagoLinea, pagarMensualidadLinea } from './linea';
+import { comoEstaba, deshacerPagoLinea, pagarMensualidadLinea, quitarCreditos } from './linea';
 import { LineaCreditos } from './LineaCreditos';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { mayuscula } from '../components/Comun';
@@ -342,7 +342,7 @@ export function Liquidadas({ enTarjeta = false }: { enTarjeta?: boolean }) {
           <li key={d.id}>
             <span className="chip ok"><CircleCheck aria-hidden="true" />{formatoFecha(d.liquidada!)}</span>
             <b>{d.acreedor}</b>
-            <button className="btn ghost sm" onClick={() => reactivar(d)}>Fue un error: reactivar</button>
+            {filas.subcreditos.some((s) => s.deudaId === d.id) ? <RegresarLinea deuda={d} subs={filas.subcreditos.filter((s) => s.deudaId === d.id)} /> : <button className="btn ghost sm" onClick={() => reactivar(d)}>Fue un error: reactivar</button>}
           </li>
         ))}
       </ul>
@@ -365,6 +365,39 @@ function CreditosAdentro() {
           <LineaCreditos deuda={d} />
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * Una línea liquidada que no debía: sus créditos se capturaron en la deuda equivocada. Quita los créditos (y los pagos
+ * marcados en ellos) y regresa la deuda a como estaba antes de recibirlos.
+ */
+function RegresarLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'subcreditos'>[] }) {
+  const historial = useTabla('historial', { donde: { tabla: 'deudas', filaId: deuda.id } }).filas ?? [];
+  const avisar = useAvisar();
+  const [abierto, setAbierto] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const antes = comoEstaba(deuda, subs, historial);
+  const regresar = async () => {
+    setOcupado(true);
+    try {
+      const ok = await quitarCreditos(deuda, subs, historial);
+      avisar(ok ? 'ok' : 'info', ok ? `${deuda.acreedor} volvió a tu plan como estaba antes de los créditos.` : `Quité los créditos. Corrige el saldo y el pago de ${deuda.acreedor} en Diagnóstico → Editar respuestas → Deudas.`);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+      setOcupado(false);
+    }
+  };
+  if (!abierto) return <button className="btn ghost sm" onClick={() => setAbierto(true)} data-testid={`regresar-${deuda.id}`}>Fue un error: regresarla</button>;
+  return (
+    <div className="qh-regresar" data-testid="regresar-vista">
+      <span className="small">
+        Se quitan sus {subs.length} créditos y los pagos que marcaste en ellos.{' '}
+        {antes ? <>{deuda.acreedor} vuelve a tu plan: debes <b>{formatoMXN(antes.saldo ?? 0)}</b> y pagas <b>{formatoMXN(antes.pagoMinimo ?? 0)}</b>{antes.periodicidad ? ` ${{ semanal: 'a la semana', quincenal: 'a la quincena', mensual: 'al mes' }[antes.periodicidad]}` : ''}.</> : <>No encontré cómo estaba: después corrige su saldo y su pago en Diagnóstico → Editar respuestas → Deudas.</>}
+      </span>
+      <button className="btn primary sm" disabled={ocupado} onClick={regresar} data-testid="regresar-si">Sí, regresarla</button>
+      <button className="btn ghost sm" onClick={() => setAbierto(false)}>Cancelar</button>
     </div>
   );
 }

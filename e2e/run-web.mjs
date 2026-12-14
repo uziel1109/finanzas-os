@@ -196,6 +196,34 @@ try {
     check(await p.waitForSelector('[data-testid=toast]:has-text("Quité los 3 créditos")', { timeout: 8000 }).then(() => true, () => false), 'Quitar los créditos funciona');
     const q = await p.evaluate(async (id) => (await window.finanzasos.invoke('db:listar', 'deudas')).find((x) => x.id === id), ids.personal);
     check(q.saldo === 700000 && q.pagoMinimo === 80000 && !q.antesDeLinea, 'Al quitarlos, la deuda regresa a lo que tenía antes de recibirlos');
+    // Otro camino: los créditos de la deuda equivocada se marcaron como liquidados uno por uno y la deuda salió del plan.
+    const otra = await p.evaluate(async () => {
+      const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
+      const d = await g('deudas', { acreedor: 'Crédito inventado', tipo: 'prestamoPersonal', saldo: 1500000, fechaSaldo: '2026-10-01', tasaAnual: 0.4, pagoMinimo: 120000, periodicidad: 'quincenal', diasPago: [15, 30] });
+      const a = await g('subcreditos', { deudaId: d.id, nombre: 'Uno', mensualidad: 30000, siguiente: 1, total: 4, faltaPagar: 120000 });
+      const b = await g('subcreditos', { deudaId: d.id, nombre: 'Dos', mensualidad: 10000, siguiente: 2, total: 3, faltaPagar: 20000 });
+      await g('deudas', { id: d.id, saldo: 140000, pagoMinimo: 40000, periodicidad: 'mensual', interesesFijos: true });
+      for (const s of [a, b]) {
+        await g('subcreditos', { id: s.id, liquidado: '2026-12-14' });
+        await g('pagosDeuda', { deudaId: d.id, fecha: '2026-12-14', monto: s.faltaPagar, aTiempo: true, periodo: '2026-12', tipoLinea: 'liquidacion', subcreditos: [s.id] });
+      }
+      await g('deudas', { id: d.id, saldo: 0, pagoMinimo: 0, liquidada: '2026-12-14' });
+      return d.id;
+    });
+    await p.reload();
+    await p.waitForSelector('[data-testid=escalera]');
+    await irA(p, 'deudas');
+    await p.click(`[data-testid=regresar-${otra}]`);
+    const txt = await p.textContent('[data-testid=regresar-vista]');
+    check(txt.includes('$15,000.00') && txt.includes('$1,200.00 a la quincena'), `Una línea liquidada por error muestra a qué regresa (${txt})`);
+    await p.click('[data-testid=regresar-si]');
+    check(await p.waitForSelector('[data-testid=toast]:has-text("volvió a tu plan")', { timeout: 8000 }).then(() => true, () => false), 'La regresa a tu plan');
+    const r = await p.evaluate(async (id) => ({
+      d: (await window.finanzasos.invoke('db:listar', 'deudas')).find((x) => x.id === id),
+      subs: (await window.finanzasos.invoke('db:listar', 'subcreditos')).filter((x) => x.deudaId === id).length,
+      pagos: (await window.finanzasos.invoke('db:listar', 'pagosDeuda')).filter((x) => x.deudaId === id).length,
+    }), otra);
+    check(r.d.saldo === 1500000 && r.d.pagoMinimo === 120000 && r.d.periodicidad === 'quincenal' && !r.d.liquidada && r.subs === 0 && r.pagos === 0, 'Queda como antes de los créditos, sin créditos ni pagos de mentira');
     const w = await p.evaluate(() => { const m = document.querySelector('.main'); return m.scrollWidth - m.clientWidth; });
     check(w <= 1, 'Cabe en el ancho del iPhone');
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);

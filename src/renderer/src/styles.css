@@ -974,6 +974,7 @@ button, a, select, input, summary { -webkit-tap-highlight-color: transparent; to
 .linea-creditos li.hecho { background: var(--ok-soft); }
 .linea-aviso { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--warn-ink); font-size: 13.5px; }
 .linea-aviso svg { flex: none; margin-top: 2px; }
+.qh-regresar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); }
 .linea-mover { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
 @media (max-width: 600px) { .linea-creditos li { grid-template-columns: minmax(0, 1fr) auto; } .linea-creditos li > .btn { grid-column: 1 / -1; justify-self: start; } .linea-analisis { padding: 12px; } }
 .qh-lineas { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
