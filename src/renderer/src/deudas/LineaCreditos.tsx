@@ -1,7 +1,7 @@
 // Línea con varios créditos (Mercado Pago, apps de préstamos): captura o importa cada crédito, ve cuándo termina cada
 // uno, márcalos al liquidarlos y analiza cuáles liquidar primero sin quedarte sin colchón para imprevistos.
 import { useMemo, useState } from 'react';
-import { Check, FileUp, Layers, ShieldAlert, Undo2, Upload } from 'lucide-react';
+import { ArrowRightLeft, Check, FileUp, Layers, ShieldAlert, Trash2, Undo2, Upload } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje, leerMonto, sumar } from '@shared/dinero';
 import { formatoFecha, hoy, nombreMes, sumarMeses } from '@shared/fechas';
 import { estrategiaLinea, leerCreditosCsv, restantesDe, tasaAprendida, type Subcredito } from '@shared/linea';
@@ -14,7 +14,7 @@ import { CampoAdornado, Interruptor } from '../components/Campos';
 import { Etiqueta } from '../components/Etiqueta';
 import { abrirArchivo } from '../lib/archivos';
 import { aTextoMonto, leerPorcentaje } from '../lib/formularios';
-import { deshacerPagoLinea, importarCreditos, liquidarSubcredito } from './linea';
+import { antesDesdeHistorial, deshacerPagoLinea, importarCreditos, liquidarSubcredito, moverCreditos, quitarCreditos } from './linea';
 import { useInstrucciones } from './QueHacer';
 
 const SERVICIOS = /telcel|megacable|totalplay|izzi|cfe|telmex|at&t|movistar|netflix|spotify/i;
@@ -37,6 +37,7 @@ export function LineaCreditos({ deuda }: { deuda: Fila<'deudas'> }) {
       <AnalisisLinea deuda={deuda} subs={subs} />
       <ListaCreditos deuda={deuda} subs={subs} />
       <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setImportando(true)}><FileUp size={14} aria-hidden="true" />Reemplazar con una lista nueva</button>
+      <CorregirLinea deuda={deuda} subs={subs} />
     </div>
   );
 }
@@ -69,6 +70,12 @@ function ImportarCreditos({ deuda, anteriores, listo }: { deuda: Fila<'deudas'>;
   };
   return (
     <div className="stack" style={{ gap: 10 }}>
+      {!anteriores.length && (
+        <p className="linea-aviso" data-testid="linea-aviso">
+          <ShieldAlert size={16} aria-hidden="true" />
+          <span>Al guardar, lo que debes ({formatoMXN(deuda.saldo)}) y el pago ({formatoMXN(deuda.pagoMinimo)}) de <b>{deuda.acreedor}</b> se reemplazan por la suma de estos créditos. Captúralos en la deuda que ya representa esta línea, no en otra, o se cuenta dos veces.</span>
+        </p>
+      )}
       <p className="small muted">Una línea por crédito, con encabezado. Columnas: <b>nombre, solicitado, mensualidad, siguiente, total</b> (y opcionales <b>falta_pagar, para_liquidar</b>). "Siguiente" y "total" son el "Mensualidad <b>5</b> de <b>12</b>" que muestra tu app. Lo que falta se calcula solo: mensualidad × las que faltan.</p>
       <textarea className="input area" rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={'nombre,solicitado,mensualidad,siguiente,total\nPréstamo Personal,2026-08-01,495.50,5,12'} data-testid="linea-texto" />
       <div className="row">
@@ -258,6 +265,92 @@ function ListaCreditos({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'sub
           );
         })}
       </ul>
+    </details>
+  );
+}
+
+const PERIODO: Record<string, string> = { semanal: 'a la semana', quincenal: 'a la quincena', mensual: 'al mes' };
+
+/** Si los créditos se capturaron en la deuda equivocada: moverlos a la correcta o quitarlos, y regresar esta a como estaba. */
+function CorregirLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'subcreditos'>[] }) {
+  const { filas } = useDiagnostico();
+  const historial = useTabla('historial', { donde: { tabla: 'deudas', filaId: deuda.id } }).filas ?? [];
+  const avisar = useAvisar();
+  const otras = filas.deudas.filter((d) => d.id !== deuda.id && !d.liquidada && d.tipo !== 'tarjeta' && d.tipo !== 'hipotecario');
+  const [destinoId, setDestinoId] = useState('');
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const destino = otras.find((d) => d.id === destinoId) ?? null;
+  const desde = subs.reduce((a, s) => (s.creado < a ? s.creado : a), '9999');
+  const antes = (deuda.antesDeLinea as Partial<Fila<'deudas'>> | null) ?? antesDesdeHistorial(historial, deuda.id, desde);
+  const suma = sumar(subs.filter((s) => !s.liquidado && restantesDe(s.siguiente, s.total) > 0).map((s) => s.faltaPagar));
+  const comoEstaba = antes ? (
+    <><b>{deuda.acreedor}</b> regresa a como estaba: debes <b>{formatoMXN(antes.saldo ?? deuda.saldo)}</b> y pagas <b>{formatoMXN(antes.pagoMinimo ?? deuda.pagoMinimo)} {PERIODO[antes.periodicidad ?? deuda.periodicidad] ?? ''}</b>.</>
+  ) : (
+    <>No encontré cómo estaba <b>{deuda.acreedor}</b> antes de los créditos: después corrige su saldo y su pago en Diagnóstico → Editar respuestas → Deudas.</>
+  );
+  const listo = (ok: boolean, texto: string) => avisar(ok ? 'ok' : 'info', ok ? texto : `${texto} Corrige ${deuda.acreedor} en Diagnóstico → Editar respuestas → Deudas; los valores de antes están en Tus datos → Historial.`);
+  const mover = async () => {
+    if (!destino) return;
+    setOcupado(true);
+    try {
+      const ok = await moverCreditos(deuda, destino, subs, historial, hoy());
+      listo(ok, `Pasé los ${subs.length} créditos a ${destino.acreedor}.${ok ? ` ${deuda.acreedor} regresó a como estaba.` : ''}`);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+  const quitar = async () => {
+    setOcupado(true);
+    try {
+      const ok = await quitarCreditos(deuda, subs, historial);
+      listo(ok, `Quité los ${subs.length} créditos.${ok ? ` ${deuda.acreedor} regresó a como estaba.` : ''}`);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+    } finally {
+      setOcupado(false);
+      setConfirmarQuitar(false);
+    }
+  };
+  return (
+    <details className="tool" style={{ marginTop: 10 }} data-testid={`linea-corregir-${deuda.id}`}>
+      <summary><ArrowRightLeft size={16} aria-hidden="true" />¿Los capturaste en la deuda equivocada? Muévelos o quítalos</summary>
+      <div className="tool-body stack" style={{ gap: 10 }}>
+        <p className="small">Al guardar los créditos, <b>{deuda.acreedor}</b> tomó su suma como saldo y pago. Si esta línea ya estaba contada en otra deuda, se está contando dos veces.</p>
+        {otras.length > 0 && (
+          <>
+            <label className="field">
+              <span className="label">Pasar los {subs.length} créditos a</span>
+              <select className="input" value={destinoId} onChange={(e) => setDestinoId(e.target.value)} data-testid="linea-destino">
+                <option value="">Elige la deuda donde ya tenías esta línea</option>
+                {otras.map((d) => <option key={d.id} value={d.id}>{d.acreedor} · debes {formatoMXN(d.saldo)}</option>)}
+              </select>
+            </label>
+            {destino && (
+              <ul className="linea-mover" data-testid="linea-mover-vista">
+                <li><b>{destino.acreedor}</b> toma la suma de los créditos: pasa de {formatoMXN(destino.saldo)} a <b>{formatoMXN(suma)}</b>.</li>
+                <li>{comoEstaba}</li>
+              </ul>
+            )}
+            <div className="row">
+              <button className="btn primary sm" disabled={!destino || ocupado} onClick={mover} data-testid="linea-mover"><ArrowRightLeft size={14} aria-hidden="true" />Mover {subs.length} créditos{destino ? ` a ${destino.acreedor}` : ''}</button>
+            </div>
+          </>
+        )}
+        <div className="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
+          {!confirmarQuitar ? (
+            <button className="btn ghost sm" disabled={ocupado} onClick={() => setConfirmarQuitar(true)} data-testid="linea-quitar"><Trash2 size={14} aria-hidden="true" />Quitar estos créditos</button>
+          ) : (
+            <>
+              <span className="small">Se borran los {subs.length} créditos. {comoEstaba}</span>
+              <button className="btn danger sm" disabled={ocupado} onClick={quitar} data-testid="linea-quitar-si">Sí, quitarlos</button>
+              <button className="btn ghost sm" onClick={() => setConfirmarQuitar(false)}>Cancelar</button>
+            </>
+          )}
+        </div>
+      </div>
     </details>
   );
 }

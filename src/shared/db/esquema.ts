@@ -176,6 +176,8 @@ export const TABLAS = {
       cuentaId: col.refOpc('cuentas'),
       liquidada: col.diaOpc(),
       notas: col.textoOpc(),
+      /** Cómo estaba la deuda antes de capturarle créditos (para poder quitarlos o moverlos sin perder nada). */
+      antesDeLinea: col.jsonOpc<Record<string, unknown>>(),
     },
   },
   msi: {

@@ -255,3 +255,53 @@ export function tasaAprendida(obs: readonly Observacion[]): number | null {
   const k = Math.floor(t.length / 2);
   return t.length % 2 ? t[k] : (t[k - 1] + t[k]) / 2;
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// Cómo estaba una deuda antes de capturarle créditos (para quitarlos o moverlos a otra sin perder nada).
+
+export interface AntesDeLinea {
+  saldo?: Centavos;
+  pagoMinimo?: Centavos;
+  periodicidad?: 'semanal' | 'quincenal' | 'mensual';
+  interesesFijos?: boolean;
+  fechaSaldo?: Dia | null;
+}
+
+interface EntradaHistorial {
+  tabla: string;
+  filaId: string | null;
+  accion: string;
+  creado: string;
+  resumen: string | null;
+}
+
+const PERIODOS = ['semanal', 'quincenal', 'mensual'] as const;
+const dineroDeTexto = (t: string): Centavos | null => {
+  const m = t.trim().match(/^\$?([\d,]+)\.(\d{2})$/);
+  return m ? Number(m[1].replace(/,/g, '')) * 100 + Number(m[2]) : null;
+};
+
+/**
+ * Valores de la deuda antes de capturarle créditos, leídos del historial de cambios ("Nombre · campo: antes →
+ * después; ..."): el primer cambio de su pago desde que se guardaron los créditos. null si no hay.
+ */
+export function antesDesdeHistorial(historial: readonly EntradaHistorial[], deudaId: string, desde: string): AntesDeLinea | null {
+  const h = historial
+    .filter((x) => x.tabla === 'deudas' && x.filaId === deudaId && x.accion === 'cambio' && x.creado >= desde && /(^| · |; )pagoMinimo: /.test(x.resumen ?? ''))
+    .sort((a, b) => (a.creado < b.creado ? -1 : a.creado > b.creado ? 1 : 0))[0];
+  if (!h?.resumen) return null;
+  const antes: AntesDeLinea = {};
+  const cuerpo = h.resumen.slice(h.resumen.search(/ · \w+: /) + 3);
+  for (const parte of cuerpo.split('; ')) {
+    const m = parte.match(/^(\w+): (.*?) → (.*)$/);
+    if (!m) continue;
+    const [, campo, viejo] = m;
+    if (campo === 'saldo' || campo === 'pagoMinimo') {
+      const c = dineroDeTexto(viejo);
+      if (c !== null) antes[campo] = c;
+    } else if (campo === 'periodicidad' && (PERIODOS as readonly string[]).includes(viejo)) antes.periodicidad = viejo as AntesDeLinea['periodicidad'];
+    else if (campo === 'interesesFijos') antes.interesesFijos = viejo === 'sí';
+    else if (campo === 'fechaSaldo') antes.fechaSaldo = viejo === '—' ? null : viejo;
+  }
+  return antes.saldo !== undefined || antes.pagoMinimo !== undefined ? antes : null;
+}

@@ -1,7 +1,11 @@
 // Línea de crédito con varios créditos: calendario, orden de liquidación y estrategia cuidando la liquidez.
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import initSqlJs from 'sql.js';
 import { describe, expect, it } from 'vitest';
 import { pesos } from '@shared/dinero';
-import { calendarioLinea, costoLiquidar, estrategiaLinea, leerCreditosCsv, ordenLiquidacion, restantesDe, tasaAprendida, tasaImplicita, type Subcredito } from '@shared/linea';
+import { LocalDB } from '@shared/db/localdb';
+import { antesDesdeHistorial, calendarioLinea, costoLiquidar, estrategiaLinea, leerCreditosCsv, ordenLiquidacion, restantesDe, tasaAprendida, tasaImplicita, type Subcredito } from '@shared/linea';
 
 const sub = (id: string, mensualidad: number, restantes: number, extra: Partial<Subcredito> = {}): Subcredito => ({ id, nombre: id, mensualidad: pesos(mensualidad), restantes, faltaPagar: pesos(mensualidad) * restantes, ...extra });
 
@@ -70,5 +74,24 @@ describe('la app aprende la tasa de descuento de tus liquidaciones', () => {
     });
     expect(tasaAprendida(obs)!).toBeCloseTo(0.6, 2);
     expect(tasaAprendida([])).toBeNull();
+  });
+});
+
+describe('créditos capturados en la deuda equivocada', () => {
+  it('lee del historial cómo estaba la deuda antes de que la línea le cambiara saldo y pago', async () => {
+    const require = createRequire(import.meta.url);
+    const SQL = await initSqlJs({ wasmBinary: fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.wasm')) as unknown as ArrayBuffer });
+    const db = new LocalDB(SQL, null, () => {});
+    const d = db.guardar('deudas', { acreedor: 'Préstamo · nómina', tipo: 'nomina', saldo: pesos(12345.6), fechaSaldo: '2026-11-01', tasaAnual: 0.3, pagoMinimo: pesos(1234.5), periodicidad: 'quincenal' });
+    db.guardar('deudas', { id: d.id, notas: 'antes de la línea' });
+    const subs = db.guardarVarios('subcreditos', [
+      { deudaId: d.id, nombre: 'Uno', mensualidad: pesos(100), siguiente: 2, total: 5, faltaPagar: pesos(400) },
+      { deudaId: d.id, nombre: 'Dos', mensualidad: pesos(50), siguiente: 1, total: 2, faltaPagar: pesos(100) },
+    ]);
+    db.guardar('deudas', { id: d.id, saldo: pesos(500), pagoMinimo: pesos(150), periodicidad: 'mensual', interesesFijos: true, fechaSaldo: '2026-12-14' });
+    db.guardar('deudas', { id: d.id, saldo: pesos(350), pagoMinimo: pesos(150) });
+    const desde = subs.reduce((a, s) => (s.creado < a ? s.creado : a), '9999');
+    expect(antesDesdeHistorial(db.listar('historial'), d.id, desde)).toEqual({ saldo: pesos(12345.6), pagoMinimo: pesos(1234.5), periodicidad: 'quincenal', interesesFijos: false, fechaSaldo: '2026-11-01' });
+    expect(antesDesdeHistorial(db.listar('historial'), 'otra', desde)).toBeNull();
   });
 });

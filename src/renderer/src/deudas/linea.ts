@@ -2,7 +2,7 @@
 // y deshacer. El saldo y el pago de la deuda siempre son la suma de sus créditos vivos.
 import { sumar, type Centavos } from '@shared/dinero';
 import { mesDe } from '@shared/fechas';
-import { restantesDe, type FilaCredito } from '@shared/linea';
+import { antesDesdeHistorial, restantesDe, type AntesDeLinea, type FilaCredito } from '@shared/linea';
 import type { Fila } from '@shared/db/esquema';
 import { api } from '../api';
 
@@ -17,6 +17,7 @@ export async function sincronizarLinea(deudaId: string, fecha: string) {
 }
 
 export async function importarCreditos(deuda: Fila<'deudas'>, creditos: FilaCredito[], anteriores: Fila<'subcreditos'>[], fecha: string) {
+  await guardarAntes(deuda);
   for (const s of anteriores) await api.borrar('subcreditos', s.id);
   await api.guardarVarios(
     'subcreditos',
@@ -75,4 +76,42 @@ export async function deshacerPagoLinea(pago: Fila<'pagosDeuda'>, subs: Fila<'su
   await api.borrar('pagosDeuda', pago.id);
   if (pago.movimientoId) await api.borrar('movimientos', pago.movimientoId).catch(() => {});
   await sincronizarLinea(pago.deudaId, fecha);
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// Quitar o mover los créditos (si se capturaron en la deuda equivocada) y regresar la deuda a como estaba.
+
+/** Guarda cómo estaba la deuda antes de su primera lista de créditos. */
+export async function guardarAntes(deuda: Fila<'deudas'>) {
+  if (deuda.antesDeLinea) return;
+  await api.guardar('deudas', { id: deuda.id, antesDeLinea: { saldo: deuda.saldo, pagoMinimo: deuda.pagoMinimo, periodicidad: deuda.periodicidad, interesesFijos: deuda.interesesFijos, fechaSaldo: deuda.fechaSaldo } });
+}
+
+async function restaurar(deuda: Fila<'deudas'>, subs: Fila<'subcreditos'>[], historial: readonly Fila<'historial'>[]): Promise<boolean> {
+  const desde = subs.reduce((a, s) => (s.creado < a ? s.creado : a), '9999');
+  const antes = (deuda.antesDeLinea as AntesDeLinea | null) ?? antesDesdeHistorial(historial, deuda.id, desde);
+  if (!antes) return false;
+  await api.guardar('deudas', { id: deuda.id, ...antes, liquidada: null, antesDeLinea: null });
+  return true;
+}
+
+export { antesDesdeHistorial };
+
+/** Quita los créditos de la deuda y la regresa a como estaba. false si no se encontró cómo estaba (se corrige a mano). */
+export async function quitarCreditos(deuda: Fila<'deudas'>, subs: Fila<'subcreditos'>[], historial: readonly Fila<'historial'>[]) {
+  const ok = await restaurar(deuda, subs, historial);
+  for (const s of subs) await api.borrar('subcreditos', s.id);
+  return ok;
+}
+
+/** Pasa los créditos a la deuda correcta (que toma su saldo y su pago) y regresa la otra a como estaba. */
+export async function moverCreditos(origen: Fila<'deudas'>, destino: Fila<'deudas'>, subs: Fila<'subcreditos'>[], historial: readonly Fila<'historial'>[], fecha: string) {
+  const ok = await restaurar(origen, subs, historial);
+  await guardarAntes(destino);
+  await api.guardarVarios('subcreditos', subs.map((s) => ({ id: s.id, deudaId: destino.id })));
+  // Los pagos ya marcados de la línea se van con ella (para poder deshacerlos desde la deuda correcta).
+  const pagos = (await api.listar('pagosDeuda', { donde: { deudaId: origen.id } })).filter((p) => p.tipoLinea);
+  if (pagos.length) await api.guardarVarios('pagosDeuda', pagos.map((p) => ({ id: p.id, deudaId: destino.id })));
+  await sincronizarLinea(destino.id, fecha);
+  return ok;
 }

@@ -148,6 +148,60 @@ try {
     await ctx.close();
   }
 
+  console.log('\n▶ Créditos capturados en la deuda equivocada: moverlos regresa la otra deuda a como estaba (iPhone)');
+  {
+    const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(base);
+    await p.waitForSelector('[data-testid=escalera]');
+    // Datos inventados. Como en una versión anterior: los créditos se guardaron en la deuda que no era y le cambiaron
+    // saldo y pago (sin la foto de "cómo estaba"; solo queda el historial).
+    const ids = await p.evaluate(async () => {
+      const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
+      await g('ingresos', { nombre: 'Sueldo', monto: 1500000, frecuencia: 'quincenal', diasPago: [15, 30] });
+      const nomina = await g('deudas', { acreedor: 'Nómina inventada', tipo: 'nomina', saldo: 2000000, fechaSaldo: '2026-11-01', tasaAnual: 0.3, pagoMinimo: 300000, periodicidad: 'quincenal', diasPago: [15, 30] });
+      const personal = await g('deudas', { acreedor: 'Préstamo inventado', tipo: 'appPrestamos', saldo: 700000, tasaAnual: 0.9, pagoMinimo: 80000, periodicidad: 'mensual', diasPago: [1], interesesFijos: true });
+      for (const [nombre, mensualidad, siguiente, total] of [['Uno', 50000, 3, 12], ['Dos', 20000, 10, 12], ['Tres', 10000, 6, 6]]) {
+        await g('subcreditos', { deudaId: nomina.id, nombre, mensualidad, siguiente, total, faltaPagar: mensualidad * (total - siguiente + 1) });
+      }
+      await g('deudas', { id: nomina.id, saldo: 570000, pagoMinimo: 80000, periodicidad: 'mensual', interesesFijos: true, fechaSaldo: '2026-12-14' });
+      await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
+      return { nomina: nomina.id, personal: personal.id };
+    });
+    await p.reload();
+    await p.waitForSelector('[data-testid=escalera]');
+    await irA(p, 'deudas');
+    await p.click('[data-testid=tab-deudas-deudas]');
+    await p.locator(`[data-testid=linea-importar-${ids.personal}] summary`).click();
+    check((await p.textContent('[data-testid=linea-aviso]')).includes('se reemplazan por la suma'), 'Antes de importar avisa que el saldo y el pago se reemplazan');
+    await p.locator(`[data-testid=linea-corregir-${ids.nomina}] summary`).click();
+    await p.selectOption('[data-testid=linea-destino]', ids.personal);
+    const vista = await p.textContent('[data-testid=linea-mover-vista]');
+    check(vista.includes('$5,700.00') && vista.includes('$20,000.00') && vista.includes('$3,000.00 a la quincena'), `Muestra cómo queda cada deuda antes de mover (${vista})`);
+    await p.click('[data-testid=linea-mover]');
+    check(await p.waitForSelector('[data-testid=toast]:has-text("regresó a como estaba")', { timeout: 8000 }).then(() => true, () => false), 'Mueve los créditos y avisa que la otra deuda regresó');
+    const d = await p.evaluate(async (ids) => {
+      const l = await window.finanzasos.invoke('db:listar', 'deudas');
+      const subs = await window.finanzasos.invoke('db:listar', 'subcreditos');
+      return { n: l.find((x) => x.id === ids.nomina), p: l.find((x) => x.id === ids.personal), subs: subs.map((s) => s.deudaId) };
+    }, ids);
+    check(d.n.saldo === 2000000 && d.n.pagoMinimo === 300000 && d.n.periodicidad === 'quincenal' && d.n.interesesFijos === false && d.n.fechaSaldo === '2026-11-01', 'La deuda equivocada regresa exactamente a como estaba');
+    check(d.p.saldo === 570000 && d.p.pagoMinimo === 80000 && d.subs.every((x) => x === ids.personal), 'La deuda correcta toma los créditos y su suma');
+    await p.waitForSelector(`[data-testid=linea-${ids.personal}]`);
+    await p.locator(`[data-testid=linea-corregir-${ids.personal}] summary`).click();
+    await p.click('[data-testid=linea-quitar]');
+    await p.click('[data-testid=linea-quitar-si]');
+    check(await p.waitForSelector('[data-testid=toast]:has-text("Quité los 3 créditos")', { timeout: 8000 }).then(() => true, () => false), 'Quitar los créditos funciona');
+    const q = await p.evaluate(async (id) => (await window.finanzasos.invoke('db:listar', 'deudas')).find((x) => x.id === id), ids.personal);
+    check(q.saldo === 700000 && q.pagoMinimo === 80000 && !q.antesDeLinea, 'Al quitarlos, la deuda regresa a lo que tenía antes de recibirlos');
+    const w = await p.evaluate(() => { const m = document.querySelector('.main'); return m.scrollWidth - m.clientWidth; });
+    check(w <= 1, 'Cabe en el ancho del iPhone');
+    check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+
   console.log('\n▶ La app instalada se actualiza cuando hay una publicación nueva');
   {
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'allow' });

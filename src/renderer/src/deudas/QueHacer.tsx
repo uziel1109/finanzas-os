@@ -361,7 +361,7 @@ function CreditosAdentro() {
       <h3 className="qh-sub"><Layers size={16} aria-hidden="true" /> Créditos dentro de tus deudas</h3>
       {deudas.map((d) => (
         <div key={d.id} className="qh-linea-deuda">
-          <b>{d.acreedor}</b>
+          <b>{d.acreedor}</b> <span className="small muted">debes {formatoMXN(d.saldo)} · pagas {formatoMXN(d.pagoMinimo)}</span>
           <LineaCreditos deuda={d} />
         </div>
       ))}
