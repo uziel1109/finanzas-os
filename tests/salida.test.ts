@@ -6,6 +6,7 @@ import { evaluarConsolidacion, pagoFijo } from '@shared/consolidacion';
 import { senalesEspiral } from '@shared/deudas';
 import { diagnosticar, evaluarNuevoMsi, type DeudaDx, type EntradaDiagnostico } from '@shared/diagnostico';
 import { cobrosDesde, sumarMeses } from '@shared/fechas';
+import { dineroLibre, fechasPagadas } from '@shared/disponible';
 import { valores } from '@shared/parametros';
 import { simularDeuda, simularPlan } from '@shared/planDeudas';
 import { eventosDeudas, generarIcs, proximosRecordatorios, reglaMensual } from '@shared/recordatorios';
@@ -255,5 +256,22 @@ describe('te depositaron antes del día de cobro', () => {
     // Llegado el día, lo marcado ya no cambia nada: el siguiente cobro es el 30.
     expect(cobrosDesde('2026-12-15', [15, 30], '2026-12-15')).toMatchObject({ calendario: '2026-12-30', yaPagado: false, hasta: '2026-12-30' });
     expect(cobrosDesde('2027-02-26', [15, 30], '2027-02-28')).toMatchObject({ calendario: '2027-02-28', despues: '2027-03-15', yaPagado: true });
+  });
+});
+
+describe('pagos ya marcados no se vuelven a apartar', () => {
+  it('cada pago del mes cubre una fecha de ese mes, aunque se haya hecho antes', () => {
+    const fechas = ['2026-12-15', '2026-12-30', '2027-01-15'];
+    expect(fechasPagadas(fechas, [])).toEqual([]);
+    expect(fechasPagadas(fechas, [{ periodo: '2026-12', fecha: '2026-12-14' }])).toEqual(['2026-12-15']);
+    expect(fechasPagadas(fechas, [{ periodo: '2026-12', fecha: '2026-12-14' }, { periodo: '2026-12', fecha: '2026-12-20' }])).toEqual(['2026-12-15', '2026-12-30']);
+    expect(fechasPagadas(fechas, [{ periodo: null, fecha: '2027-01-02' }])).toEqual(['2027-01-15']);
+  });
+
+  it('el dinero libre ya no resta lo que marcaste como pagado', () => {
+    const base = { hoy: '2026-12-14', proximoCobro: '2026-12-29', cuentas: [{ nombre: 'Débito', saldo: pesos(1500), tipo: 'debito' as const }] };
+    const cargo = { concepto: 'Préstamo', monto: pesos(1490), dias: [15, 30] };
+    expect(dineroLibre({ ...base, cargos: [cargo] }).libre).toBe(pesos(10));
+    expect(dineroLibre({ ...base, cargos: [{ ...cargo, pagadas: ['2026-12-15'] }] }).libre).toBe(pesos(1500));
   });
 });

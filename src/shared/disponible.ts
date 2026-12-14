@@ -20,6 +20,29 @@ export interface CargoProgramado {
   concepto: string;
   monto: Centavos;
   dias: readonly number[];
+  /** Fechas de este cargo que ya pagaste (marcadas en la app): no se vuelven a apartar. */
+  pagadas?: readonly Dia[];
+}
+
+/**
+ * Fechas de pago de una deuda ya cubiertas por los pagos que marcaste: en cada mes, si hay k pagos de ese mes
+ * (aunque los hayas hecho antes de tiempo), quedan cubiertas sus primeras k fechas.
+ */
+export function fechasPagadas(fechas: readonly Dia[], pagos: readonly { periodo: string | null; fecha: Dia }[]): Dia[] {
+  const porMes = new Map<string, number>();
+  for (const p of pagos) {
+    const m = p.periodo ?? p.fecha.slice(0, 7);
+    porMes.set(m, (porMes.get(m) ?? 0) + 1);
+  }
+  const vistos = new Map<string, number>();
+  const out: Dia[] = [];
+  for (const f of [...fechas].sort()) {
+    const m = f.slice(0, 7);
+    const n = vistos.get(m) ?? 0;
+    if (n < (porMes.get(m) ?? 0)) out.push(f);
+    vistos.set(m, n + 1);
+  }
+  return out;
 }
 
 export interface Sobre {
@@ -66,7 +89,7 @@ export function dineroLibre(e: EntradaDisponible): ResultadoDisponible {
   const enCuentas = sumar(liquidas.map((c) => c.saldo));
   // Cargos desde mañana hasta el día del cobro, incluido: el cobro puede llegar tarde en el día.
   const detalle: Comprometido[] = e.cargos
-    .flatMap((c) => fechasEnDias(e.hoy, e.proximoCobro, c.dias).map((fecha) => ({ concepto: c.concepto, monto: c.monto, fecha })))
+    .flatMap((c) => fechasEnDias(e.hoy, e.proximoCobro, c.dias).filter((fecha) => !c.pagadas?.includes(fecha)).map((fecha) => ({ concepto: c.concepto, monto: c.monto, fecha })))
     .sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0));
   const comprometido = sumar(detalle.map((d) => d.monto));
   const apartado = sumar((e.sobres ?? []).filter((s) => s.intocable).map((s) => s.monto));

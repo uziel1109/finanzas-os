@@ -2,10 +2,10 @@
 // Se recalcula solo cuando cambian los datos.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { diagnosticar, msiVigentes, type Diagnostico } from '@shared/diagnostico';
-import { dineroLibre, type CargoProgramado, type ResultadoDisponible } from '@shared/disponible';
+import { dineroLibre, fechasPagadas, type CargoProgramado, type ResultadoDisponible } from '@shared/disponible';
 import { saldoCuenta } from '@shared/movimientos';
 import type { Centavos } from '@shared/dinero';
-import { cobrosDesde, hoy, mesDe, sumarDias } from '@shared/fechas';
+import { cobrosDesde, fechasEnDias, hoy, mesDe, sumarDias } from '@shared/fechas';
 import type { Fila, Tabla } from '@shared/db/esquema';
 import type { FotoMes } from '@shared/nivelSano';
 import { api } from '../api';
@@ -23,9 +23,10 @@ export interface DatosDiagnostico {
   movimientos: Fila<'movimientos'>[];
   categorias: Fila<'categorias'>[];
   subcreditos: Fila<'subcreditos'>[];
+  pagosDeuda: Fila<'pagosDeuda'>[];
 }
 
-const TABLAS: (keyof DatosDiagnostico & Tabla)[] = ['ingresos', 'gastosFijos', 'estimaciones', 'deudas', 'msi', 'cuentas', 'sobres', 'fotosMensuales', 'movimientos', 'categorias', 'subcreditos'];
+const TABLAS: (keyof DatosDiagnostico & Tabla)[] = ['ingresos', 'gastosFijos', 'estimaciones', 'deudas', 'msi', 'cuentas', 'sobres', 'fotosMensuales', 'movimientos', 'categorias', 'subcreditos', 'pagosDeuda'];
 
 interface Valor {
   filas: DatosDiagnostico;
@@ -48,7 +49,12 @@ export function cargosProgramados(f: DatosDiagnostico, hoyDia: string): CargoPro
     ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && g.diaCargo).map((g) => ({ concepto: g.nombre, monto: g.monto, dias: [g.diaCargo!] })),
     ...f.deudas
       .filter((d) => !d.liquidada && d.saldo > 0 && d.ambito === 'personal' && !(d.tipo === 'tarjeta' && d.totalero) && (d.diasPago?.length || d.diaLimitePago))
-      .map((d) => ({ concepto: d.acreedor, monto: d.pagoMinimo, dias: d.diasPago?.length ? d.diasPago : [d.diaLimitePago!] })),
+      .map((d) => {
+        const dias = d.diasPago?.length ? d.diasPago : [d.diaLimitePago!];
+        const pagos = (f.pagosDeuda ?? []).filter((p) => p.deudaId === d.id && p.tipoLinea !== 'liquidacion');
+        const pagadas = pagos.length ? fechasPagadas(fechasEnDias(sumarDias(hoyDia, -40), sumarDias(hoyDia, 70), dias), pagos) : undefined;
+        return { concepto: d.acreedor, monto: d.pagoMinimo, dias, pagadas };
+      }),
     ...msiVigentes(f.msi, mesDe(hoyDia)).flatMap((m) => {
       const fila = f.msi.find((x) => x.descripcion === m.descripcion && x.primerMes === m.primerMes);
       const deuda = f.deudas.find((d) => d.id === fila?.deudaId);
