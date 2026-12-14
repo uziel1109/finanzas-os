@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Encabezado } from '../components/Comun';
 import { CalendarClock, CalendarDays, CircleCheck, CreditCard, ListChecks, Pencil, PiggyBank, Stethoscope, Wrench } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { evaluarNivelSano, type FotoMes } from '@shared/nivelSano';
@@ -32,19 +33,14 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
   const editar = () => ir('diagnostico', 4);
 
   const encabezado = (
-    <header className="page-head">
-      <div>
-        <span className="eyebrow micro"><CreditCard size={14} aria-hidden="true" />Tu camino · Etapa 2</span>
-        <h1>Plan de salida de deudas</h1>
-        <p className="sub">Primero las que más cuestan. Cuando una se liquida, su pago pasa a la siguiente; al terminar, ese dinero va a tu fondo de emergencia y después a invertir.</p>
-      </div>
+    <Encabezado icono={CreditCard} grupo="Tu camino · Etapa 2" titulo="Plan de salida de deudas" sub="Primero las que más cuestan. Cuando una se liquida, su pago pasa a la siguiente; al terminar, ese dinero va a tu fondo de emergencia y después a invertir.">
       {perfil.diagnosticoCompleto && (
         <button className="btn" onClick={editar} data-testid="editar-deudas">
           <Pencil size={16} aria-hidden="true" />
           Editar deudas
         </button>
       )}
-    </header>
+    </Encabezado>
   );
 
   if (!perfil.diagnosticoCompleto) {

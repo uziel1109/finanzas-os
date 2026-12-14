@@ -34,7 +34,7 @@ function Tip({ active, payload }: TooltipProps<number, string>) {
   return (
     <div className="tt">
       <b>{p.i === 0 ? 'Hoy' : mayuscula(nombreMes(p.mes))}</b>
-      <div><span className="row" style={{ gap: 6 }}><span className="swatch" style={{ background: 'var(--cat-1)' }} aria-hidden="true" />Debes</span><span className="num" style={{ fontWeight: 700 }}>{formatoMXN(p.debes)}</span></div>
+      <div><span className="row" style={{ gap: 6 }}><span className="swatch" style={{ background: 'var(--brand)' }} aria-hidden="true" />Debes</span><span className="num" style={{ fontWeight: 700 }}>{formatoMXN(p.debes)}</span></div>
       {p.liquidas.length > 0 && <div style={{ display: 'block', marginTop: 4, color: 'var(--ink-2)' }}>Liquidas: {p.liquidas.join(', ')}</div>}
     </div>
   );
@@ -49,7 +49,7 @@ export function GraficaSalida({ plan }: { plan: PlanSalida }) {
   const n = datos.length - 1;
   // Marca de cada liquidación: un punto con anillo del color de la superficie.
   const Marca = (props: { cx?: number; cy?: number; payload?: Punto }) =>
-    props.payload?.liquidas.length ? <circle cx={props.cx} cy={props.cy} r={5} fill="var(--cat-1)" stroke="var(--surface)" strokeWidth={2} /> : <g />;
+    props.payload?.liquidas.length ? <circle cx={props.cx} cy={props.cy} r={5} fill="var(--brand)" stroke="var(--surface)" strokeWidth={2} /> : <g />;
   return (
     <section className="card" aria-labelledby="t-graf-salida" data-testid="grafica-salida">
       <div className="card-head" style={{ marginBottom: 8 }}>
@@ -70,7 +70,7 @@ export function GraficaSalida({ plan }: { plan: PlanSalida }) {
               <XAxis dataKey="i" type="number" domain={[0, n]} tickFormatter={(i: number) => (i === 0 ? 'Hoy' : corto(datos[Math.round(i)]?.mes ?? datos[n].mes))} tick={{ fill: 'var(--ink-3)', fontSize: 12 }} stroke="var(--line-2)" tickLine={false} minTickGap={18} allowDecimals={false} />
               <YAxis tickFormatter={ejeMXN} tick={{ fill: 'var(--ink-3)', fontSize: 12 }} stroke="var(--line-2)" tickLine={false} axisLine={false} width={56} />
               <Tooltip content={<Tip />} cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1 }} />
-              <Area type="linear" dataKey="debes" stroke="var(--cat-1)" strokeWidth={2} fill="var(--cat-1)" fillOpacity={0.1} dot={<Marca />} activeDot={{ r: 6, stroke: 'var(--surface)', strokeWidth: 2, fill: 'var(--cat-1)' }} isAnimationActive={false} />
+              <Area type="linear" dataKey="debes" stroke="var(--brand)" strokeWidth={2} fill="var(--brand)" fillOpacity={0.1} dot={<Marca />} activeDot={{ r: 6, stroke: 'var(--surface)', strokeWidth: 2, fill: 'var(--brand)' }} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>

@@ -161,15 +161,16 @@ Las reglas del sistema (umbrales del semáforo, nivel sano, clasificación de de
 
 ## 7. Diseño de la interfaz
 
-Concepto: **el camino que sube**. Todo el sistema visual sale de la escalera de cinco etapas.
+Estilo **Oscuro premium** (elegido entre tres propuestas). La escalera de cinco etapas sigue siendo el hilo de la app.
 
-- **Color**: tinta azul petróleo profunda (`--deep`, `--ink`) para la estructura y rosa de marca (`--brand`) solo para lo que importa ahora: la etapa actual, la acción principal y la estrategia elegida. Estados con la paleta reservada (bien, atención, serio, crítico), siempre con icono y texto, nunca solo color.
+- **Color**: paleta de 4: fondo casi negro (`--bg`), grafito para tarjetas (`--surface`), blanco para el texto (`--ink`) y amarillo dorado como único acento (`--brand`) para lo que importa ahora: el dinero para gastar, la acción principal, la etapa actual y lo que toca con tus deudas. Sin degradados. Naranja y rojo solo para alertas reales (atención, serio, crítico), siempre con icono y texto, nunca solo color.
 - **Tipografía**: Space Grotesk para títulos y cifras grandes (con números tabulares), Inter para la interfaz. Las fuentes van dentro de la app (sin internet).
-- **Temas**: claro y oscuro elegidos por separado (no es una inversión automática); siguen al sistema o se fijan a mano.
-- **Navegación adaptable**: barra lateral con la etapa siempre visible (escritorio e iPad horizontal grande), riel compacto de iconos (iPad horizontal chico) y barra inferior tipo app con hoja "Más" (iPad vertical e iPhone).
+- **Tema**: siempre oscuro (no hay selector de tema).
+- **Navegación adaptable**: barra lateral con la etapa siempre visible (escritorio e iPad horizontal grande), riel compacto de iconos (iPad horizontal chico) y barra inferior flotante con la pestaña activa en amarillo y hoja "Más" (iPad vertical e iPhone).
+- **Inicio como tablero**: "Para gastar" en grande (con barra de cuánto es libre), y mosaicos de próximo pago, lo que debes (con su tendencia) y tu colchón (anillo); la tarjeta amarilla dice qué pagar a tus deudas este mes; atajos en pastillas. Las explicaciones largas de cada pantalla quedan detrás del botón ⓘ del encabezado.
 - **iPhone** (hasta 600 px): una columna, tarjetas compactas, pestañas en una fila que se desliza, segmentados en cuadrícula, campos de 16 px (Safari no hace zoom), márgenes del notch y la isla dinámica, y barras más bajas en horizontal. Las pruebas web corren en iPhone 13 y iPhone SE (320 px) y fallan si alguna pantalla se sale del ancho.
 - **Componentes**: tarjetas, chips de estado, campos con `$` y `%`, interruptores, deslizador, control segmentado, avisos flotantes, anillo de progreso e ilustraciones vectoriales propias.
-- **Gráficas**: paleta validada para daltonismo y contraste en ambos temas (avalancha en rosa, bola de nieve en azul), leyenda, etiquetas directas cuando las líneas se separan, información al pasar el cursor y vista de tabla.
+- **Gráficas**: énfasis: lo importante en amarillo y el contexto en grises (avalancha en amarillo, bola de nieve en blanco; en las barras por partes, lo libre en amarillo), con leyenda, montos dentro de los bloques cuando caben, información al pasar el cursor y vista de tabla.
 - **Movimiento**: entradas suaves y un pulso en "Estás aquí"; se apagan con "reducir movimiento" del sistema.
 
 Los tokens y componentes viven en `src/renderer/src/styles.css`.

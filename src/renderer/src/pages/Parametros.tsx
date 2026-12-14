@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Encabezado } from '../components/Comun';
 import { Check, ChevronDown, Pencil, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { formatoFecha, hoy } from '@shared/fechas';
@@ -82,13 +83,7 @@ export function ParametrosPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow micro"><SlidersHorizontal size={14} aria-hidden="true" />Configuración</span>
-          <h1>Parámetros</h1>
-          <p className="sub">Nada está fijo en el código: tasas, impuestos y umbrales tienen fuente y fecha, y puedes cambiarlos.</p>
-        </div>
-      </header>
+      <Encabezado icono={SlidersHorizontal} grupo="Configuración" titulo="Parámetros" sub="Nada está fijo en el código: tasas, impuestos y umbrales tienen fuente y fecha, y puedes cambiarlos." />
 
       <section className="card" aria-labelledby="t-mercado" data-testid="param-mercado">
         <div className="card-head">

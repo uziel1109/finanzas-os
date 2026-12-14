@@ -95,8 +95,8 @@ export function Quincena({ ir }: { ir: Ir }) {
             titulo={`Así se reparten tus ${formatoMXN(ingreso)} del ${formatoFecha(fechaPago)}`}
             testid="quincena-barra"
             partes={[
+              { clave: 'prioridad', nombre: 'Tu prioridad', monto: plan.partidas.find((p) => p.tipo === 'prioridad')?.monto ?? 0, color: 1 },
               { clave: 'pagos', nombre: 'Pagos de la quincena', monto: sumar(plan.partidas.filter((p) => p.tipo === 'obligacion').map((p) => p.monto)), color: 0 },
-              { clave: 'prioridad', nombre: 'Tu prioridad', monto: plan.partidas.find((p) => p.tipo === 'prioridad')?.monto ?? 0, color: 2 },
               { clave: 'gastar', nombre: 'Para gastar', monto: plan.paraGastar, color: 3 },
             ]}
           />

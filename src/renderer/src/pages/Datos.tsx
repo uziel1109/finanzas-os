@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Encabezado } from '../components/Comun';
 import { Database, Download, FileJson, FileUp, KeyRound, Palette, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
 import { formatoFechaHora, hoy } from '@shared/fechas';
 import { cifrarRespaldo, descifrarRespaldo, EXTENSION_RESPALDO, nombreArchivo, validarContrasena } from '@shared/respaldo';
@@ -11,8 +12,6 @@ import { diasDesde } from '../lib/tiempo';
 import { useDatos } from '../datos';
 import { Escudo } from '../components/Ilustraciones';
 import { useAvisar } from '../components/Toasts';
-import { SelectorTema } from '../components/Navegacion';
-import type { Tema } from '../App';
 
 type Tarea = (fn: () => Promise<string | null>) => Promise<boolean>;
 
@@ -35,7 +34,7 @@ function useTarea(): [boolean, Tarea] {
   return [ocupado, tarea];
 }
 
-export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => void }) {
+export function Datos() {
   const { perfil } = useDatos();
   const escritorio = api.plataforma() === 'desktop';
   const [carpeta, setCarpeta] = useState<string | null>(null);
@@ -48,13 +47,7 @@ export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => voi
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow micro"><Database size={14} aria-hidden="true" />Configuración</span>
-          <h1>Tus datos</h1>
-          <p className="sub">Tu información es tuya: vive solo en este {escritorio ? 'equipo' : 'dispositivo'} y nunca se envía a internet.</p>
-        </div>
-      </header>
+      <Encabezado icono={Database} grupo="Configuración" titulo="Tus datos" sub={`Tu información es tuya: vive solo en este ${escritorio ? 'equipo' : 'dispositivo'} y nunca se envía a internet.`} />
 
       <section className="card shield-hero" aria-labelledby="t-donde">
         <Escudo />
@@ -114,18 +107,6 @@ export function Datos({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => voi
           </button>
         </section>
 
-        <section className="card" aria-labelledby="t-apariencia">
-          <div className="card-head">
-            <div className="card-title">
-              <span className="icon-badge"><Palette size={18} aria-hidden="true" /></span>
-              <div>
-                <h2 id="t-apariencia">Apariencia</h2>
-                <p className="desc">Claro, oscuro o como tu sistema.</p>
-              </div>
-            </div>
-          </div>
-          <SelectorTema tema={tema} setTema={setTema} />
-        </section>
       </div>
 
       <SeccionVersion />

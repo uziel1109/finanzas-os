@@ -86,13 +86,42 @@ export function BarraPartes({ partes, titulo, testid }: { partes: Parte[]; titul
   );
 }
 
-/** Medidor: la parte llena es lo que llevas; la pista, del mismo color más claro, es lo que falta. */
-export function Medidor({ valor, max, etiqueta, color = 0, testid }: { valor: number; max: number; etiqueta: string; color?: 0 | 1 | 2 | 3; testid?: string }) {
+/**
+ * Medidor: la parte llena es lo que llevas; la pista, del mismo color más claro, es lo que falta. `css` cambia el
+ * color (p. ej. de estado: sano, alerta, crítico) y `marcas` dibuja rayitas de referencia (límites) en la escala.
+ */
+export function Medidor({ valor, max, etiqueta, color = 0, css, marcas, testid }: { valor: number; max: number; etiqueta: string; color?: 0 | 1 | 2 | 3; css?: string; marcas?: number[]; testid?: string }) {
   const p = max > 0 ? Math.max(0, Math.min(1, valor / max)) : 0;
   return (
-    <div className="medidor" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(valor, max)} aria-label={etiqueta} data-testid={testid} style={{ ['--m' as string]: CAT[color] }}>
-      <div className="medidor-pista" />
-      <div className="medidor-relleno" style={{ width: `${p * 100}%` }} />
+    <div className="medidor-caja">
+      <div className="medidor" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(valor, max)} aria-label={etiqueta} data-testid={testid} style={{ ['--m' as string]: css ?? (color === 0 ? 'var(--brand)' : CAT[color]) }}>
+        <div className="medidor-pista" />
+        <div className="medidor-relleno" style={{ width: `${p * 100}%` }} />
+      </div>
+      {marcas?.filter((m) => max > 0 && m > 0 && m < max).map((m) => <span key={m} className="medidor-marca" style={{ left: `${(m / max) * 100}%` }} aria-hidden="true" />)}
     </div>
+  );
+}
+
+/**
+ * Barras ordenadas de mayor a menor (un solo color): nombre, barra y monto. Más de `max` filas se juntan en "Otras".
+ * En pantallas angostas la barra baja debajo del nombre.
+ */
+export function BarrasOrden({ filas, max = 6, testid, etiqueta }: { filas: { nombre: string; monto: Centavos }[]; max?: number; testid?: string; etiqueta: string }) {
+  const orden = filas.filter((f) => f.monto > 0).sort((a, b) => b.monto - a.monto);
+  if (!orden.length) return null;
+  const visibles = orden.length > max ? [...orden.slice(0, max - 1), { nombre: `Otras (${orden.length - max + 1})`, monto: orden.slice(max - 1).reduce((a, f) => a + f.monto, 0) }] : orden;
+  const tope = Math.max(...visibles.map((f) => f.monto));
+  const total = orden.reduce((a, f) => a + f.monto, 0);
+  return (
+    <ul className="bo" aria-label={etiqueta} data-testid={testid}>
+      {visibles.map((f) => (
+        <li key={f.nombre} className="bo-fila" tabIndex={0} title={`${f.nombre}: ${formatoMXN(f.monto)} (${Math.round((f.monto / total) * 100)} %)`} aria-label={`${f.nombre}: ${formatoMXN(f.monto)}, ${Math.round((f.monto / total) * 100)} % del total`}>
+          <span className="bo-nombre">{f.nombre}</span>
+          <span className="bo-pista" aria-hidden="true"><span className="bo-barra" style={{ width: `${Math.max(1.5, (f.monto / tope) * 100)}%` }} /></span>
+          <span className="bo-monto num">{formatoMXN(f.monto)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

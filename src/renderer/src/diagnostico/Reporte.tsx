@@ -1,5 +1,6 @@
 // Reporte de una página: flujo, distribución del gasto, semáforo, 5 hallazgos, plan con fechas y deudas.
 import { CalendarClock, ClipboardList, CreditCard, Lightbulb, ListChecks, OctagonAlert, Pencil, Scale, TriangleAlert, Wallet } from 'lucide-react';
+import { Encabezado } from '../components/Comun';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { NOMBRE_GRUPO, type GrupoGasto, type Hallazgo } from '@shared/diagnostico';
 import { NOMBRE_CLASE, type ClaseDeuda } from '@shared/deudas';
@@ -34,17 +35,12 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <span className="eyebrow micro"><ClipboardList size={14} aria-hidden="true" />Diagnóstico de {nombreMes(dx.mes)}</span>
-          <h1>Tu radiografía financiera</h1>
-          <p className="sub">Con lo que capturaste. Cada número dice de dónde sale; tócalo para ver la fórmula.</p>
-        </div>
+      <Encabezado icono={ClipboardList} grupo={`Diagnóstico de ${nombreMes(dx.mes)}`} titulo="Tu radiografía financiera" sub="Con lo que capturaste. Cada número dice de dónde sale; tócalo para ver la fórmula.">
         <button className="btn" onClick={() => editar(1)} data-testid="editar-diagnostico">
           <Pencil size={16} aria-hidden="true" />
           Editar respuestas
         </button>
-      </header>
+      </Encabezado>
 
       <section className={`hero dx-hero${sobra ? '' : ' deficit'}`} aria-labelledby="t-flujo">
         <div className="hero-top">

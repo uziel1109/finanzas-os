@@ -1,7 +1,7 @@
 // "Qué hacer con tus deudas": a cuál mandarle el pago extra, a cuáles solo el mínimo y cuánto dinero liberas al mes
 // cada vez que liquidas una. Sale de la misma simulación del plan, así que coincide con sus fechas.
 import { useMemo, useState } from 'react';
-import { ArrowRight, CalendarDays, Check, CircleCheck, Layers, Lock, PartyPopper, PiggyBank, Target, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, CalendarDays, Check, CircleCheck, Layers, Lock, PartyPopper, PiggyBank, Target, TriangleAlert, Undo2 } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { formatoFecha, hoy, nombreMes } from '@shared/fechas';
 import { instruccionesSalida, pagosDelMes, type CalendarioDeuda, type InstruccionDeuda, type PagoProgramado } from '@shared/salida';
@@ -69,19 +69,25 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
   if (compacto) {
     return (
       <section className="card que-hacer compacto" aria-labelledby="t-qh-c" data-testid="que-hacer-inicio">
-        <div className="card-head" style={{ marginBottom: 10 }}>
-          <div className="card-title"><span className="icon-badge brand"><Target size={18} aria-hidden="true" /></span><div><h2 id="t-qh-c">Tus deudas: qué hacer</h2><p className="desc">{q.mesesColchon > 0 && f ? `Ahora solo mínimos y junta tu colchón; desde ${mes(q.mes)}:` : `Desde ${mes(q.mes)}:`}</p></div></div>
+        <div className="card-head" style={{ marginBottom: 12 }}>
+          <div className="card-title"><span className="icon-badge t-rosa"><Target size={18} aria-hidden="true" /></span><h2 id="t-qh-c">Tus deudas: qué hacer</h2></div>
+          <span className="chip">{q.mesesColchon > 0 && f ? `Primero tu colchón · desde ${mes(q.mes)}` : `Desde ${mes(q.mes)}`}</span>
         </div>
         {f ? (
-          <p className="qh-linea" data-testid="foco-inicio">
-            Paga <b>{formatoMXN(f.pago)}</b> al mes a <b>{f.nombre}</b>
-            {otras.length > 0 && otras.length <= 2 ? <> y lo de siempre a {otras.map((o, i) => <span key={o.id}>{i > 0 ? ' y ' : ''}<b>{o.nombre}</b> ({formatoMXN(o.pago)})</span>)}</> : otras.length > 2 ? <> y lo de siempre a las otras {otras.length}</> : null}
-            . La liquidas en <b>{mes(f.fecha)}</b> y dejas de pagar <b>{formatoMXN(f.minimo)} al mes</b>.
-          </p>
+          <>
+            <p className="qh-linea qh-grande" data-testid="foco-inicio">
+              Paga <b className="qh-monto">{formatoMXN(f.pago)}</b> al mes a <b>{f.nombre}</b>
+              {otras.length > 0 ? <span className="qh-otras">A {otras.length === 1 ? 'la otra deuda' : `las otras ${otras.length}`}, lo de siempre.</span> : null}
+            </p>
+            <div className="qh-datos">
+              <span><CalendarDays size={16} aria-hidden="true" />La liquidas en <b>{mes(f.fecha)}</b></span>
+              <span><ArrowDownRight size={16} aria-hidden="true" />Liberas <b>{formatoMXN(f.minimo)} al mes</b></span>
+            </div>
+          </>
         ) : (
-          <p className="qh-linea">Paga el mínimo de cada una a tiempo. Para acelerar necesitas un pago extra: búscalo en tus gastos fijos o en tu dinero recuperable.</p>
+          <p className="qh-linea">Paga el mínimo de cada una a tiempo. Para acelerar, busca un pago extra en tus gastos fijos.</p>
         )}
-        <button className="btn sm" style={{ marginTop: 10 }} onClick={() => ir('deudas')} data-testid="ver-que-hacer">Ver qué hacer con cada deuda <ArrowRight size={15} aria-hidden="true" /></button>
+        <button className="btn sm" style={{ marginTop: 12 }} onClick={() => ir('deudas')} data-testid="ver-que-hacer">Ver cada deuda <ArrowRight size={15} aria-hidden="true" /></button>
       </section>
     );
   }

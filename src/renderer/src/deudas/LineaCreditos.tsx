@@ -371,7 +371,7 @@ function AvanceLinea({ subs }: { subs: Fila<'subcreditos'>[] }) {
   return (
     <div className="medidor-fila linea-avance" data-testid="linea-avance">
       <span>Llevas pagado el <b className="linea-pct">{pct} %</b> de la línea</span>
-      <Medidor valor={pagado} max={total} color={1} etiqueta={`Llevas pagado ${pct} % de la línea`} />
+      <Medidor valor={pagado} max={total} etiqueta={`Llevas pagado ${pct} % de la línea`} />
       <span className="small muted">{formatoMXN(pagado)} de {formatoMXN(total)} · {terminados} de {subs.length} créditos terminados · te faltan {formatoMXN(falta)}</span>
     </div>
   );
@@ -380,7 +380,7 @@ function AvanceLinea({ subs }: { subs: Fila<'subcreditos'>[] }) {
 const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const corto = (m: string) => `${MES_CORTO[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
 const SERIES_LINEA = [
-  { clave: 'plan', nombre: 'Con el plan', color: 'var(--cat-1)' },
+  { clave: 'plan', nombre: 'Con el plan', color: 'var(--brand)' },
   { clave: 'natural', nombre: 'Solo mensualidades', color: 'var(--ink-3)' },
 ];
 
@@ -408,7 +408,7 @@ function GraficaPagoLinea({ inicio, natural, plan }: { inicio: string; natural: 
             <YAxis tickFormatter={ejeMXN} tick={{ fill: 'var(--ink-3)', fontSize: 12 }} stroke="var(--line-2)" tickLine={false} axisLine={false} width={54} />
             <Tooltip content={<Tip />} cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1 }} />
             <Line type="stepAfter" dataKey="natural" stroke="var(--ink-3)" strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
-            <Line type="stepAfter" dataKey="plan" stroke="var(--cat-1)" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
+            <Line type="stepAfter" dataKey="plan" stroke="var(--brand)" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>

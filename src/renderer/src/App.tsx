@@ -31,21 +31,13 @@ export type Pagina =
   | 'movimientos' | 'presupuesto' | 'quincena' | 'fijos' | 'fugas' | 'revision'
   | 'patrimonio' | 'simulador' | 'simInversion' | 'asistente'
   | 'parametros' | 'datos';
-export type Tema = 'sistema' | 'claro' | 'oscuro';
 export type Ir = (p: Pagina, paso?: number | null) => void;
-
-// Preferencia de interfaz (no es un dato financiero): se guarda en el navegador.
-function leerTema(): Tema {
-  const t = localStorage.getItem('finanzasos-tema');
-  return t === 'claro' || t === 'oscuro' ? t : 'sistema';
-}
 
 export function App() {
   const [pagina, setPagina] = useState<Pagina>('inicio');
   // Paso del asistente al que se entra desde otra pantalla (p. ej. "actualizar saldos"); null = normal.
   const [paso, setPaso] = useState<number | null>(null);
   const [visita, setVisita] = useState(0);
-  const [tema, setTema] = useState<Tema>(leerTema);
   const { perfil } = useDatos();
   const etapa = useEtapa().etapa;
   const avisos = useAvisosParametros();
@@ -59,12 +51,11 @@ export function App() {
     return () => window.removeEventListener(EVENTO_ACTUALIZACION, f);
   }, []);
 
+  // Estilo único "Oscuro premium": la preferencia de tema de versiones anteriores ya no aplica.
   useEffect(() => {
-    const root = document.documentElement;
-    if (tema === 'sistema') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', tema === 'claro' ? 'light' : 'dark');
-    localStorage.setItem('finanzasos-tema', tema);
-  }, [tema]);
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.removeItem('finanzasos-tema');
+  }, []);
 
   // PIN: se vuelve a pedir tras unos minutos sin usar la app.
   const ultimoUso = useRef(Date.now());
@@ -118,7 +109,7 @@ export function App() {
   return (
     <ToastProvider>
       <div className="app">
-        <BarraLateral items={items} pagina={pagina} ir={ir} etapa={etapa} tema={tema} setTema={setTema} escritorio={api.plataforma() === 'desktop'} />
+        <BarraLateral items={items} pagina={pagina} ir={ir} etapa={etapa} escritorio={api.plataforma() === 'desktop'} />
         <BarraSuperior etapa={etapa} ir={ir} />
         <main className="main" ref={main}>
           {nueva && (
@@ -145,7 +136,7 @@ export function App() {
           {pagina === 'simInversion' && <SimuladorInversion />}
           {pagina === 'asistente' && <AsistenteIa ir={ir} />}
           {pagina === 'parametros' && <ParametrosPage />}
-          {pagina === 'datos' && <Datos tema={tema} setTema={setTema} />}
+          {pagina === 'datos' && <Datos />}
         </main>
         <BarraInferior items={items} pagina={pagina} ir={ir} />
       </div>

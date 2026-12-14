@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import { MarcaCompleta, Logo } from './Marca';
-import type { Pagina, Tema } from '../App';
+import type { Pagina } from '../App';
 
 export interface ItemNav {
   id: Pagina;
@@ -33,8 +33,6 @@ interface Props {
   pagina: Pagina;
   ir: (p: Pagina, paso?: number | null) => void;
   etapa: number;
-  tema: Tema;
-  setTema: (t: Tema) => void;
   escritorio: boolean;
 }
 
@@ -50,7 +48,7 @@ function Segmentos({ etapa }: { etapa: number }) {
 
 const grupos = (items: ItemNav[]) => [...new Set(items.map((i) => i.grupo))];
 
-export function BarraLateral({ items, pagina, ir, etapa, tema, setTema, escritorio }: Props) {
+export function BarraLateral({ items, pagina, ir, etapa, escritorio }: Props) {
   return (
     <nav className="side" aria-label="Secciones">
       <MarcaCompleta />
@@ -85,7 +83,6 @@ export function BarraLateral({ items, pagina, ir, etapa, tema, setTema, escritor
           <span>Tus datos no salen de este {escritorio ? 'equipo' : 'dispositivo'}. Sin conexión a internet.</span>
         </div>
         <div className="foot-row">
-          <SelectorTema tema={tema} setTema={setTema} />
           <span className="version">v{__APP_VERSION__}</span>
         </div>
       </div>
@@ -93,15 +90,6 @@ export function BarraLateral({ items, pagina, ir, etapa, tema, setTema, escritor
   );
 }
 
-export function SelectorTema({ tema, setTema }: { tema: Tema; setTema: (t: Tema) => void }) {
-  return (
-    <div className="theme" role="group" aria-label="Tema">
-      <button aria-pressed={tema === 'sistema'} title="Como el sistema" aria-label="Tema como el sistema" onClick={() => setTema('sistema')}><Monitor size={16} /></button>
-      <button aria-pressed={tema === 'claro'} title="Claro" aria-label="Tema claro" onClick={() => setTema('claro')}><Sun size={16} /></button>
-      <button aria-pressed={tema === 'oscuro'} title="Oscuro" aria-label="Tema oscuro" onClick={() => setTema('oscuro')}><Moon size={16} /></button>
-    </div>
-  );
-}
 
 export function BarraSuperior({ etapa, ir }: { etapa: number; ir: (p: Pagina, paso?: number | null) => void }) {
   return (

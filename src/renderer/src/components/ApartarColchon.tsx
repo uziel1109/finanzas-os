@@ -58,7 +58,7 @@ export function ApartarColchon() {
           <span className="small">
             <PiggyBank size={15} aria-hidden="true" /> {enColchon > 0 ? <>Tu colchón: <b>{formatoMXN(enColchon)}</b>{meta > 0 ? <> de {formatoMXN(meta)}</> : null}, aparte (no cuenta para gastar).</> : 'Tu colchón está mezclado con tu dinero para gastar.'}
           </span>
-          {meta > 0 && <Medidor valor={enColchon} max={meta} color={1} etiqueta={`Colchón: ${formatoMXN(enColchon)} de ${formatoMXN(meta)}`} testid="colchon-medidor" />}
+          {meta > 0 && <Medidor valor={enColchon} max={meta} etiqueta={`Colchón: ${formatoMXN(enColchon)} de ${formatoMXN(meta)}`} testid="colchon-medidor" />}
         </div>
         <button className="btn sm" onClick={() => setAbierto(true)} data-testid="apartar-colchon">Apartar mi colchón</button>
       </div>
