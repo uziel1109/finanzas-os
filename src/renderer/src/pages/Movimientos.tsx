@@ -17,6 +17,7 @@ import { useAvisar } from '../components/Toasts';
 import { CampoAdornado, Interruptor } from '../components/Campos';
 import { Encabezado, SelectorMes, Vacio } from '../components/Comun';
 import { abrirArchivo, guardarArchivo } from '../lib/archivos';
+import { registrarPagoDeuda } from '../deudas/pagos';
 
 type Modo = 'gasto' | 'ingreso' | 'transferencia' | 'pago';
 type Pestana = 'registrar' | 'importar' | 'reglas';
@@ -174,12 +175,8 @@ function Registrar() {
       } else if (modo === 'pago') {
         const d = deudas.find((x) => x.id === deudaId);
         if (!d) return setError('Elige la deuda que pagaste.');
-        const cat = cats.find((x) => x.nombre === 'Pago de deudas');
-        const mov = await api.guardar('movimientos', { fecha, monto: -c, cuentaId, categoriaId: cat?.id ?? null, comercio: comercio.trim() || `Pago a ${d.acreedor}`, clase: 'pagoDeuda', deudaId: d.id, ambito: cuenta.ambito, origen: 'manual' });
-        await api.guardar('pagosDeuda', { deudaId: d.id, fecha, monto: c, aTiempo: true, movimientoId: mov.id });
-        const nuevo = Math.max(0, d.saldo - c);
-        await api.guardar('deudas', { id: d.id, saldo: nuevo, fechaSaldo: fecha, ...(nuevo === 0 ? { liquidada: fecha } : {}) });
-        avisar('ok', nuevo === 0 ? `¡Liquidaste ${d.acreedor}!` : `Pago registrado. ${d.acreedor} queda en ${formatoMXN(nuevo)}.`);
+        const r = await registrarPagoDeuda({ deuda: d, cuentaId, monto: c, fecha, categorias: filas.categorias, cuentas: filas.cuentas });
+        avisar('ok', r.liquidada ? `¡Liquidaste ${d.acreedor}!` : `Pago registrado. ${d.acreedor} queda en ${formatoMXN(r.saldo)}.`);
       } else {
         const cat = categoriaId ?? sugerida;
         await api.guardar('movimientos', { fecha, monto: modo === 'gasto' ? -c : c, cuentaId, categoriaId: cat, comercio: comercio.trim() || null, clase: modo, ambito: cuenta.ambito, origen: 'manual' });

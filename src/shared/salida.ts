@@ -176,11 +176,14 @@ export interface PagosDelMes {
   extra: Centavos;
 }
 
-/** Pagos del mes n del plan (1 = el primero), con su día. Coinciden con la simulación del plan. */
+/**
+ * Pagos del mes n del plan (1 = el primero), con su día. Coinciden con la simulación del plan.
+ * n = 0 es el mes en curso (antes de que empiece el plan): los pagos de siempre, sin extra.
+ */
 export function pagosDelMes(plan: PlanSalida, n: number, calendario: ReadonlyMap<string, CalendarioDeuda>): PagosDelMes {
-  const det = plan.elegido.detalle?.[n - 1];
+  const lista = n === 0 ? plan.deudas.map((d) => ({ id: d.id, pago: d.pagoMinimo })) : (plan.elegido.detalle?.[n - 1]?.pagos ?? []);
   const pagos: PagoProgramado[] = [];
-  for (const p of det?.pagos ?? []) {
+  for (const p of lista) {
     if (p.pago <= 0) continue;
     const d = plan.deudas.find((x) => x.id === p.id)!;
     const minimo = Math.min(d.pagoMinimo, p.pago);

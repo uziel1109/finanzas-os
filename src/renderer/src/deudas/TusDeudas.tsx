@@ -9,6 +9,13 @@ import { useDatos } from '../datos';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { CampoAdornado } from '../components/Campos';
 import { usePlanSalida } from './comun';
+import { Liquidadas } from './QueHacer';
+import { registrarPagoDeuda } from './pagos';
+import { useAvisar } from '../components/Toasts';
+import { mensajeError } from '../api';
+import { aTextoMonto } from '../lib/formularios';
+import { hoy } from '@shared/fechas';
+import type { Fila } from '@shared/db/esquema';
 
 const ICONO = { toxica: OctagonAlert, cara: TriangleAlert, manejable: CircleCheck };
 const CHIP: Record<ClaseDeuda, string> = { toxica: 'crit', cara: 'serious', manejable: 'ok' };
@@ -40,7 +47,7 @@ const BURO = [
 
 export function TusDeudas() {
   const { v } = useDatos();
-  const { dx } = useDiagnostico();
+  const { dx, filas } = useDiagnostico();
   const { plan, deudas } = usePlanSalida();
   const senales = senalesEspiral(deudas, v);
   const orden = [...dx.deudas].filter((d) => d.tipo !== 'hipotecario').sort((a, b) => b.costo - a.costo);
@@ -89,12 +96,14 @@ export function TusDeudas() {
                 </div>
               )}
               {d.interesesFijos && <p className="small muted" style={{ marginTop: 10 }}>Los intereses ya vienen en el saldo: pagarle antes no te ahorra intereses, por eso queda al final del plan.</p>}
+              <YaLaLiquide deuda={filas.deudas.find((x) => x.id === d.id)!} />
               {!d.totalero && <SiPagoMas d={fila} />}
               {!d.totalero && <Guion texto={guion({ acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasa: fila.tasaAnual, pago: d.pagoMensual, propuesto: d.pagoMensual })} />}
             </article>
           );
         })}
       </div>
+      <Liquidadas enTarjeta />
       <section className="card" aria-labelledby="t-buro">
         <div className="card-head">
           <div className="card-title">
@@ -155,5 +164,57 @@ function Guion({ texto }: { texto: string }) {
         </div>
       </div>
     </details>
+  );
+}
+
+/** "Ya la liquidé": la deuda pasa a tus logros (y, si quieres, el pago sale de una de tus cuentas). */
+function YaLaLiquide({ deuda }: { deuda: Fila<'deudas'> }) {
+  const { filas } = useDiagnostico();
+  const avisar = useAvisar();
+  const [abierto, setAbierto] = useState(false);
+  const [cuentaId, setCuentaId] = useState('');
+  const [monto, setMonto] = useState(aTextoMonto(deuda.saldo));
+  const [ocupado, setOcupado] = useState(false);
+  const cuentas = filas.cuentas.filter((c) => !c.archivada && c.tipo !== 'credito' && !c.restringida);
+  const confirmar = async () => {
+    const m = leerMonto(monto);
+    if (m === null || m < 0) return avisar('error', 'Escribe el monto con que la liquidaste.');
+    setOcupado(true);
+    try {
+      await registrarPagoDeuda({ deuda, cuentaId: cuentaId || null, monto: m, fecha: hoy(), categorias: filas.categorias, cuentas: filas.cuentas, liquida: true });
+      avisar('ok', `¡Liquidaste ${deuda.acreedor}! Su pago ya no cuenta en tu plan; ese dinero pasa a tu siguiente deuda.`);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+      setOcupado(false);
+    }
+  };
+  if (!abierto) {
+    return (
+      <div className="row" style={{ marginTop: 12 }}>
+        <button className="btn sm" onClick={() => setAbierto(true)} data-testid={`liquide-${deuda.id}`}><Check size={14} aria-hidden="true" />Ya la liquidé</button>
+      </div>
+    );
+  }
+  return (
+    <div className="card-inset" style={{ marginTop: 12 }} data-testid="form-liquide">
+      <p className="small" style={{ marginBottom: 10 }}><b>¡Felicidades!</b> Queda en tus logros y sale de tu plan. Si el dinero salió de una cuenta que tienes en la app, elígela para que se descuente.</p>
+      <div className="form-grid" style={{ marginTop: 0 }}>
+        <label className="field">
+          <span className="label">Pagaste desde</span>
+          <select value={cuentaId} onChange={(e) => setCuentaId(e.target.value)} data-testid="liquide-cuenta">
+            <option value="">No descontar (ya actualicé mis saldos)</option>
+            {cuentas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span className="label">Con cuánto la liquidaste</span>
+          <CampoAdornado pre="$" value={monto} onChange={(e) => setMonto(e.target.value)} />
+        </label>
+      </div>
+      <div className="row" style={{ marginTop: 10 }}>
+        <button className="btn primary sm" disabled={ocupado} onClick={confirmar} data-testid="liquide-confirmar">Confirmar</button>
+        <button className="btn ghost sm" onClick={() => setAbierto(false)}>Cancelar</button>
+      </div>
+    </div>
   );
 }

@@ -193,6 +193,10 @@ export const TABLAS = {
       monto: col.centavos({ min: 0 }),
       aTiempo: col.bool(true),
       movimientoId: col.refOpc('movimientos'),
+      /** Mes del plan al que corresponde (para las casillas de "ya lo pagué"). */
+      periodo: col.mesOpc(),
+      /** Este pago la liquidó (se puede deshacer). */
+      liquido: col.bool(false),
     },
   },
   movimientos: {

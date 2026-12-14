@@ -1,12 +1,19 @@
 // "Qué hacer con tus deudas": a cuál mandarle el pago extra, a cuáles solo el mínimo y cuánto dinero liberas al mes
 // cada vez que liquidas una. Sale de la misma simulación del plan, así que coincide con sus fechas.
-import { useMemo } from 'react';
-import { ArrowRight, CalendarDays, CircleCheck, Lock, PiggyBank, Target, TriangleAlert } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, CalendarDays, Check, CircleCheck, Lock, PartyPopper, PiggyBank, Target, TriangleAlert, Undo2 } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
-import { nombreMes } from '@shared/fechas';
-import { instruccionesSalida, pagosDelMes, type CalendarioDeuda, type InstruccionDeuda } from '@shared/salida';
+import { formatoFecha, hoy, nombreMes } from '@shared/fechas';
+import { instruccionesSalida, pagosDelMes, type CalendarioDeuda, type InstruccionDeuda, type PagoProgramado } from '@shared/salida';
+import type { Fila } from '@shared/db/esquema';
 import type { Ir } from '../App';
-import { useDatos } from '../datos';
+import { useDatos, useTabla } from '../datos';
+import { api, mensajeError } from '../api';
+import { useAvisar } from '../components/Toasts';
+import { CampoAdornado } from '../components/Campos';
+import { aTextoMonto } from '../lib/formularios';
+import { leerMonto } from '@shared/dinero';
+import { deshacerPagoDeuda, registrarPagoDeuda } from './pagos';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { mayuscula } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
@@ -50,8 +57,6 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
   const avalancha = perfil.estrategiaDeudas === 'avalancha';
   const fila = (id: string) => filas.deudas.find((x) => x.id === id);
   const calendario = new Map<string, CalendarioDeuda>(filas.deudas.map((d) => [d.id, { periodicidad: d.periodicidad, dias: diasDe(d) }]));
-  // El primer mes del plan (normalmente el mes que entra): lo que pagas, a quién y qué día.
-  const delMes = pagosDelMes(plan, 1, calendario);
 
   const motivo = (d: InstruccionDeuda) => {
     if (d.accion === 'fijo') return `Sigue pagándole lo de siempre. Sus intereses ya vienen en el saldo: adelantarle no te ahorra nada. Termina en ${mes(d.fecha)}.`;
@@ -114,28 +119,7 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
         </div>
       )}
 
-      {delMes.pagos.length > 0 && (
-        <div className="qh-cal" data-testid="pagos-mes">
-          <h3 className="qh-sub" style={{ marginTop: 16 }}><CalendarDays size={16} aria-hidden="true" /> Tus pagos de {mes(delMes.mes)}</h3>
-          <ul>
-            {delMes.pagos.map((p, i) => (
-              <li key={`${p.id}-${i}`} className={f && p.id === f.id ? 'foco' : ''}>
-                <span className="qh-dia">{p.semanal ? 'Cada semana' : p.dia ? `Día ${p.dia}` : 'Sin día'}</span>
-                <span className="qh-txt">
-                  <b>{p.nombre}</b>
-                  <span className="small muted">{p.fijo ? 'Pago fijo de siempre' : p.extra > 0 ? `${formatoMXN(p.minimo)} de mínimo + ${formatoMXN(p.extra)} extra` : 'Solo el mínimo'}</span>
-                </span>
-                <b className="display num qh-monto">{formatoMXN(p.monto)}</b>
-              </li>
-            ))}
-            <li className="total" data-testid="total-mes">
-              <span className="qh-dia">Total</span>
-              <span className="qh-txt"><b>A tus deudas en {mes(delMes.mes)}</b><span className="small muted">{formatoMXN(delMes.obligatorio)} de pagos obligatorios{delMes.extra > 0 ? ` + ${formatoMXN(delMes.extra)} extra (tu sobrante)` : ''}</span></span>
-              <b className="display num qh-monto">{formatoMXN(delMes.total)}</b>
-            </li>
-          </ul>
-        </div>
-      )}
+      <CalendarioPagos plan={plan} calendario={calendario} focoId={f?.id ?? null} />
 
       {otras.length > 0 && (
         <ul className="qh-otras" data-testid="qh-otras">
@@ -148,6 +132,8 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
           ))}
         </ul>
       )}
+
+      <Liquidadas />
 
       <h3 className="qh-sub">Así se va liberando tu dinero</h3>
       <ol className="qh-cascada" data-testid="qh-cascada">
@@ -164,4 +150,190 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
       </ol>
     </section>
   );
+}
+
+/** Cuenta desde la que se paga por defecto: la última usada o la de débito. */
+function cuentaPorDefecto(cuentas: Fila<'cuentas'>[]): string {
+  const g = localStorage.getItem('finanzasos-ultima-cuenta');
+  const propias = cuentas.filter((c) => !c.archivada && c.tipo !== 'credito' && !c.restringida);
+  return propias.find((c) => c.id === g)?.id ?? propias.find((c) => c.tipo === 'debito' && !c.esColchon)?.id ?? propias[0]?.id ?? '';
+}
+
+interface Fila_ extends PagoProgramado {
+  pago: Fila<'pagosDeuda'> | null;
+}
+
+/** Calendario del mes con casillas: "ya lo pagué" descuenta de tu cuenta y baja el saldo de la deuda. */
+function CalendarioPagos({ plan, calendario, focoId }: { plan: ReturnType<typeof useInstrucciones>['plan']; calendario: Map<string, CalendarioDeuda>; focoId: string | null }) {
+  const { filas } = useDiagnostico();
+  const pagosDeuda = useTabla('pagosDeuda').filas ?? [];
+  const avisar = useAvisar();
+  const [vista, setVista] = useState<0 | 1>(0);
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [cuentaId, setCuentaId] = useState(() => cuentaPorDefecto(filas.cuentas));
+  const [monto, setMonto] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const delMes = pagosDelMes(plan, vista, calendario);
+  const hoyDia = hoy();
+  const esteMes = vista === 0;
+
+  // Cada pago del calendario se marca con los pagos registrados para ese mes, en orden.
+  const pagados = pagosDeuda.filter((x) => x.periodo === delMes.mes).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.creado < b.creado ? -1 : 1));
+  const usados = new Map<string, number>();
+  const filasCal: Fila_[] = delMes.pagos.map((p) => {
+    const k = usados.get(p.id) ?? 0;
+    usados.set(p.id, k + 1);
+    return { ...p, pago: pagados.filter((x) => x.deudaId === p.id)[k] ?? null };
+  });
+  // Deudas que liquidaste este mes (ya no aparecen en el plan): se muestran como pagadas.
+  for (const x of pagados) {
+    if (filasCal.some((r) => r.pago?.id === x.id)) continue;
+    const d = filas.deudas.find((dd) => dd.id === x.deudaId);
+    filasCal.push({ id: x.deudaId, nombre: d?.acreedor ?? 'Deuda', dia: Number(x.fecha.slice(8)), monto: x.monto, minimo: x.monto, extra: 0, fijo: false, semanal: false, pago: x });
+  }
+  const pagadoTotal = filasCal.filter((r) => r.pago).reduce((a, r) => a + (r.pago?.monto ?? 0), 0);
+  const pendiente = filasCal.filter((r) => !r.pago).reduce((a, r) => a + r.monto, 0);
+  const cuentas = filas.cuentas.filter((c) => !c.archivada && c.tipo !== 'credito' && !c.restringida);
+
+  const confirmar = async (r: Fila_) => {
+    const deuda = filas.deudas.find((d) => d.id === r.id);
+    const m = leerMonto(monto);
+    if (!deuda || m === null || m <= 0) return avisar('error', 'Escribe el monto que pagaste.');
+    setOcupado(true);
+    try {
+      if (cuentaId) localStorage.setItem('finanzasos-ultima-cuenta', cuentaId);
+      const res = await registrarPagoDeuda({ deuda, cuentaId: cuentaId || null, monto: m, fecha: hoyDia, periodo: delMes.mes, categorias: filas.categorias, cuentas: filas.cuentas });
+      const cuenta = filas.cuentas.find((c) => c.id === cuentaId);
+      avisar('ok', res.liquidada ? `¡Liquidaste ${deuda.acreedor}!` : `Pago registrado: ${formatoMXN(m)}${cuenta ? ` salió de ${cuenta.nombre}` : ''}. ${deuda.acreedor} queda en ${formatoMXN(res.saldo)}.`);
+      setAbierta(null);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const deshacer = async (r: Fila_) => {
+    const deuda = filas.deudas.find((d) => d.id === r.id);
+    if (!r.pago || !deuda) return;
+    setOcupado(true);
+    try {
+      await deshacerPagoDeuda(r.pago, deuda);
+      avisar('info', 'Pago deshecho: el dinero regresó a tu cuenta y el saldo de la deuda volvió a como estaba.');
+      setAbierta(null);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  if (!filasCal.length) return null;
+  return (
+    <div className="qh-cal" data-testid="pagos-mes">
+      <div className="qh-cal-head">
+        <h3 className="qh-sub" style={{ margin: 0 }}><CalendarDays size={16} aria-hidden="true" /> Tus pagos de {mes(delMes.mes)}</h3>
+        <div className="seg sm" role="group" aria-label="Mes" style={{ width: 'auto' }}>
+          <button aria-pressed={vista === 0} onClick={() => { setVista(0); setAbierta(null); }} data-testid="cal-este-mes">Este mes</button>
+          <button aria-pressed={vista === 1} onClick={() => { setVista(1); setAbierta(null); }} data-testid="cal-siguiente">{mayuscula(nombreMes(plan.inicio).split(' ')[0])}</button>
+        </div>
+      </div>
+      <p className="small muted" style={{ margin: '6px 0 10px' }}>Marca cada pago cuando lo hagas: se descuenta de tu cuenta y baja el saldo de la deuda.</p>
+      <ul>
+        {filasCal.map((r, i) => {
+          const clave = `${r.id}-${i}`;
+          const vencido = esteMes && !r.pago && r.dia !== null && r.dia < Number(hoyDia.slice(8));
+          return (
+            <li key={clave} className={`${focoId && r.id === focoId ? 'foco' : ''}${r.pago ? ' pagado' : ''}`} data-testid="pago-mes">
+              <button
+                className="check-ico boton"
+                role="checkbox"
+                aria-checked={!!r.pago}
+                aria-label={r.pago ? `Pagado: ${r.nombre}` : `Marcar como pagado: ${r.nombre}`}
+                onClick={() => {
+                  setAbierta(abierta === clave ? null : clave);
+                  setMonto(aTextoMonto(r.pago ? r.pago.monto : r.monto));
+                }}
+                data-testid="check-pago"
+              >
+                <Check size={13} strokeWidth={3} />
+              </button>
+              <span className="qh-dia">{r.semanal ? 'Semanal' : r.dia ? `Día ${r.dia}` : 'Sin día'}</span>
+              <span className="qh-txt">
+                <b>{r.nombre}</b>
+                <span className="small muted">{r.pago ? `Pagado el ${formatoFecha(r.pago.fecha)}` : r.fijo ? 'Pago fijo de siempre' : r.extra > 0 ? `${formatoMXN(r.minimo)} de mínimo + ${formatoMXN(r.extra)} extra` : 'Solo el mínimo'}</span>
+                {vencido && <span className="chip warn" style={{ marginTop: 4, alignSelf: 'flex-start' }}>Ya pasó el día: ¿lo pagaste?</span>}
+              </span>
+              <b className="display num qh-monto">{formatoMXN(r.pago ? r.pago.monto : r.monto)}</b>
+              {abierta === clave && (
+                <div className="qh-confirma" data-testid="confirma-pago">
+                  {r.pago ? (
+                    <>
+                      <span className="small">¿Deshacer este pago? El dinero regresa a tu cuenta y la deuda vuelve a su saldo.</span>
+                      <button className="btn sm" disabled={ocupado} onClick={() => deshacer(r)} data-testid="deshacer-pago"><Undo2 size={14} aria-hidden="true" />Deshacer</button>
+                    </>
+                  ) : (
+                    <>
+                      <label className="field">
+                        <span className="label">Pagaste desde</span>
+                        <select value={cuentaId} onChange={(e) => setCuentaId(e.target.value)} data-testid="pago-cuenta">
+                          {cuentas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                          <option value="">Ya lo descontaste de tus saldos (no restar de ninguna cuenta)</option>
+                        </select>
+                      </label>
+                      <label className="field" style={{ maxWidth: 160 }}>
+                        <span className="label">Monto</span>
+                        <CampoAdornado pre="$" value={monto} onChange={(e) => setMonto(e.target.value)} data-testid="pago-monto" />
+                      </label>
+                      <button className="btn primary sm" disabled={ocupado} onClick={() => confirmar(r)} data-testid="confirmar-pago"><Check size={14} aria-hidden="true" />Ya lo pagué</button>
+                    </>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+        <li className="total" data-testid="total-mes">
+          <span />
+          <span className="qh-dia">Total</span>
+          <span className="qh-txt"><b>A tus deudas en {mes(delMes.mes)}</b><span className="small muted">{pagadoTotal > 0 ? `Ya pagaste ${formatoMXN(pagadoTotal)}; te faltan ${formatoMXN(pendiente)}.` : `${formatoMXN(delMes.obligatorio)} de pagos obligatorios${delMes.extra > 0 ? ` + ${formatoMXN(delMes.extra)} extra (tu sobrante)` : ''}`}</span></span>
+          <b className="display num qh-monto">{formatoMXN(delMes.total)}</b>
+        </li>
+      </ul>
+    </div>
+  );
+}
+
+/** Deudas que ya liquidaste: tus logros (se pueden reactivar si fue un error). */
+export function Liquidadas({ enTarjeta = false }: { enTarjeta?: boolean }) {
+  const { filas } = useDiagnostico();
+  const pagosDeuda = useTabla('pagosDeuda').filas ?? [];
+  const avisar = useAvisar();
+  const liquidadas = filas.deudas.filter((d) => d.liquidada).sort((a, b) => (a.liquidada! < b.liquidada! ? 1 : -1));
+  if (!liquidadas.length) return null;
+  const reactivar = async (d: Fila<'deudas'>) => {
+    const ultimo = pagosDeuda.filter((p) => p.deudaId === d.id && p.liquido).sort((a, b) => (a.creado < b.creado ? 1 : -1))[0];
+    try {
+      if (ultimo) await deshacerPagoDeuda(ultimo, d);
+      else await api.guardar('deudas', { id: d.id, liquidada: null });
+      avisar('info', `${d.acreedor} vuelve a tu plan.`);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+    }
+  };
+  const contenido = (
+    <>
+      <h3 className="qh-sub"><PartyPopper size={16} aria-hidden="true" /> Ya liquidaste</h3>
+      <ul>
+        {liquidadas.map((d) => (
+          <li key={d.id}>
+            <span className="chip ok"><CircleCheck aria-hidden="true" />{formatoFecha(d.liquidada!)}</span>
+            <b>{d.acreedor}</b>
+            <button className="btn ghost sm" onClick={() => reactivar(d)}>Fue un error: reactivar</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  return enTarjeta ? <section className="card qh-logros" data-testid="liquidadas">{contenido}</section> : <div className="qh-logros" data-testid="liquidadas">{contenido}</div>;
 }

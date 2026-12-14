@@ -13,7 +13,7 @@ import { useGuardarPerfil, usePlanSalida } from '../deudas/comun';
 import { TusDeudas } from '../deudas/TusDeudas';
 import { Herramientas } from '../deudas/Herramientas';
 import { Recordatorios } from '../deudas/Recordatorios';
-import { QueHacer } from '../deudas/QueHacer';
+import { Liquidadas, QueHacer } from '../deudas/QueHacer';
 
 type Pestana = 'plan' | 'deudas' | 'herramientas' | 'recordatorios';
 const PESTANAS: { id: Pestana; nombre: string; icono: typeof ListChecks }[] = [
@@ -67,6 +67,7 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
           <SinDeudas size={130} />
           <h2 style={{ marginTop: 10 }}>Sin deudas de consumo</h2>
           <p className="muted" style={{ marginTop: 6 }}>Tu siguiente paso es el colchón y el fondo de emergencia.</p>
+          <div style={{ textAlign: 'left', marginTop: 16 }}><Liquidadas /></div>
         </section>
       </div>
     );

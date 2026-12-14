@@ -947,3 +947,16 @@ button, a, select, input, summary { -webkit-tap-highlight-color: transparent; to
 .qh-cal li.total { background: var(--surface-2); }
 .qh-dia { font-weight: 700; color: var(--brand-ink); font-size: 14px; }
 @media (max-width: 600px) { .qh-cal li { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 10px 12px; } .qh-cal .qh-monto { font-size: 15px; } }
+/* Calendario de pagos con casillas */
+.qh-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.qh-cal li { grid-template-columns: 26px 70px minmax(0, 1fr) auto; }
+.qh-cal li.pagado .qh-txt b, .qh-cal li.pagado .qh-monto { text-decoration: line-through; text-decoration-color: var(--ok); text-decoration-thickness: 2px; color: var(--ink-2); }
+.qh-cal li.pagado { background: var(--ok-soft); }
+.qh-confirma { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 10px 0 2px; }
+.qh-confirma .field { flex: 1 1 200px; }
+.qh-logros { margin-top: 16px; }
+.qh-logros ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.qh-logros li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: var(--r-md); background: var(--ok-soft); }
+.qh-logros li b { flex: 1; }
+.card.qh-logros { margin-top: 0; }
+@media (max-width: 600px) { .qh-cal li { grid-template-columns: 26px 54px minmax(0, 1fr) auto; } }

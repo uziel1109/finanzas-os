@@ -236,3 +236,14 @@ describe('pagos del mes con su día', () => {
     expect(m.total).toBe(pesos(10000));
   });
 });
+
+describe('pagos del mes en curso', () => {
+  it('antes de que empiece el plan: los pagos de siempre, sin extra', () => {
+    const deudas = [deuda({ id: 'a', acreedor: 'A', pagoMinimo: pesos(1000), periodicidad: 'quincenal' }), deuda({ id: 'b', acreedor: 'B', saldo: pesos(5000), pagoMinimo: pesos(700) })];
+    const plan = planDeSalida({ deudas, clases: new Map(), extra: pesos(3000), estrategia: 'avalancha', mesesSoloMinimos: 0, mes: '2026-12', ivaIntereses: v.iva_intereses });
+    const m = pagosDelMes(plan, 0, new Map([['a', { periodicidad: 'quincenal' as const, dias: [15, 30] }], ['b', { periodicidad: 'mensual' as const, dias: [20] }]]));
+    expect(m.mes).toBe('2026-12');
+    expect(m.pagos.map((p) => [p.dia, p.id, p.monto, p.extra])).toEqual([[15, 'a', pesos(1000), 0], [20, 'b', pesos(700), 0], [30, 'a', pesos(1000), 0]]);
+    expect(m.total).toBe(pesos(2700));
+  });
+});
