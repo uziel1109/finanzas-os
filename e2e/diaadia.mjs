@@ -233,7 +233,7 @@ export async function visitarSecciones(page, { shots, prefijo }) {
   const errors = [];
   const onError = (e) => errors.push(e.message);
   page.on('pageerror', onError);
-  const secciones = ['movimientos', 'presupuesto', 'quincena', 'fijos', 'fugas', 'revision', 'fondo', 'patrimonio', 'inversiones', 'metas', 'simInversion', 'asistente'];
+  const secciones = ['movimientos', 'presupuesto', 'quincena', 'fijos', 'fugas', 'revision', 'fondo', 'patrimonio', 'inversiones', 'libertad', 'metas', 'simInversion', 'asistente'];
   console.log('▶ Cada sección abre desde la navegación');
   const anchas = [];
   for (const s of [...secciones, 'inicio', 'diagnostico', 'deudas', 'simulador', 'parametros', 'datos']) {

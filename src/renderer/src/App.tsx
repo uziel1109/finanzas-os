@@ -15,6 +15,7 @@ import { Fondo } from './pages/Fondo';
 import { Patrimonio } from './pages/Patrimonio';
 import { Inversiones } from './pages/Inversiones';
 import { Metas } from './pages/Metas';
+import { Libertad } from './pages/Libertad';
 import { SimuladorInversion } from './pages/SimuladorInversion';
 import { AsistenteIa } from './pages/AsistenteIa';
 import { ToastProvider } from './components/Toasts';
@@ -29,7 +30,7 @@ import { EVENTO_ACTUALIZACION, hayActualizacion } from './lib/actualizacion';
 import { RefreshCw } from 'lucide-react';
 
 export type Pagina =
-  | 'inicio' | 'diagnostico' | 'deudas' | 'fondo' | 'inversiones' | 'metas'
+  | 'inicio' | 'diagnostico' | 'deudas' | 'fondo' | 'inversiones' | 'libertad' | 'metas'
   | 'movimientos' | 'presupuesto' | 'quincena' | 'fijos' | 'fugas' | 'revision'
   | 'patrimonio' | 'simulador' | 'simInversion' | 'asistente'
   | 'parametros' | 'datos';
@@ -98,6 +99,7 @@ export function App() {
     { id: 'deudas', nombre: 'Salida de deudas', corto: 'Deudas', icono: ICONOS.deudas, grupo: 'Tu camino' },
     { id: 'fondo', nombre: 'Fondo de emergencia', corto: 'Fondo', icono: ICONOS.fondo, grupo: 'Tu camino' },
     { id: 'inversiones', nombre: 'Inversiones', corto: 'Inversiones', icono: ICONOS.inversiones, grupo: 'Tu camino' },
+    { id: 'libertad', nombre: 'Libertad financiera', corto: 'Libertad', icono: ICONOS.libertad, grupo: 'Tu camino' },
     { id: 'metas', nombre: 'Metas', corto: 'Metas', icono: ICONOS.metas, grupo: 'Tu camino' },
     { id: 'movimientos', nombre: 'Movimientos', corto: 'Movimientos', icono: ICONOS.movimientos, grupo: 'Día a día' },
     { id: 'presupuesto', nombre: 'Presupuesto', corto: 'Presupuesto', icono: ICONOS.presupuesto, grupo: 'Día a día' },
@@ -133,6 +135,7 @@ export function App() {
           {pagina === 'deudas' && <Deudas ir={ir} />}
           {pagina === 'fondo' && <Fondo ir={ir} />}
           {pagina === 'inversiones' && <Inversiones ir={ir} />}
+          {pagina === 'libertad' && <Libertad ir={ir} />}
           {pagina === 'metas' && <Metas />}
           {pagina === 'movimientos' && <Movimientos ir={ir} />}
           {pagina === 'presupuesto' && <Presupuesto ir={ir} />}

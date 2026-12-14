@@ -131,6 +131,8 @@ Columnas agregadas en estas fases: `cuentas.saldoCapturado` (momento del saldo: 
 
 **Fase 2** (hecha): dinero recuperable con plan de recorte y racha, importación CSV con reglas que aprenden y sin duplicados (Excel: guardar como CSV; PDF queda pendiente), cargos recurrentes y cobros dobles, fondo de emergencia, patrimonio, revisión semanal, cierre de mes con informe imprimible e historial de cambios.
 **Fase 3** (hecha): inversiones (bloqueo hasta la etapa 4 o desbloqueo bajo tu responsabilidad, perfil, catálogo con BONDDIA, BONDES F, BONOS M y UDIBONOS, rendimiento real neto, XIRR contra Cetes e inflación, rebalanceo con umbral de 5 puntos, PPR), patrimonio que trabaja para ti, hitos, metas con probabilidad, simulador de 6 meses a 20 años con Monte Carlo, IA opcional y PIN.
+**Libertad financiera** (hecha): tu número (ingreso al mes × 12 ÷ retiro sostenible de 3, 4 o 5 %), cuánto tienes invertido y en cuánto llegas aportando cada mes (con aportación que sube cada año y opción de empezar al terminar tus deudas), capital para $5 mil a $100 mil al mes, tabla de interés compuesto ($1 mil a $20 mil al mes, 4 a 12 %, 5 a 25 años, con la parte que pone el interés), punto de partida (ingreso que va a deudas contra el 30 %, deuda contra ingreso del año y contra lo que tienes) y las reglas del sistema. Todo en pesos de hoy: la tasa se convierte a real con la inflación de Parámetros.
+
 
 **Navegación**: barra lateral por grupos (Tu camino, Día a día, Herramientas, Configuración); en iPad vertical, barra inferior con Inicio, Movimientos, Quincena y Deudas, y el resto en la hoja "Más".
 
@@ -207,6 +209,7 @@ src/shared/       motor puro (sin Electron ni DOM)
   fondo.ts        fondo de emergencia
   patrimonio.ts   patrimonio neto e intereses pagados contra ganados
   revision.ts     revisión semanal e informe mensual
+  libertad.ts     número de libertad, acumulación con aportación creciente y espera, tabla de interés compuesto
   portafolio.ts   perfil de inversionista, rendimiento real neto, XIRR, rebalanceo, PPR
   montecarlo.ts   simulación con semilla, probabilidad de meta, aportación necesaria
   exportar.ts     movimientos a CSV

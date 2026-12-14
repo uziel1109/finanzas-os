@@ -1175,3 +1175,31 @@ body { background: var(--bg); }
   .guia-tabs button svg { display: none; }
   .guia-head, .guia-cuerpo { padding-left: 16px; padding-right: 16px; }
 }
+
+/* ---------- Libertad financiera ---------- */
+.notice.ok { background: var(--ok-soft); border-color: transparent; }
+.lib-tabla { font-size: 14px; }
+.lib-tabla th { white-space: nowrap; }
+.lib-tabla tr.sel td { background: var(--brand-soft); }
+.lib-tabla tr.sel td:first-child { color: var(--brand); font-weight: 700; }
+.lib-tabla th.sel { color: var(--brand); }
+.lib-interes td b { display: block; font-weight: 650; }
+.lib-interes td small { display: block; font-size: 11.5px; color: var(--ink-3); }
+.lib-interes td.sel b { color: var(--brand); }
+.lib-datos { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; }
+.lib-reglas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lib-reglas li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.lib-reglas li svg { color: var(--brand); flex: none; margin-top: 1px; }
+.lib-reglas li b { color: var(--ink); }
+.lib-ind { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.lib-ind-fila { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
+.lib-ind-fila b { font: 700 18px/1.1 var(--font-display); }
+@media (max-width: 600px) {
+  .lib-tabla { font-size: 12.5px; }
+  .lib-tabla th, .lib-tabla td { padding-left: 6px; padding-right: 6px; }
+  .lib-interes td small { font-size: 10.5px; }
+}
+.lib-tabla th small { display: block; font-size: 10.5px; font-weight: 500; color: var(--ink-3); text-transform: none; letter-spacing: 0; }
+.lib-tabla td.sel { color: var(--brand); }
+.lib-interes td { white-space: nowrap; }
+@media (max-width: 600px) { .lib-txt { display: none; } }

@@ -322,7 +322,12 @@ try {
     await p.reload();
     check(await p.waitForSelector('[data-testid=guia-tab-novedades][aria-selected=true]', { timeout: 15000 }).then(() => true, () => false), 'Al actualizar se abre sola en Novedades');
     await p.locator('[data-testid=novedad-ver]').first().click();
-    check(await p.waitForSelector('[data-testid=tablero].resaltado', { timeout: 8000 }).then(() => true, () => false), '"Ver" lleva a lo nuevo y lo resalta');
+    check(await p.waitForSelector('[data-testid=lib-cifras].resaltado', { timeout: 8000 }).then(() => true, () => false), '"Ver" lleva a lo nuevo (Libertad financiera) y lo resalta');
+    // Ingreso inventado de $30,000 al mes: a 4 % de retiro necesitas 30,000 × 12 ÷ 0.04 = $9,000,000.
+    check((await p.textContent('[data-testid=lib-numero]')).includes('9,000,000'), 'Libertad: tu número = ingreso × 12 ÷ 4 %');
+    await p.click('[data-testid=lib-meta-10000]');
+    check((await p.textContent('[data-testid=lib-numero]')).includes('3,000,000'), 'Libertad: al elegir $10 k al mes, el número cambia');
+    await p.evaluate(() => localStorage.removeItem('finanzasos-libertad'));
     await p.reload();
     await p.waitForSelector('[data-testid=tablero]');
     check(!(await p.isVisible('[data-testid=guia]')), 'Ya vista, no se vuelve a abrir sola');
