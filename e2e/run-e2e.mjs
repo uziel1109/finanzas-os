@@ -36,6 +36,12 @@ async function abrir() {
   }, respaldo);
   const win = await app.firstWindow();
   await win.setViewportSize({ width: 1360, height: 880 });
+  // Las pruebas ven todas las secciones abiertas (en uso normal, cada sección recuerda si la cerraste).
+  await win.waitForLoadState('domcontentloaded');
+  if (!(await win.evaluate(() => localStorage.getItem('finanzasos-detalle')))) {
+    await win.evaluate(() => localStorage.setItem('finanzasos-detalle', 'abierto'));
+    await win.reload();
+  }
   return { app, win };
 }
 

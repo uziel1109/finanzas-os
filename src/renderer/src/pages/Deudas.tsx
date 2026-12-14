@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Encabezado } from '../components/Comun';
-import { CalendarClock, CalendarDays, CircleCheck, CreditCard, ListChecks, Pencil, PiggyBank, Stethoscope, Wrench } from 'lucide-react';
+import { CalendarClock, CalendarDays, CircleCheck, CreditCard, ListChecks, Pencil, PiggyBank, SlidersHorizontal, Stethoscope, TrendingDown, Wrench } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { evaluarNivelSano, type FotoMes } from '@shared/nivelSano';
 import { nombreMes } from '@shared/fechas';
@@ -10,12 +10,14 @@ import { useDiagnostico } from '../diagnostico/contexto';
 import { CampoAdornado, Interruptor } from '../components/Campos';
 import { Etiqueta } from '../components/Etiqueta';
 import { SinDeudas } from '../components/Ilustraciones';
-import { useGuardarPerfil, usePlanSalida } from '../deudas/comun';
+import { useAvanceDeudas, useGuardarPerfil, usePlanSalida } from '../deudas/comun';
 import { TusDeudas } from '../deudas/TusDeudas';
 import { Herramientas } from '../deudas/Herramientas';
 import { Recordatorios } from '../deudas/Recordatorios';
 import { Liquidadas, QueHacer } from '../deudas/QueHacer';
 import { GraficaSalida } from '../deudas/GraficaSalida';
+import { Cifras, Dato, Seccion } from '../components/Seccion';
+import { Medidor } from '../components/Visual';
 
 type Pestana = 'plan' | 'deudas' | 'herramientas' | 'recordatorios';
 const PESTANAS: { id: Pestana; nombre: string; icono: typeof ListChecks }[] = [
@@ -83,8 +85,9 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
       </div>
       {pestana === 'plan' && (
         <>
-          <GraficaPlan />
+          <CifrasDeudas />
           <QueHacer ir={ir} />
+          <GraficaPlan />
           <TuPlan />
         </>
       )}
@@ -97,7 +100,36 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
 
 function GraficaPlan() {
   const { plan } = usePlanSalida();
-  return <GraficaSalida plan={plan} />;
+  return (
+    <Seccion id="grafica-salida" titulo="Así baja lo que debes" icono={TrendingDown} resumen={plan.fechaLibre ? <Dato etiqueta="$0 en" valor={mayuscula(nombreMes(plan.fechaLibre))} /> : null}>
+      <GraficaSalida plan={plan} compacta />
+    </Seccion>
+  );
+}
+
+/** Las cifras de tu salida de deudas: cuánto llevas pagado, cuánto debes, cuánto pagas al mes y cuándo terminas. */
+function CifrasDeudas() {
+  const { plan, extra } = usePlanSalida();
+  const avance = useAvanceDeudas();
+  const pct = avance.fraccion === null ? null : Math.floor(avance.fraccion * 100);
+  return (
+    <Cifras
+      testid="cifras-deudas"
+      items={[
+        {
+          etiqueta: 'Llevas pagado',
+          valor: pct === null ? '—' : `${pct} %`,
+          acento: true,
+          testid: 'deuda-pagada',
+          extra: pct !== null ? <Medidor valor={avance.pagado} max={avance.original} etiqueta={`Llevas pagado ${pct} % de tus deudas`} /> : undefined,
+          pie: avance.original > 0 ? `${formatoMXN(avance.pagado)} de ${formatoMXN(avance.original)}` : undefined,
+        },
+        { etiqueta: 'Debes', valor: formatoMXN(avance.actual), testid: 'deuda-actual' },
+        { etiqueta: 'Pagas al mes', valor: formatoMXN(plan.pagoMensual), testid: 'salida-pago', pie: `${formatoMXN(plan.minimos)} mínimos + ${formatoMXN(Math.max(0, extra))} extra` },
+        { etiqueta: 'Sin deudas en', valor: plan.fechaLibre ? mayuscula(nombreMes(plan.fechaLibre)) : 'Nunca', testid: 'salida-fecha', pie: plan.elegido.meses !== null ? `${plan.elegido.meses} meses` : 'Sube el pago extra' },
+      ]}
+    />
+  );
 }
 
 function TuPlan() {
@@ -121,23 +153,7 @@ function TuPlan() {
 
   return (
     <>
-      <section className={`result-hero${perfil.estrategiaDeudas === 'bolaDeNieve' ? ' blue' : ''}`} aria-labelledby="t-salida" aria-live="polite">
-        <span className="micro">Con {perfil.estrategiaDeudas === 'avalancha' ? 'avalancha' : 'bola de nieve'} quedas {hayCaras ? 'libre de deudas caras' : 'libre de deudas'} en</span>
-        <div className="big" id="t-salida" data-testid="salida-fecha">{fechaHero ? mayuscula(nombreMes(fechaHero)) : 'Nunca'}</div>
-        <p className="lead">
-          {fechaHero ? `Pagando ${formatoMXN(plan.pagoMensual)} al mes${esperar ? `, con el pago extra a partir de que juntes tu colchón (${dx.mesesParaColchon} ${dx.mesesParaColchon === 1 ? 'mes' : 'meses'})` : ''}.` : 'Con este pago los intereses crecen más rápido que lo que abonas. Sube el pago extra.'}
-        </p>
-        <div className="stats">
-          <div className="stat"><div className="label">Pago al mes</div><div className="value" data-testid="salida-pago">{formatoMXN(plan.pagoMensual)}</div><div className="foot">{formatoMXN(plan.minimos)} de mínimos + {formatoMXN(Math.max(0, extra))} extra</div></div>
-          <div className="stat"><div className="label">Intereses por pagar</div><div className="value" data-testid="salida-intereses">{e.meses !== null ? formatoMXN(e.costoFinanciero) : '—'}</div><div className="foot">con IVA, hasta liquidar</div></div>
-          <div className="stat"><div className="label">Libre de todas</div><div className="value">{plan.fechaLibre ? mayuscula(nombreMes(plan.fechaLibre)) : '—'}</div><div className="foot">{e.meses !== null ? `${e.meses} meses` : ''}</div></div>
-        </div>
-      </section>
-
-      <section className="card" aria-labelledby="t-ajustes">
-        <div className="card-head">
-          <div><h2 id="t-ajustes">Ajusta tu plan</h2><p className="desc">Se guarda solo. Tú decides; la app solo calcula.</p></div>
-        </div>
+      <Seccion id="ajustes" titulo="Ajusta tu plan" icono={SlidersHorizontal} resumen={<><Dato valor={perfil.estrategiaDeudas === 'avalancha' ? 'Avalancha' : 'Bola de nieve'} /><Dato etiqueta="Extra" valor={formatoMXN(Math.max(0, extra))} /><span className="dato"><span className="dato-etq">Intereses</span><b data-testid="salida-intereses">{e.meses !== null ? formatoMXN(e.costoFinanciero) : '—'}</b></span></>}>
         <div className="grid2" style={{ alignItems: 'start' }}>
           <div className="stack" style={{ gap: 10 }}>
             <span className="label small" style={{ fontWeight: 650, color: 'var(--ink-2)' }}>Estrategia</span>
@@ -173,15 +189,9 @@ function TuPlan() {
             )}
           </div>
         </div>
-      </section>
+      </Seccion>
 
-      <section className="card" aria-labelledby="t-cal-salida">
-        <div className="card-head">
-          <div className="card-title">
-            <span className="icon-badge brand"><CalendarClock size={18} aria-hidden="true" /></span>
-            <div><h2 id="t-cal-salida">Cuándo liquidas cada deuda</h2><p className="desc">Empiezas en {nombreMes(plan.inicio)}.</p></div>
-          </div>
-        </div>
+      <Seccion id="cuando" titulo="Cuándo liquidas cada deuda" icono={CalendarClock} resumen={<Dato etiqueta="Deudas" valor={plan.porDeuda.length} />}>
         <div className="timeline" role="list" data-testid="salida-calendario">
           {[...plan.porDeuda].sort((a, b) => (a.mesLiquidacion ?? 9999) - (b.mesLiquidacion ?? 9999)).map((d) => {
             const n = e.meses ?? Math.max(...plan.porDeuda.map((x) => x.mesLiquidacion ?? 0), 1);
@@ -201,16 +211,10 @@ function TuPlan() {
         <div style={{ marginTop: 8 }}>
           <Etiqueta tipo="ESTIMACION" formula="Mes a mes: interés sobre el saldo (× 1.16 si cobra IVA), mínimos de todas y el extra a la deuda prioritaria; al liquidarla, su pago pasa a la siguiente ese mismo mes." supuestos={['Tasas y mínimos como hoy.', 'Sin compras nuevas con tarjeta.', 'Las deudas con intereses fijos quedan al final: pagarles antes no ahorra intereses.']} />
         </div>
-      </section>
+      </Seccion>
 
-      <section className="card" aria-labelledby="t-ns">
-        <div className="card-head">
-          <div className="card-title">
-            <span className="icon-badge ok"><CircleCheck size={18} aria-hidden="true" /></span>
-            <div><h2 id="t-ns">Nivel sano de deuda</h2><p className="desc">Se cumple con las 5 condiciones durante {ns.requeridos} meses seguidos. Llevas {ns.mesesSeguidos}.</p></div>
-          </div>
-          <span className={`chip ${ns.alcanzado ? 'ok' : ns.cumpleEsteMes ? 'warn' : 'serious'}`} data-testid="nivel-sano">{ns.alcanzado ? 'Alcanzado' : ns.cumpleEsteMes ? 'Este mes sí' : 'Todavía no'}</span>
-        </div>
+      <Seccion id="nivel-sano" titulo="Nivel sano de deuda" icono={CircleCheck} resumen={<span className={`chip ${ns.alcanzado ? 'ok' : ns.cumpleEsteMes ? 'warn' : 'serious'}`} data-testid="nivel-sano">{ns.alcanzado ? 'Alcanzado' : ns.cumpleEsteMes ? 'Este mes sí' : 'Todavía no'}</span>}>
+        <p className="small muted" style={{ marginBottom: 10 }}>5 condiciones durante {ns.requeridos} meses seguidos. Llevas {ns.mesesSeguidos}.</p>
         <ul className="checklist">
           {ns.condiciones.map((c) => (
             <li key={c.id} className={c.cumple ? 'ok' : ''}>
@@ -223,7 +227,7 @@ function TuPlan() {
           <PiggyBank size={18} aria-hidden="true" />
           <p className="small">Al liquidar tus deudas, los {formatoMXN(plan.pagoMensual)} que pagabas pasan a tu fondo de emergencia y después a invertir: ese dinero ya está acostumbrado a no gastarse.</p>
         </div>
-      </section>
+      </Seccion>
     </>
   );
 }

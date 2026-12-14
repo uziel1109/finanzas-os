@@ -69,7 +69,11 @@ export function Tablero({ ir }: { ir: (p: Pagina) => void }) {
   const deuda = puntosSalida(plan).map((p) => p.debes);
   const enDias = proximo ? diasEntre(h, proximo.fecha) : null;
   const cuando = enDias === null ? '' : enDias <= 0 ? 'Hoy' : enDias === 1 ? 'Mañana' : `En ${enDias} días`;
-  const irA = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const irA = (id: string) => {
+    const el = document.getElementById(id);
+    if (el instanceof HTMLDetailsElement && !el.open) el.open = true;
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const pctColchon = meta > 0 ? Math.min(100, Math.round((enColchon / meta) * 100)) : null;
   const libreP = libre && libre.enCuentas > 0 ? Math.max(0, libre.libre / libre.enCuentas) : 0;

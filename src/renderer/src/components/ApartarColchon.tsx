@@ -81,13 +81,12 @@ export function ApartarColchon() {
   if (modo === 'sacar' && colchon) {
     return (
       <div className="card-inset colchon-form" data-testid="colchon-sacar-form">
-        <p className="small">El dinero regresa a tu cuenta y vuelve a contar como dinero para gastar. Úsalo para un imprevisto real o si apartaste de más.</p>
         <div className="form-grid" style={{ marginTop: 8 }}>
           <label className="field">
             <span className="label">Cuánto sacas</span>
             <CampoAdornado pre="$" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0" data-testid="colchon-sacar-monto" />
             <span className="hint">
-              En tu colchón tienes {formatoMXN(enEse)}.{' '}
+              Tienes {formatoMXN(enEse)} ·{' '}
               <button type="button" className="link-btn" onClick={() => setMonto((enEse / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }))} data-testid="colchon-sacar-todo">Sacar todo</button>
             </span>
           </label>
@@ -120,7 +119,7 @@ export function ApartarColchon() {
       <div className="colchon-fila" data-testid="colchon-resumen">
         <div className="colchon-info">
           <span className="small">
-            <PiggyBank size={15} aria-hidden="true" /> {enColchon > 0 ? <>Tu colchón: <b>{formatoMXN(enColchon)}</b>{meta > 0 ? <> de {formatoMXN(meta)}</> : null}, aparte (no cuenta para gastar).</> : 'Tu colchón está mezclado con tu dinero para gastar.'}
+            <PiggyBank size={15} aria-hidden="true" /> {enColchon > 0 ? <>Colchón <b>{formatoMXN(enColchon)}</b>{meta > 0 ? <> de {formatoMXN(meta)}</> : null}</> : 'Sin colchón aparte'}
           </span>
           {meta > 0 && <Medidor valor={enColchon} max={meta} etiqueta={`Colchón: ${formatoMXN(enColchon)} de ${formatoMXN(meta)}`} testid="colchon-medidor" />}
         </div>
@@ -133,12 +132,11 @@ export function ApartarColchon() {
   }
   return (
     <div className="card-inset colchon-form" data-testid="colchon-form">
-      <p className="small">Pásalo a una cuenta o apartado distinto al de tu tarjeta de diario (en tu banco o app se llama "apartado", "cajita" o "reserva"). La app lo deja de contar para gastar; sigue siendo tu fondo para imprevistos.</p>
       <div className="form-grid" style={{ marginTop: 8 }}>
         <label className="field">
           <span className="label">Cuánto apartas</span>
           <CampoAdornado pre="$" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder={sugerido > 0 ? String(sugerido / 100) : '0'} data-testid="colchon-monto" />
-          {meta > 0 && <span className="hint">Tu meta mínima: {formatoMXN(meta)} ({v.colchon_minimo_meses} {v.colchon_minimo_meses === 1 ? 'mes' : 'meses'} de gastos esenciales). {enColchon > 0 ? `Ya tienes ${formatoMXN(enColchon)}.` : ''}</span>}
+          {meta > 0 && <span className="hint">Meta {formatoMXN(meta)}{enColchon > 0 ? ` · tienes ${formatoMXN(enColchon)}` : ''}</span>}
         </label>
         {origenes.length > 1 && (
           <label className="field">
@@ -153,7 +151,6 @@ export function ApartarColchon() {
         <button className="btn primary sm" disabled={ocupado} onClick={apartar} data-testid="colchon-guardar">Apartar</button>
         <button className="btn ghost sm" onClick={cerrar}>Cancelar</button>
       </div>
-      <p className="small faint" style={{ marginTop: 8 }}>Si un día lo necesitas, usa "Sacar del colchón".</p>
     </div>
   );
 }

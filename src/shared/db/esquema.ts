@@ -180,6 +180,8 @@ export const TABLAS = {
       notas: col.textoOpc(),
       /** Cómo estaba la deuda antes de capturarle créditos (para poder quitarlos o moverlos sin perder nada). */
       antesDeLinea: col.jsonOpc<Record<string, unknown>>(),
+      /** Lo más que has debido en esta deuda (para medir cuánto llevas pagado). */
+      saldoInicial: col.centavosOpc({ min: 0 }),
     },
   },
   msi: {

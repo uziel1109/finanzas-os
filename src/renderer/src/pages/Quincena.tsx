@@ -81,7 +81,7 @@ export function Quincena({ ir }: { ir: Ir }) {
         <span className="micro">Para gastar hasta el {formatoFecha(plan.hasta)}</span>
         <div className="big display" data-testid="para-gastar">{formatoMXN(plan.paraGastar)}</div>
         <p className="lead">
-          {plan.faltante > 0 ? `No alcanza: faltan ${formatoMXN(plan.faltante)} para cubrir los pagos de esta quincena. Revisa tu presupuesto o usa tu colchón solo si es indispensable.` : `Cobras ${formatoMXN(ingreso)} el ${formatoFecha(fechaPago)}. Son unos ${formatoMXN(Math.floor(plan.paraGastar / Math.max(1, Math.round((Date.parse(sigCobro) - Date.parse(fechaPago)) / 86_400_000))))} al día para súper, transporte y gustos.`}
+          {plan.faltante > 0 ? `Faltan ${formatoMXN(plan.faltante)} para los pagos.` : `${formatoMXN(Math.floor(plan.paraGastar / Math.max(1, Math.round((Date.parse(sigCobro) - Date.parse(fechaPago)) / 86_400_000))))} al día`}
         </p>
         <div className="stats">
           <div className="stat"><div className="label">Pagos de la quincena</div><div className="value">{formatoMXN(sumar(plan.partidas.filter((p) => p.tipo === 'obligacion').map((p) => p.monto)))}</div></div>
@@ -105,7 +105,7 @@ export function Quincena({ ir }: { ir: Ir }) {
       )}
       <section className="card" aria-labelledby="t-pasos">
         <div className="card-head">
-          <div><h2 id="t-pasos">En este orden</h2><p className="desc">Marca cada paso cuando lo hagas. Si un pago no tiene día, agrégalo en el diagnóstico para que aparezca aquí.</p></div>
+          <div><h2 id="t-pasos">En este orden</h2></div>
           <Etiqueta tipo="CALCULO" formula="Para gastar = lo que cobras − pagos con fecha antes del siguiente cobro − tu prioridad (parte proporcional del mes)." supuestos={['Los pagos sin día capturado no aparecen.', 'La prioridad depende de tu etapa.']} />
         </div>
         <ul className="checklist" data-testid="partidas-quincena">

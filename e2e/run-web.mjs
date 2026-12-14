@@ -36,6 +36,13 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const base = `http://localhost:${server.address().port}/finanzas-os/`;
 
 const browser = await pw[browserName].launch();
+// Las pruebas ven todas las secciones abiertas (en uso normal, cada sección recuerda si la cerraste).
+const nuevoContexto = browser.newContext.bind(browser);
+browser.newContext = async (opciones) => {
+  const c = await nuevoContexto(opciones);
+  await c.addInitScript(() => localStorage.setItem('finanzasos-detalle', 'abierto'));
+  return c;
+};
 let failures = 0;
 const check = (c, m) => {
   console.log(`  ${c ? '✔' : '✘'} ${m}`);
@@ -131,7 +138,7 @@ try {
     const ok = await p.waitForSelector('[data-testid=linea-analisis]', { timeout: 10000 }).then(() => true, () => false);
     check(ok, 'Importa los créditos de la línea y muestra el análisis');
     if (ok) {
-      check((await p.textContent('[data-testid=linea-analisis]')).includes('4 créditos vivos'), 'Cuenta los 4 créditos');
+      check((await p.textContent('[data-testid=linea-analisis]')).includes('4 créditos'), 'Cuenta los 4 créditos');
       check(/\d{4}/.test(await p.textContent('[data-testid=linea-fin]')), 'Dice en qué mes sales de la línea');
       check((await p.textContent('[data-testid=linea-tasa]')).includes('el CAT de esta deuda'), 'Usa el CAT de la deuda para estimar el descuento');
       check(await p.isVisible('[data-testid=linea-grafica] .recharts-surface'), 'Grafica el pago de cada mes de la línea');
@@ -288,7 +295,7 @@ try {
     await p.click('[data-testid=sacar-colchon]');
     await p.click('[data-testid=colchon-sacar-todo]');
     await p.click('[data-testid=colchon-sacar-guardar]');
-    await p.waitForSelector('[data-testid=colchon-resumen]:has-text("mezclado")');
+    await p.waitForSelector('[data-testid=colchon-resumen]:has-text("Sin colchón")');
     const fin = await monto();
     check(fin === antes, `Sacar todo deja el colchón en cero (${antes} → ${fin})`);
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);

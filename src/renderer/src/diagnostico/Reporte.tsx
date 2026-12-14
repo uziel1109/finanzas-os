@@ -1,6 +1,7 @@
 // Reporte de una página: flujo, distribución del gasto, semáforo, 5 hallazgos, plan con fechas y deudas.
 import { CalendarClock, ClipboardList, CreditCard, Lightbulb, ListChecks, OctagonAlert, Pencil, Scale, TriangleAlert, Wallet } from 'lucide-react';
 import { Encabezado } from '../components/Comun';
+import { Dato, Seccion } from '../components/Seccion';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { NOMBRE_GRUPO, type GrupoGasto, type Hallazgo } from '@shared/diagnostico';
 import { NOMBRE_CLASE, type ClaseDeuda } from '@shared/deudas';
@@ -47,7 +48,7 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
           <div>
             <span className="micro">Flujo mensual</span>
             <h2 id="t-flujo" className="dx-big" data-testid="dx-flujo">{sobra ? `Te sobran ${formatoMXN(dx.superavit)}` : `Te faltan ${formatoMXN(-dx.superavit)}`}</h2>
-            <p className="lead">{sobra ? 'al mes después de todos tus gastos y pagos.' : 'cada mes. Cerrar este déficit es la prioridad número uno.'}</p>
+            <p className="lead">{sobra ? 'al mes' : 'al mes: ciérralo primero'}</p>
           </div>
           <span className="chip on-deep" data-testid="dx-etapa">Etapa {dx.etapa.etapa}: {ETAPAS[dx.etapa.etapa].nombre}</span>
         </div>
@@ -73,16 +74,7 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
         </div>
       </section>
 
-      <section className="card" aria-labelledby="t-dist">
-        <div className="card-head">
-          <div className="card-title">
-            <span className="icon-badge"><Wallet size={18} aria-hidden="true" /></span>
-            <div>
-              <h2 id="t-dist">En qué se va tu dinero</h2>
-              <p className="desc">{formatoMXN(total)} al mes</p>
-            </div>
-          </div>
-        </div>
+      <Seccion id="dx-dist" titulo="En qué se va tu dinero" icono={Wallet} resumen={<Dato etiqueta="Al mes" valor={formatoMXN(total)} />}>
         <div className="stackbar" role="img" aria-label={dx.distribucion.map((d) => `${NOMBRE_GRUPO[d.grupo]} ${formatoPorcentaje(d.fraccion)}`).join(', ')}>
           {dx.distribucion.filter((d) => d.monto > 0).map((d) => (
             <i key={d.grupo} style={{ flexGrow: d.monto, background: COLOR[d.grupo] }} title={`${NOMBRE_GRUPO[d.grupo]}: ${formatoMXN(d.monto)}`} />
@@ -98,20 +90,9 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
             </div>
           ))}
         </div>
-      </section>
+      </Seccion>
 
-      <section className="card" aria-labelledby="t-semaforo">
-        <div className="card-head">
-          <div className="card-title">
-            <span className="icon-badge"><Scale size={18} aria-hidden="true" /></span>
-            <div>
-              <h2 id="t-semaforo">Semáforo</h2>
-              <p className="desc">
-                {dx.salud.sanos} sanos · {dx.salud.alertas} en alerta · {dx.salud.criticos} críticos{dx.salud.sinDatos ? ` · ${dx.salud.sinDatos} sin datos` : ''}
-              </p>
-            </div>
-          </div>
-        </div>
+      <Seccion id="dx-semaforo" titulo="Semáforo" icono={Scale} resumen={<><Dato etiqueta="Sanos" valor={dx.salud.sanos} /><Dato etiqueta="Alerta" valor={dx.salud.alertas} /><Dato etiqueta="Críticos" valor={dx.salud.criticos} acento={dx.salud.criticos > 0} /></>}>
         <div className="ind-grid">
           {dx.indicadores.map((i) => (
             <article key={i.id} className={`ind ind-${i.estado}`} data-testid={`ind-${i.id}`}>
@@ -125,19 +106,9 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
             </article>
           ))}
         </div>
-      </section>
+      </Seccion>
 
-      <div className="grid2" style={{ alignItems: 'start' }}>
-        <section className="card" aria-labelledby="t-hallazgos">
-          <div className="card-head">
-            <div className="card-title">
-              <span className="icon-badge brand"><Lightbulb size={18} aria-hidden="true" /></span>
-              <div>
-                <h2 id="t-hallazgos">Tus 5 hallazgos más importantes</h2>
-                <p className="desc">Ordenados por lo que te cuestan o liberan al año.</p>
-              </div>
-            </div>
-          </div>
+      <Seccion id="dx-hallazgos" titulo="Lo más importante" icono={Lightbulb} resumen={<Dato etiqueta="Hallazgos" valor={dx.hallazgos.length} />}>
           {dx.hallazgos.length === 0 ? (
             <p className="muted">Nada urgente: tus indicadores están sanos.</p>
           ) : (
@@ -160,18 +131,9 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
               })}
             </ol>
           )}
-        </section>
+      </Seccion>
 
-        <section className="card" aria-labelledby="t-plan">
-          <div className="card-head">
-            <div className="card-title">
-              <span className="icon-badge ok"><ListChecks size={18} aria-hidden="true" /></span>
-              <div>
-                <h2 id="t-plan">Tu plan de acción</h2>
-                <p className="desc">Fechas estimadas si mantienes tu sobrante actual.</p>
-              </div>
-            </div>
-          </div>
+      <Seccion id="dx-plan" titulo="Tu plan de acción" icono={ListChecks} resumen={<Dato etiqueta="Pasos" valor={dx.plan.length} />}>
           <ol className="plan-tl" data-testid="plan-accion">
             {dx.plan.map((p, i) => (
               <li key={p.titulo}>
@@ -192,20 +154,10 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
           <div style={{ marginTop: 12 }}>
             <Etiqueta tipo="ESTIMACION" formula="Primero un colchón de 1 mes de gastos esenciales con tu sobrante; luego avalancha a las deudas caras (sobrante + mínimos); al liquidarlas, ese dinero va al fondo de emergencia y después a invertir." supuestos={['Ingresos, gastos y tasas como hoy.', 'Sin compras nuevas con tarjeta.', 'Las deudas manejables se pagan puntual y no reciben pago extra.']} />
           </div>
-        </section>
-      </div>
+      </Seccion>
 
       {dx.deudas.length > 0 && (
-        <section className="card" aria-labelledby="t-dx-deudas">
-          <div className="card-head">
-            <div className="card-title">
-              <span className="icon-badge crit"><CreditCard size={18} aria-hidden="true" /></span>
-              <div>
-                <h2 id="t-dx-deudas">Tus deudas, de la más cara a la más barata</h2>
-                <p className="desc">{formatoMXN(dx.totalDeuda)} en total</p>
-              </div>
-            </div>
-          </div>
+        <Seccion id="dx-deudas" titulo="Tus deudas, de la más cara a la más barata" icono={CreditCard} resumen={<Dato etiqueta="Total" valor={formatoMXN(dx.totalDeuda)} />}>
           <div className="table-wrap">
             <table data-testid="dx-tabla-deudas">
               <thead>
@@ -224,7 +176,7 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
               </tbody>
             </table>
           </div>
-        </section>
+        </Seccion>
       )}
     </div>
   );

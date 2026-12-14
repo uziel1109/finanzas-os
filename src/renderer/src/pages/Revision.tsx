@@ -60,7 +60,7 @@ function Semanal({ ir }: { ir: Ir }) {
   return (
     <section className="card" aria-labelledby="t-semanal">
       <div className="card-head">
-        <div><h2 id="t-semanal">Esta semana</h2><p className="desc">{r.toca ? 'Toca tu revisión: son 5 minutos.' : `Tu última revisión fue el ${perfil.ultimaRevisionSemanal}. La siguiente, en unos días.`}</p></div>
+        <div><h2 id="t-semanal">Esta semana</h2><p className="desc desc-dato">{r.toca ? 'Toca tu revisión: son 5 minutos.' : `Tu última revisión fue el ${perfil.ultimaRevisionSemanal}. La siguiente, en unos días.`}</p></div>
         <span className={`chip ${r.toca ? 'warn' : 'ok'}`}>{r.toca ? 'Pendiente' : 'Al día'}</span>
       </div>
       <ul className="checklist" data-testid="revision-semanal">
@@ -148,7 +148,7 @@ function VistaInforme({ inf }: { inf: InformeMes }) {
   return (
     <section className="card informe" aria-labelledby="t-inf" data-testid="informe">
       <div className="card-head">
-        <div className="card-title"><span className="icon-badge brand"><FileText size={18} aria-hidden="true" /></span><div><h2 id="t-inf">Informe de {nombreMes(inf.mes)}</h2><p className="desc">{inf.movimientos} movimientos (sin contar transferencias entre tus cuentas).</p></div></div>
+        <div className="card-title"><span className="icon-badge brand"><FileText size={18} aria-hidden="true" /></span><div><h2 id="t-inf">Informe de {nombreMes(inf.mes)}</h2><p className="desc desc-dato">{inf.movimientos} movimientos (sin contar transferencias entre tus cuentas).</p></div></div>
         <Etiqueta tipo="CALCULO" formula="Ingresos y gastos salen de tus movimientos del mes; ahorro = ingresos − gastos." />
       </div>
       <div className="stats">

@@ -77,10 +77,10 @@ function ImportarCreditos({ deuda, anteriores, listo }: { deuda: Fila<'deudas'>;
       {!anteriores.length && (
         <p className="linea-aviso" data-testid="linea-aviso">
           <ShieldAlert size={16} aria-hidden="true" />
-          <span>Al guardar, lo que debes ({formatoMXN(deuda.saldo)}) y el pago ({formatoMXN(deuda.pagoMinimo)}) de <b>{deuda.acreedor}</b> se reemplazan por la suma de estos créditos. Captúralos en la deuda que ya representa esta línea, no en otra, o se cuenta dos veces.</span>
+          <span>El saldo y el pago de <b>{deuda.acreedor}</b> se reemplazan por la suma de estos créditos.</span>
         </p>
       )}
-      <p className="small muted">Una línea por crédito, con encabezado. Columnas: <b>nombre, solicitado, mensualidad, siguiente, total</b> (y opcionales <b>falta_pagar, para_liquidar</b>). "Siguiente" y "total" son el "Mensualidad <b>5</b> de <b>12</b>" que muestra tu app. Lo que falta se calcula solo: mensualidad × las que faltan.</p>
+      <p className="small muted">CSV: <b>nombre, solicitado, mensualidad, siguiente, total</b></p>
       <textarea className="input area" rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={'nombre,solicitado,mensualidad,siguiente,total\nPréstamo Personal,2026-08-01,495.50,5,12'} data-testid="linea-texto" />
       <div className="row">
         <button className="btn sm" onClick={abrir}><Upload size={14} aria-hidden="true" />Elegir archivo CSV</button>
@@ -134,39 +134,39 @@ function AnalisisLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'sub
   return (
     <section className="linea-analisis" aria-labelledby={`t-linea-${deuda.id}`} data-testid="linea-analisis">
       <div className="card-head" style={{ marginBottom: 10 }}>
-        <div><h3 id={`t-linea-${deuda.id}`} style={{ fontSize: 17 }}>Qué créditos liquidar primero</h3><p className="desc">{vivos.length} créditos vivos · debes {formatoMXN(sumar(vivos.map((s) => s.faltaPagar)))} · este mes pagas {formatoMXN(natural.pagoNatural[0] ?? 0)}.</p></div>
+        <div><h3 id={`t-linea-${deuda.id}`} style={{ fontSize: 17 }}>Qué liquidar primero</h3><p className="desc desc-dato">{vivos.length} créditos · debes {formatoMXN(sumar(vivos.map((s) => s.faltaPagar)))} · {formatoMXN(natural.pagoNatural[0] ?? 0)}/mes</p></div>
         <Etiqueta tipo="RECOMENDACION" formula="Cada mes: pagas tus mensualidades; luego, si falta, completas tu colchón; con lo que sobra (tu extra + lo que dejan de pedir los créditos que terminan) liquidas créditos completos, primero los que más pago mensual liberan por cada peso." supuestos={['Sin descuento de intereses al liquidar, salvo que captures la tasa o el monto para liquidar.', 'Sin créditos nuevos en la línea.']} />
       </div>
       <div className="linea-hero">
-        <div><span className="micro">Sales de la línea en</span><b className="display" data-testid="linea-fin">{mes(e.fin)}</b><span className="small">en vez de {mes(natural.finNatural)} si solo pagas las mensualidades</span></div>
-        <div><span className="micro">Pago obligatorio en {mes(e.meses[Math.min(3, e.meses.length - 1)]?.mes ?? null)}</span><b className="display">{formatoMXN(e.pago[Math.min(3, e.pago.length - 1)] ?? 0)}</b><span className="small">sin adelantar: {formatoMXN(natural.pagoNatural[Math.min(3, natural.pagoNatural.length - 1)] ?? 0)}</span></div>
-        {e.ahorro > 0 && <div><span className="micro">Intereses que te ahorrarías</span><b className="display" data-testid="linea-ahorro">{formatoMXN(e.ahorro)}</b><span className="small">ESTIMACIÓN con {aprendida !== null && !tasaTxt.trim() ? 'tu descuento real' : 'esa tasa'}</span></div>}
-        {ahorrado > 0 && <div><span className="micro">Ya te ahorraste</span><b className="display" data-testid="linea-ahorrado">{formatoMXN(ahorrado)}</b><span className="small">en {liquidados.length} {liquidados.length === 1 ? 'crédito liquidado' : 'créditos liquidados'}</span></div>}
+        <div><span className="micro">Terminas</span><b className="display" data-testid="linea-fin">{mes(e.fin)}</b><span className="small">sin adelantar: {mes(natural.finNatural)}</span></div>
+        <div><span className="micro">Pago en {mes(e.meses[Math.min(3, e.meses.length - 1)]?.mes ?? null)}</span><b className="display">{formatoMXN(e.pago[Math.min(3, e.pago.length - 1)] ?? 0)}</b><span className="small">sin adelantar: {formatoMXN(natural.pagoNatural[Math.min(3, natural.pagoNatural.length - 1)] ?? 0)}</span></div>
+        {e.ahorro > 0 && <div><span className="micro">Ahorras</span><b className="display" data-testid="linea-ahorro">{formatoMXN(e.ahorro)}</b><span className="small">estimado</span></div>}
+        {ahorrado > 0 && <div><span className="micro">Ya te ahorraste</span><b className="display" data-testid="linea-ahorrado">{formatoMXN(ahorrado)}</b><span className="small">{liquidados.length} {liquidados.length === 1 ? 'crédito' : 'créditos'}</span></div>}
       </div>
       <AvanceLinea subs={subs} />
       <GraficaPagoLinea inicio={inicio} natural={natural.pagoNatural} plan={e.pago} />
       <div className="form-grid">
-        <label className="field"><span className="label">Dinero extra hoy (aguinaldo, bono), sin tocar tu colchón</span><CampoAdornado pre="$" value={hoyTxt} onChange={(x) => setHoyTxt(x.target.value)} placeholder="0" data-testid="linea-hoy" /></label>
+        <label className="field"><span className="label">Dinero extra hoy</span><CampoAdornado pre="$" value={hoyTxt} onChange={(x) => setHoyTxt(x.target.value)} placeholder="0" data-testid="linea-hoy" /></label>
         <label className="field">
-          <span className="label">Tasa para estimar el descuento al liquidar</span>
+          <span className="label">Tasa de descuento</span>
           <CampoAdornado suf="%" value={tasaTxt} onChange={(x) => setTasaTxt(x.target.value)} placeholder={tasa !== null ? String(Math.round(tasa * 1000) / 10) : 'Sin descuento'} />
-          <span className="hint" data-testid="linea-tasa">{tasa !== null && fuenteTasa ? `Usando ${formatoPorcentaje(tasa)}: ${fuenteTasa}.` : 'Sin tasa: se supone que liquidar cuesta lo que falta pagar.'} Cada vez que liquides un crédito y anotes lo que te cobraron, la app aprende tu descuento real.</span>
+          <span className="hint" data-testid="linea-tasa">{tasa !== null && fuenteTasa ? `${formatoPorcentaje(tasa)} · ${fuenteTasa}` : 'Sin descuento'}</span>
         </label>
       </div>
-      <Interruptor activo={esFoco} cambiar={(b) => void prioridad(b)} texto={esFoco ? `Tu pago extra (${formatoMXN(q.extra)} al mes) va a esta línea` : `Mandar mi pago extra (${formatoMXN(extraPrioridad)} al mes) a esta línea`} testid="linea-prioridad" />
-      {!esFoco && <p className="small faint">Hoy tu plan manda el extra a {q.foco?.nombre ?? 'otra deuda'}. El análisis de abajo muestra qué pasaría si va a esta línea.</p>}
+      <Interruptor activo={esFoco} cambiar={(b) => void prioridad(b)} texto={esFoco ? `Tu extra (${formatoMXN(q.extra)}/mes) va a esta línea` : `Mandar mi extra (${formatoMXN(extraPrioridad)}/mes) a esta línea`} testid="linea-prioridad" />
+      {!esFoco && <p className="small faint">Hoy va a {q.foco?.nombre ?? 'otra deuda'}.</p>}
 
       <div className="linea-paso" data-testid="linea-este-mes">
         <b>En {mes(m1?.mes ?? null)}:</b>
         <ol>
-          <li>Paga las mensualidades: <b>{formatoMXN(m1?.mensualidades ?? 0)}</b>.</li>
-          {m1 && m1.aColchon > 0 && <li>Aparta <b>{formatoMXN(m1.aColchon)}</b> para tu colchón (te faltaban {formatoMXN(colchonFalta)}). Sin colchón, el próximo imprevisto vuelve a la línea.</li>}
+          <li>Mensualidades: <b>{formatoMXN(m1?.mensualidades ?? 0)}</b></li>
+          {m1 && m1.aColchon > 0 && <li>A tu colchón: <b>{formatoMXN(m1.aColchon)}</b></li>}
           {m1 && m1.liquidar.length > 0 ? (
-            <li>Liquida estos {m1.liquidar.length} créditos ({formatoMXN(sumar(m1.liquidar.map((l) => l.costo)))}); dejas de pagar <b>{formatoMXN(sumar(m1.liquidar.map((l) => l.libera)))} al mes</b>:
-              <ul className="linea-liq">{m1.liquidar.map((l) => <li key={l.id}>{l.nombre}: {formatoMXN(l.costo)} → libera {formatoMXN(l.libera)}/mes</li>)}</ul>
+            <li>Liquida {m1.liquidar.length} ({formatoMXN(sumar(m1.liquidar.map((l) => l.costo)))}) · liberas <b>{formatoMXN(sumar(m1.liquidar.map((l) => l.libera)))}/mes</b>
+              <ul className="linea-liq">{m1.liquidar.map((l) => <li key={l.id}>{l.nombre}: {formatoMXN(l.costo)} → {formatoMXN(l.libera)}/mes</li>)}</ul>
             </li>
           ) : (
-            <li>Aparta lo que sobre ({formatoMXN(m1?.apartado ?? 0)}){e.siguiente ? <> para liquidar <b>{e.siguiente.nombre}</b> ({formatoMXN(e.siguiente.costo)}) el próximo mes</> : ''}.</li>
+            <li>Junta {formatoMXN(m1?.apartado ?? 0)}{e.siguiente ? <> para <b>{e.siguiente.nombre}</b> ({formatoMXN(e.siguiente.costo)})</> : ''}</li>
           )}
         </ol>
       </div>
@@ -370,9 +370,9 @@ function AvanceLinea({ subs }: { subs: Fila<'subcreditos'>[] }) {
   const pct = Math.round((pagado / total) * 100);
   return (
     <div className="medidor-fila linea-avance" data-testid="linea-avance">
-      <span>Llevas pagado el <b className="linea-pct">{pct} %</b> de la línea</span>
+      <span>Pagado <b className="linea-pct">{pct} %</b></span>
       <Medidor valor={pagado} max={total} etiqueta={`Llevas pagado ${pct} % de la línea`} />
-      <span className="small muted">{formatoMXN(pagado)} de {formatoMXN(total)} · {terminados} de {subs.length} créditos terminados · te faltan {formatoMXN(falta)}</span>
+      <span className="small muted">{formatoMXN(pagado)} de {formatoMXN(total)} · {terminados}/{subs.length} créditos</span>
     </div>
   );
 }
@@ -394,8 +394,8 @@ function GraficaPagoLinea({ inicio, natural, plan }: { inicio: string; natural: 
   return (
     <figure className="linea-grafica" data-testid="linea-grafica">
       <figcaption>
-        <b>Tu pago de cada mes</b>
-        <span className="small muted"> · ahora {formatoMXN(datos[0].natural)}; en {nombreMes(sig.mes)} {sig.plan < sig.natural ? <>bajaría a <b>{formatoMXN(sig.plan)}</b> con el plan</> : <>pagas {formatoMXN(sig.natural)}</>}.</span>
+        <b>Pago mensual</b>
+        <span className="small muted"> · hoy {formatoMXN(datos[0].natural)} → {corto(sig.mes)} {formatoMXN(Math.min(sig.plan, sig.natural))}</span>
       </figcaption>
       <div className="legend" style={{ margin: '6px 0' }}>
         {SERIES_LINEA.map((s) => <span key={s.clave}><i className="swatch" style={{ background: s.color }} aria-hidden="true" />{s.nombre}</span>)}

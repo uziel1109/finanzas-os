@@ -121,7 +121,7 @@ export function Simulador() {
             <div className="card-head">
               <div>
                 <h2 id="t-deudas">Tus deudas</h2>
-                <p className="desc">{filas.length === 0 ? 'Agrega la primera.' : `${filas.length} ${filas.length === 1 ? 'deuda' : 'deudas'} · ${formatoMXN(total)} en total`}</p>
+                <p className="desc desc-dato">{filas.length === 0 ? 'Agrega la primera.' : `${filas.length} ${filas.length === 1 ? 'deuda' : 'deudas'} · ${formatoMXN(total)} en total`}</p>
               </div>
             </div>
             <div className="debts">

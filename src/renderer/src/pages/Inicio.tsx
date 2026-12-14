@@ -14,6 +14,7 @@ import { YaMePagaron } from '../components/YaMePagaron';
 import { ApartarColchon } from '../components/ApartarColchon';
 import { BarraPartes } from '../components/Visual';
 import { Tablero } from '../components/Tablero';
+import { Dato, Seccion } from '../components/Seccion';
 import { diasDesde } from '../lib/tiempo';
 
 const ALTURAS = [42, 55, 68, 82, 100];
@@ -79,8 +80,83 @@ export function Inicio({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
         </nav>
       )}
 
-      {completo && <Camino ir={ir} completo />}
+      {completo && (
+        <Seccion id="camino" titulo="Tu camino" icono={Flag} resumen={<Dato etiqueta={`Etapa ${r.etapa}`} valor={ETAPAS[r.etapa].nombre} />} className="sec-camino">
+          <Camino ir={ir} completo />
+        </Seccion>
+      )}
 
+      {completo ? (
+        <Seccion id="pendientes" titulo="Pendientes" icono={ClipboardList} resumen={<>{avisos.length > 0 && <Dato etiqueta="Datos por revisar" valor={avisos.length} />}<Dato etiqueta="Respaldo" valor={dias === null ? 'nunca' : dias === 0 ? 'hoy' : `hace ${dias} d`} acento={dias === null || dias > 30} /></>}>
+      <div className="grid3 pendientes">
+        <section className="card" aria-labelledby="t-falta">
+          <div className="card-head">
+            <div className="card-title">
+              <span className="icon-badge t-rosa"><ClipboardList size={18} aria-hidden="true" /></span>
+              <div>
+                <h2 id="t-falta">Tu siguiente paso</h2>
+                <p className="desc desc-dato">Para pasar a la etapa {r.etapa + 1}: {ETAPAS[Math.min(4, r.etapa + 1)].nombre}</p>
+              </div>
+            </div>
+          </div>
+          <ul className="checklist" data-testid="requisitos">
+            {r.requisitosSiguiente.map((q) => (
+              <li key={q.texto} className={q.cumple ? 'ok' : ''}>
+                <span className="check-ico" aria-label={q.cumple ? 'Cumplido' : 'Pendiente'}>
+                  <Check size={13} strokeWidth={3} />
+                </span>
+                <span>{q.texto}</span>
+              </li>
+            ))}
+          </ul>
+          {!completo && (
+            <button className="btn primary" style={{ marginTop: 14 }} onClick={() => ir('diagnostico')}>
+              Comenzar mi diagnóstico <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
+          {r.motivoBloqueo && <p className="small faint" style={{ marginTop: 12 }}>{r.motivoBloqueo}</p>}
+        </section>
+
+        <section className="card" aria-labelledby="t-param">
+          <div className="card-head">
+            <div className="card-title">
+              <span className="icon-badge t-profundo"><SlidersHorizontal size={18} aria-hidden="true" /></span>
+              <div>
+                <h2 id="t-param">Datos de mercado</h2>
+                <p className="desc">Inflación, Cetes, Banxico, IVA, ISR y UMA</p>
+              </div>
+            </div>
+          </div>
+          <div className="ring-row">
+            <div className="ring" style={{ ['--p' as string]: (confirmados / totalMercado) * 100 }} aria-label={`${confirmados} de ${totalMercado} al día`}>
+              <span>{confirmados}/{totalMercado}</span>
+            </div>
+            <p className="small muted" data-testid="avisos-parametros">
+              {avisos.length === 0 ? 'Todos al día.' : `${avisos.length} ${avisos.length === 1 ? 'valor por revisar' : 'valores por revisar'}: confírmalos antes de usar las proyecciones.`}
+            </p>
+          </div>
+          <button className="btn" style={{ marginTop: 14 }} onClick={() => ir('parametros')}>
+            Revisar parámetros <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </section>
+
+        <section className="card" aria-labelledby="t-resp">
+          <div className="card-head">
+            <div className="card-title">
+              <span className={`icon-badge ${dias === null || dias > 30 ? 'crit' : 'ok'}`}><ShieldCheck size={18} aria-hidden="true" /></span>
+              <div>
+                <h2 id="t-resp">Tu respaldo</h2>
+                <p className="desc desc-dato">{dias === null ? 'Todavía no tienes ninguno' : dias === 0 ? 'Hiciste uno hoy' : `El último fue hace ${dias} ${dias === 1 ? 'día' : 'días'}`}</p>
+              </div>
+            </div>
+          </div>
+          <button className="btn" style={{ marginTop: 14 }} onClick={() => ir('datos')}>
+            {dias === null ? 'Crear mi primer respaldo' : 'Ver tus datos'} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        </section>
+      </div>
+        </Seccion>
+      ) : (
       <div className="grid3">
         <section className="card" aria-labelledby="t-falta">
           <div className="card-head">
@@ -148,6 +224,7 @@ export function Inicio({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
           </button>
         </section>
       </div>
+      )}
     </div>
   );
 }
@@ -158,13 +235,9 @@ function DineroLibre({ libre, actualizar }: { libre: NonNullable<ReturnType<type
   const r = m !== null && m > 0 ? meAlcanza(m, libre) : null;
   const cobro = new Date(`${libre.proximoCobro}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <section className="card" aria-labelledby="t-libre" data-testid="dinero-libre" id="dinero-libre">
+    <Seccion id="dinero" domId="dinero-libre" testid="dinero-libre" titulo={`Tu dinero hasta el ${cobro}`} icono={Wallet} resumen={<><Dato etiqueta="Libre" valor={formatoMXN(libre.libre)} acento />{libre.vales > 0 && <Dato etiqueta="Vales" valor={formatoMXN(libre.vales)} />}</>}>
       <div className="libre-hero">
         <div>
-          <div className="card-title" style={{ marginBottom: 6 }}>
-            <span className="icon-badge t-rosa"><Wallet size={18} aria-hidden="true" /></span>
-            <h2 id="t-libre">Tu dinero hasta el {cobro}</h2>
-          </div>
           {libre.cobros && <YaMePagaron cobros={libre.cobros} />}
           {libre.faltante > 0 && <p className="small" style={{ color: 'var(--crit-ink)', fontWeight: 650 }}>Te faltan {formatoMXN(libre.faltante)} para cubrir lo comprometido.</p>}
           <div className="alcanza">
@@ -190,18 +263,18 @@ function DineroLibre({ libre, actualizar }: { libre: NonNullable<ReturnType<type
             ]}
           />
           <ul className="libre-rows" style={{ marginTop: 14 }}>
-            <li><span>En tus cuentas y efectivo</span><span className="num">{formatoMXN(libre.enCuentas)}</span></li>
-            <li><span>− Pagos antes de tu cobro{libre.detalleComprometido.length ? ` (${libre.detalleComprometido.map((c) => c.concepto).join(', ')})` : ''}</span><span className="num">{formatoMXN(libre.comprometido)}</span></li>
-            <li><span>− Apartado en sobres</span><span className="num">{formatoMXN(libre.apartado)}</span></li>
-            <li><span>− Reserva para súper y transporte</span><span className="num">{formatoMXN(libre.reserva)}</span></li>
+            <li><span>En tus cuentas</span><span className="num">{formatoMXN(libre.enCuentas)}</span></li>
+            <li><span>− Pagos{libre.detalleComprometido.length ? ` (${libre.detalleComprometido.map((c) => c.concepto).join(', ')})` : ''}</span><span className="num">{formatoMXN(libre.comprometido)}</span></li>
+            {libre.apartado > 0 && <li><span>− Sobres</span><span className="num">{formatoMXN(libre.apartado)}</span></li>}
+            <li><span>− Súper y transporte</span><span className="num">{formatoMXN(libre.reserva)}</span></li>
             <li><span>Libre para gastar</span><span className="num">{formatoMXN(libre.libre)}</span></li>
           </ul>
-          {libre.vales > 0 && <p className="small libre-vales" data-testid="detalle-vales">Además tienes <b>{formatoMXN(libre.vales)}</b> en vales de despensa: úsalos para el súper y cuida tu efectivo.</p>}
+          {libre.vales > 0 && <p className="small libre-vales" data-testid="detalle-vales">Vales: <b>{formatoMXN(libre.vales)}</b> (súper)</p>}
           <ApartarColchon />
           {libre.sinDia.length > 0 && (
             <div className="notice warn" style={{ marginTop: 12 }} data-testid="pagos-sin-dia">
               <p className="small">
-                <b>{plural(libre.sinDia.length, 'pago sin día', 'pagos sin día')}</b> ({libre.sinDia.join(', ')}): no se descuentan porque no se sabe si caen antes de tu cobro. Agrégales el día en el diagnóstico.
+                <b>Sin día de pago:</b> {libre.sinDia.join(', ')}. Agrégalo en el diagnóstico.
               </p>
             </div>
           )}
@@ -217,7 +290,7 @@ function DineroLibre({ libre, actualizar }: { libre: NonNullable<ReturnType<type
           </div>
         </div>
       </div>
-    </section>
+    </Seccion>
   );
 }
 

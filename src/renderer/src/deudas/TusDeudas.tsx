@@ -11,6 +11,7 @@ import { CampoAdornado } from '../components/Campos';
 import { usePlanSalida } from './comun';
 import { Liquidadas } from './QueHacer';
 import { LineaCreditos } from './LineaCreditos';
+import { Dato, Seccion } from '../components/Seccion';
 import { registrarPagoDeuda } from './pagos';
 import { useAvisar } from '../components/Toasts';
 import { mensajeError } from '../api';
@@ -46,6 +47,9 @@ const BURO = [
   { t: 'Despachos que prometen "limpiar tu Buró"', d: 'Nadie puede borrar un historial verdadero. Si te cobran por hacerlo, es un fraude.' },
 ];
 
+const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const corto = (m: string) => `${MES_CORTO[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}`;
+
 export function TusDeudas() {
   const { v } = useDatos();
   const { dx, filas } = useDiagnostico();
@@ -79,46 +83,39 @@ export function TusDeudas() {
           const enPlan = plan.porDeuda.find((x) => x.id === d.id);
           const I = ICONO[d.clase];
           return (
-            <article key={d.id} className={`card debt-card ${d.clase}`} data-testid={`deuda-card-${d.id}`}>
-              <div className="debt-card-head">
-                <h3>{d.acreedor}</h3>
-                <span className={`chip ${CHIP[d.clase]}`}><I aria-hidden="true" />{NOMBRE_CLASE[d.clase]} · {formatoPorcentaje(d.costo)}</span>
-                {d.totalero && <span className="chip ok"><Check aria-hidden="true" />La pagas completa</span>}
-              </div>
-              <div className="stats" style={{ marginTop: 12 }}>
-                <div className="stat"><div className="label">Debes</div><div className="value">{formatoMXN(d.saldo)}</div></div>
-                <div className="stat"><div className="label">Pago al mes</div><div className="value">{formatoMXN(d.pagoMensual)}</div><div className="foot">{fila.periodicidad === 'quincenal' ? `${formatoMXN(fila.pagoMinimo)} cada quincena` : 'mínimo'}</div></div>
-                <div className="stat"><div className="label">La liquidas en</div><div className="value">{enPlan?.fecha ? mayuscula(nombreMes(enPlan.fecha)) : d.totalero ? 'Cada mes' : '—'}</div><div className="foot">{enPlan?.intereses ? `${formatoMXN(enPlan.intereses)} de intereses` : ''}</div></div>
-              </div>
+            <Seccion
+              key={d.id}
+              id={`deuda-${d.id}`}
+              className={`debt-card ${d.clase}`}
+              titulo={<span className="debt-card-head"><span>{d.acreedor}</span><span className={`chip ${CHIP[d.clase]}`}><I aria-hidden="true" />{NOMBRE_CLASE[d.clase]} · {formatoPorcentaje(d.costo)}</span>{d.totalero && <span className="chip ok"><Check aria-hidden="true" />La pagas completa</span>}</span>}
+              resumen={<><Dato etiqueta="Debes" valor={formatoMXN(d.saldo)} /><Dato etiqueta="Al mes" valor={formatoMXN(d.pagoMensual)} /><Dato etiqueta="Termina" valor={enPlan?.fecha ? corto(enPlan.fecha) : d.totalero ? 'Cada mes' : '—'} /></>}
+            >
+              <div data-testid={`deuda-card-${d.id}`}>
+              {(fila.periodicidad === 'quincenal' || enPlan?.intereses) && <p className="small muted" style={{ marginBottom: 8 }}>{fila.periodicidad === 'quincenal' ? `${formatoMXN(fila.pagoMinimo)} cada quincena. ` : ''}{enPlan?.intereses ? `${formatoMXN(enPlan.intereses)} de intereses hasta liquidarla.` : ''}</p>}
               {d.tipo === 'tarjeta' && !d.totalero && (
                 <div className="notice warn" style={{ marginTop: 12 }}>
                   <Ban size={17} color="var(--warn-ink)" aria-hidden="true" />
                   <p className="small"><b>Regla del totalero:</b> no la uses para compras nuevas hasta liquidarla. Después, úsala solo si la pagas completa cada mes.</p>
                 </div>
               )}
-              {d.interesesFijos && <p className="small muted" style={{ marginTop: 10 }}>Los intereses ya vienen en el saldo: pagarle antes no te ahorra intereses, por eso queda al final del plan.</p>}
               {d.tipo !== 'tarjeta' && <LineaCreditos deuda={filas.deudas.find((x) => x.id === d.id)!} />}
               <YaLaLiquide deuda={filas.deudas.find((x) => x.id === d.id)!} />
               {!d.totalero && <SiPagoMas d={fila} />}
               {!d.totalero && <Guion texto={guion({ acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasa: fila.tasaAnual, pago: d.pagoMensual, propuesto: d.pagoMensual })} />}
-            </article>
+              </div>
+            </Seccion>
           );
         })}
       </div>
       <Liquidadas enTarjeta />
-      <section className="card" aria-labelledby="t-buro">
-        <div className="card-head">
-          <div className="card-title">
-            <span className="icon-badge"><Scale size={18} aria-hidden="true" /></span>
-            <div><h2 id="t-buro">Cómo afecta cada opción tu Buró de Crédito</h2><p className="desc">Información general, no asesoría legal.</p></div>
-          </div>
-        </div>
+      <Seccion id="buro" titulo="Cómo afecta tu Buró de Crédito" icono={Scale}>
+        <p className="small muted" style={{ marginBottom: 10 }}>Información general, no asesoría legal.</p>
         <div className="buro-grid">
           {BURO.map((b) => (
             <div key={b.t} className="card-inset"><b>{b.t}</b><p className="small muted" style={{ marginTop: 4 }}>{b.d}</p></div>
           ))}
         </div>
-      </section>
+      </Seccion>
     </>
   );
 }

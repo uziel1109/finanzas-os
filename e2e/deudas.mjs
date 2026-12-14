@@ -33,7 +33,7 @@ export async function planSalida(page, { leerDescarga, shots, prefijo }) {
   console.log('▶ Qué hacer con cada deuda');
   check((await texto('[data-testid=foco-deuda]')).includes('Tarjeta'), 'Dice en qué deuda enfocarte');
   check((await texto('[data-testid=foco-pago]')) === '$6,500.00', 'Dice cuánto pagarle: $2,500 de mínimo + $4,000 extra');
-  check((await texto('[data-testid=libera]')).includes('dejas de pagar $2,500.00 al mes'), 'Dice cuánto dinero liberas al mes al liquidarla');
+  check((await texto('[data-testid=libera]')).includes('liberas $2,500.00/mes'), 'Dice cuánto dinero liberas al mes al liquidarla');
   check(await page.isVisible('[data-testid=qh-colchon]'), 'Avisa que primero juntas el colchón y desde cuándo empieza el pago extra');
   check((await texto('[data-testid=qh-cascada]')).includes('quedan libres $6,500.00 al mes'), 'Al terminar, liberas todo el pago mensual');
   check((await texto('[data-testid=total-mes]')).includes('$2,500.00'), 'El calendario del mes suma los pagos (mientras juntas el colchón, solo el mínimo)');

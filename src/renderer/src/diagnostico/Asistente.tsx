@@ -116,7 +116,9 @@ export function Asistente({ pasoInicial = 0, terminar }: { pasoInicial?: number;
       </nav>
       <div className="wizard-bar" aria-hidden="true"><i style={{ width: `${(paso / (PASOS.length - 1)) * 100}%` }} /></div>
 
-      <Actual ref={ref} key={PASOS[paso].id} />
+      <div className="paso">
+        <Actual ref={ref} key={PASOS[paso].id} />
+      </div>
 
       {error && (
         <div className="notice crit" role="alert" data-testid="error-paso">

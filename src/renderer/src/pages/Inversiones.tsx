@@ -69,7 +69,7 @@ function Bloqueada() {
   return (
     <section className="card lock-inv" aria-labelledby="t-bloq" data-testid="inversion-bloqueada">
       <div className="card-head">
-        <div className="card-title"><span className="icon-badge"><Lock size={18} aria-hidden="true" /></span><div><h2 id="t-bloq">Se desbloquea en la etapa 4</h2><p className="desc">{dx.etapa.motivoBloqueo}</p></div></div>
+        <div className="card-title"><span className="icon-badge"><Lock size={18} aria-hidden="true" /></span><div><h2 id="t-bloq">Se desbloquea en la etapa 4</h2><p className="desc desc-dato">{dx.etapa.motivoBloqueo}</p></div></div>
       </div>
       <ul className="checklist">
         {dx.etapa.requisitosSiguiente.map((r) => (
@@ -267,7 +267,7 @@ function Portafolio() {
         </div>
       </section>
       <section className="card" aria-labelledby="t-reb">
-        <div className="card-head"><div><h2 id="t-reb">Rebalanceo</h2><p className="desc">{reb ? `Tu mezcla contra la de un perfil ${NOMBRE_PERFIL[perfil.perfilInversionista!].toLowerCase()}. Se sugiere ajustar si una clase se desvía más de ${Math.round(v.rebalanceo_umbral * 100)} puntos.` : 'Primero responde tu perfil de inversionista.'}</p></div>{reb && <span className={`chip ${reb.necesita ? 'warn' : 'ok'}`} data-testid="rebalanceo">{reb.necesita ? 'Conviene rebalancear' : 'En equilibrio'}</span>}</div>
+        <div className="card-head"><div><h2 id="t-reb">Rebalanceo</h2><p className="desc desc-dato">{reb ? `Tu mezcla contra la de un perfil ${NOMBRE_PERFIL[perfil.perfilInversionista!].toLowerCase()}. Se sugiere ajustar si una clase se desvía más de ${Math.round(v.rebalanceo_umbral * 100)} puntos.` : 'Primero responde tu perfil de inversionista.'}</p></div>{reb && <span className={`chip ${reb.necesita ? 'warn' : 'ok'}`} data-testid="rebalanceo">{reb.necesita ? 'Conviene rebalancear' : 'En equilibrio'}</span>}</div>
         {reb && reb.total > 0 && (
           <div className="stack" style={{ gap: 10 }}>
             {reb.lineas.map((l) => (

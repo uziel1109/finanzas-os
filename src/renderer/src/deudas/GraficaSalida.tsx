@@ -40,7 +40,7 @@ function Tip({ active, payload }: TooltipProps<number, string>) {
   );
 }
 
-export function GraficaSalida({ plan }: { plan: PlanSalida }) {
+export function GraficaSalida({ plan, compacta = false }: { plan: PlanSalida; compacta?: boolean }) {
   const [tabla, setTabla] = useState(false);
   const datos = puntosSalida(plan);
   if (datos.length < 2) return null;
@@ -53,13 +53,17 @@ export function GraficaSalida({ plan }: { plan: PlanSalida }) {
   return (
     <section className="card" aria-labelledby="t-graf-salida" data-testid="grafica-salida">
       <div className="card-head" style={{ marginBottom: 8 }}>
-        <div className="card-title">
-          <span className="icon-badge brand"><TrendingDown size={18} aria-hidden="true" /></span>
-          <div>
-            <h2 id="t-graf-salida">Así baja lo que debes</h2>
-            <p className="desc">Hoy debes <b>{formatoMXN(hoy)}</b>{fin ? <>; con tu plan llegas a <b>$0</b> en {nombreMes(fin)}</> : null}. Cada punto es una deuda que terminas.</p>
+        {compacta ? (
+          <span className="small muted" id="t-graf-salida">Cada punto es una deuda que terminas.</span>
+        ) : (
+          <div className="card-title">
+            <span className="icon-badge brand"><TrendingDown size={18} aria-hidden="true" /></span>
+            <div>
+              <h2 id="t-graf-salida">Así baja lo que debes</h2>
+              <p className="desc desc-dato">Hoy debes <b>{formatoMXN(hoy)}</b>{fin ? <>; con tu plan llegas a <b>$0</b> en {nombreMes(fin)}</> : null}. Cada punto es una deuda que terminas.</p>
+            </div>
           </div>
-        </div>
+        )}
         <button className="btn ghost sm" onClick={() => setTabla(!tabla)} data-testid="salida-ver-tabla">{tabla ? <ChartLine size={15} aria-hidden="true" /> : <Table2 size={15} aria-hidden="true" />}{tabla ? 'Ver gráfica' : 'Ver tabla'}</button>
       </div>
       {!tabla ? (

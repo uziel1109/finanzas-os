@@ -97,7 +97,7 @@ function TarjetaMeta({ m }: { m: Fila<'objetivos'> }) {
   return (
     <article className="card" data-testid={`meta-${m.nombre}`}>
       <div className="card-head">
-        <div><h2 style={{ fontSize: 19 }}>{m.nombre}</h2><p className="desc">{NOMBRE_TIPO[m.tipo]}{m.fechaObjetivo ? ` · para ${mayuscula(nombreMes(m.fechaObjetivo.slice(0, 7)))} (${formatoFecha(m.fechaObjetivo)})` : ''}</p></div>
+        <div><h2 style={{ fontSize: 19 }}>{m.nombre}</h2><p className="desc desc-dato">{NOMBRE_TIPO[m.tipo]}{m.fechaObjetivo ? ` · para ${mayuscula(nombreMes(m.fechaObjetivo.slice(0, 7)))} (${formatoFecha(m.fechaObjetivo)})` : ''}</p></div>
         {prob !== null && <span className={`chip ${prob >= 0.8 ? 'ok' : prob >= 0.5 ? 'warn' : 'crit'}`} data-testid="meta-probabilidad">{prob >= 1 ? '¡Lograda!' : `${Math.round(prob * 100)} % probable`}</span>}
       </div>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}><span className="small">{formatoMXN(m.aportado)} de {formatoMXN(m.montoObjetivo)}</span><b className="small num">{Math.round(avance * 100)} %</b></div>

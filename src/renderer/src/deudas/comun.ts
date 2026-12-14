@@ -5,7 +5,8 @@ import { planDeSalida } from '@shared/salida';
 import { calendarioLinea, restantesDe } from '@shared/linea';
 import type { NuevaFila } from '@shared/db/esquema';
 import { useDiagnostico } from '../diagnostico/contexto';
-import { useDatos } from '../datos';
+import { useDatos, useTabla } from '../datos';
+import { avanceDeudas } from '@shared/avance';
 import { api } from '../api';
 
 export function deudasDx(filas: ReturnType<typeof useDiagnostico>['filas']): DeudaDx[] {
@@ -47,4 +48,22 @@ export function usePlanSalida() {
     [deudas, clases, extra, perfil.estrategiaDeudas, esperar, dx.mesesParaColchon, dx.mes, v.iva_intereses, calendarios, perfil.deudaPrioritaria],
   );
   return { plan, extra, setExtra, sobrante, esperar, deudas };
+}
+
+/**
+ * Cuánto de tus deudas ya pagaste (todas, también las liquidadas). Guarda el saldo original de cada deuda la primera
+ * vez que lo calcula, para no depender del historial (que solo conserva los cambios más recientes).
+ */
+export function useAvanceDeudas() {
+  const { filas } = useDiagnostico();
+  const historial = useTabla('historial', { donde: { tabla: 'deudas' } }).filas;
+  const avance = useMemo(() => avanceDeudas(filas.deudas, filas.subcreditos, historial ?? []), [filas.deudas, filas.subcreditos, historial]);
+  useEffect(() => {
+    if (!historial) return;
+    for (const d of filas.deudas) {
+      const base = avance.bases.get(d.id);
+      if (base && base > (d.saldoInicial ?? 0)) void api.guardar('deudas', { id: d.id, saldoInicial: base }).catch(() => {});
+    }
+  }, [avance, filas.deudas, historial]);
+  return avance;
 }

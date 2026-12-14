@@ -92,7 +92,7 @@ export function Patrimonio({ ir }: { ir: Ir }) {
           </div>
         </section>
         <section className="card" aria-labelledby="t-hito">
-          <div className="card-head"><div className="card-title"><span className="icon-badge ok"><Sprout size={18} aria-hidden="true" /></span><div><h2 id="t-hito">Dinero que trabaja para ti</h2><p className="desc">{formatoMXN(trabaja.invertido)} invertidos.</p></div></div></div>
+          <div className="card-head"><div className="card-title"><span className="icon-badge ok"><Sprout size={18} aria-hidden="true" /></span><div><h2 id="t-hito">Dinero que trabaja para ti</h2><p className="desc desc-dato">{formatoMXN(trabaja.invertido)} invertidos.</p></div></div></div>
           {hito ? (
             <>
               <p className="small" style={{ marginBottom: 8 }}>Siguiente hito: <b>{formatoMXN(hito.hito)}</b> (te faltan {formatoMXN(hito.falta)}).</p>
@@ -104,7 +104,7 @@ export function Patrimonio({ ir }: { ir: Ir }) {
       </div>
 
       <section className="card" aria-labelledby="t-proy">
-        <div className="card-head"><div><h2 id="t-proy">Si sigues así</h2><p className="desc">{aporte > 0 ? `Aportando ${formatoMXN(aporte)} al mes` : 'Sin aportaciones nuevas (empiezan en la etapa 4)'} con {formatoPorcentaje(tasaMedia)} de rendimiento neto.</p></div><Etiqueta tipo="ESTIMACION" formula="Interés compuesto mensual; en pesos de hoy se descuenta la inflación de tus parámetros." supuestos={['Rendimiento constante: la realidad sube y baja (usa el simulador de inversión para ver escenarios).']} /></div>
+        <div className="card-head"><div><h2 id="t-proy">Si sigues así</h2><p className="desc desc-dato">{aporte > 0 ? `Aportando ${formatoMXN(aporte)} al mes` : 'Sin aportaciones nuevas (empiezan en la etapa 4)'} con {formatoPorcentaje(tasaMedia)} de rendimiento neto.</p></div><Etiqueta tipo="ESTIMACION" formula="Interés compuesto mensual; en pesos de hoy se descuenta la inflación de tus parámetros." supuestos={['Rendimiento constante: la realidad sube y baja (usa el simulador de inversión para ver escenarios).']} /></div>
         <div className="table-wrap">
           <table>
             <thead><tr><th>Plazo</th><th className="r">Patrimonio estimado</th><th className="r">En pesos de hoy</th></tr></thead>

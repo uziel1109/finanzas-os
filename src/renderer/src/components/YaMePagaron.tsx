@@ -6,7 +6,7 @@ import type { cobrosDesde } from '@shared/fechas';
 import { api, mensajeError } from '../api';
 import { useAvisar } from './Toasts';
 
-const fecha = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+const fecha = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
 
 export function YaMePagaron({ cobros }: { cobros: ReturnType<typeof cobrosDesde> }) {
   const avisar = useAvisar();
@@ -19,15 +19,15 @@ export function YaMePagaron({ cobros }: { cobros: ReturnType<typeof cobrosDesde>
     return (
       <p className="small cobro-adelantado" data-testid="cobro-adelantado">
         <BadgeCheck size={15} aria-hidden="true" />
-        <span>Ya te depositaron la quincena del {fecha(cobros.calendario)}: cuenta hasta tu cobro del <b>{fecha(cobros.despues)}</b>.</span>
-        <button className="btn ghost sm" onClick={() => marcar(null)}>Aún no me pagan</button>
+        <span>Cobrada · cuenta hasta el <b>{fecha(cobros.despues)}</b></span>
+        <button className="btn ghost sm" onClick={() => marcar(null)}>Deshacer</button>
       </p>
     );
   }
   if (diasEntre(hoy(), cobros.calendario) > 7) return null;
   return (
     <p className="small cobro-adelantado" data-testid="cobro-pregunta">
-      <span>¿Ya te depositaron la quincena del {fecha(cobros.calendario)}?</span>
+      <span>¿Ya te pagaron la del {fecha(cobros.calendario)}?</span>
       <button className="btn sm" onClick={() => marcar(cobros.calendario)} data-testid="ya-me-pagaron">Ya me pagaron</button>
     </p>
   );
