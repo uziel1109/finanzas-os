@@ -1,7 +1,7 @@
 // "Qué hacer con tus deudas": a cuál mandarle el pago extra, a cuáles solo el mínimo y cuánto dinero liberas al mes
 // cada vez que liquidas una. Sale de la misma simulación del plan, así que coincide con sus fechas.
 import { useMemo, useState } from 'react';
-import { ArrowRight, CalendarDays, Check, CircleCheck, Lock, PartyPopper, PiggyBank, Target, TriangleAlert, Undo2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, Check, CircleCheck, Layers, Lock, PartyPopper, PiggyBank, Target, TriangleAlert, Undo2 } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { formatoFecha, hoy, nombreMes } from '@shared/fechas';
 import { instruccionesSalida, pagosDelMes, type CalendarioDeuda, type InstruccionDeuda, type PagoProgramado } from '@shared/salida';
@@ -15,6 +15,7 @@ import { aTextoMonto } from '../lib/formularios';
 import { leerMonto } from '@shared/dinero';
 import { deshacerPagoDeuda, registrarPagoDeuda } from './pagos';
 import { deshacerPagoLinea, pagarMensualidadLinea } from './linea';
+import { LineaCreditos } from './LineaCreditos';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { mayuscula } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
@@ -135,6 +136,8 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
       )}
 
       <Liquidadas />
+
+      <CreditosAdentro />
 
       <h3 className="qh-sub">Así se va liberando tu dinero</h3>
       <ol className="qh-cascada" data-testid="qh-cascada">
@@ -346,4 +349,22 @@ export function Liquidadas({ enTarjeta = false }: { enTarjeta?: boolean }) {
     </>
   );
   return enTarjeta ? <section className="card qh-logros" data-testid="liquidadas">{contenido}</section> : <div className="qh-logros" data-testid="liquidadas">{contenido}</div>;
+}
+
+/** Deudas que no son tarjeta: aquí mismo se capturan sus créditos (Mercado Pago, apps) y se ve qué liquidar primero. */
+function CreditosAdentro() {
+  const { filas } = useDiagnostico();
+  const deudas = filas.deudas.filter((d) => !d.liquidada && d.saldo > 0 && d.tipo !== 'tarjeta' && d.tipo !== 'hipotecario');
+  if (!deudas.length) return null;
+  return (
+    <div className="qh-lineas" data-testid="creditos-adentro">
+      <h3 className="qh-sub"><Layers size={16} aria-hidden="true" /> Créditos dentro de tus deudas</h3>
+      {deudas.map((d) => (
+        <div key={d.id} className="qh-linea-deuda">
+          <b>{d.acreedor}</b>
+          <LineaCreditos deuda={d} />
+        </div>
+      ))}
+    </div>
+  );
 }
