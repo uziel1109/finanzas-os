@@ -207,7 +207,8 @@ export function diagnosticar(e: EntradaDiagnostico): Diagnostico {
     })
     .sort((a, b) => b.costo - a.costo);
   const totalDeuda = sumar(deudas.map((d) => d.saldo));
-  const tarjetas = deudasActivas.filter((d) => d.tipo === 'tarjeta');
+  // Una tarjeta liquidada (saldo 0) sigue abierta: cuenta en el uso de tarjetas como 0 % de su límite.
+  const tarjetas = personal(e.deudas).filter((d) => d.tipo === 'tarjeta');
   const limites = tarjetas.filter((d) => (d.limiteCredito ?? 0) > 0);
 
   // ---------- Indicadores ----------

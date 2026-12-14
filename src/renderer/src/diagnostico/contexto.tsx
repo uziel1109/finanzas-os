@@ -77,8 +77,9 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
     gastosFijos: f.gastosFijos.map((g) => ({ nombre: g.nombre, categoria: g.categoria, monto: g.monto, frecuencia: g.frecuencia, esencial: g.esencial, ambito: g.ambito, activo: g.activo })),
     estimaciones: f.estimaciones.map((x) => ({ nombre: x.nombre, tipo: x.tipo, montoMensual: x.montoMensual })),
     deudas: f.deudas
-      .filter((d) => !d.liquidada)
-      .map((d) => ({ id: d.id, acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: d.pagoMinimo, periodicidad: d.periodicidad, limiteCredito: d.limiteCredito, cargosAnuales: d.cargosAnuales, interesesFijos: d.interesesFijos, totalero: d.totalero, atrasosRecientes: d.atrasosRecientes, saldoCreciente: d.saldoCreciente, soloMinimo: d.soloMinimo, pagadaConCredito: d.pagadaConCredito, ambito: d.ambito })),
+      // Las liquidadas salen del diagnóstico, salvo las tarjetas: siguen abiertas y cuentan (en cero) en el uso de tarjetas.
+      .filter((d) => !d.liquidada || d.tipo === 'tarjeta')
+      .map((d) => ({ id: d.id, acreedor: d.acreedor, tipo: d.tipo, saldo: d.liquidada ? 0 : d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: d.pagoMinimo, periodicidad: d.periodicidad, limiteCredito: d.limiteCredito, cargosAnuales: d.cargosAnuales, interesesFijos: d.interesesFijos, totalero: d.totalero, atrasosRecientes: d.atrasosRecientes, saldoCreciente: d.saldoCreciente, soloMinimo: d.soloMinimo, pagadaConCredito: d.pagadaConCredito, ambito: d.ambito })),
     msi: f.msi.map((m) => ({ descripcion: m.descripcion, mensualidad: m.mensualidad, totalMensualidades: m.totalMensualidades, primerMes: m.primerMes })),
     cuentas: f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, tipo: c.tipo, saldo: saldo(c.id), esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito })),
     fotosPrevias: f.fotosMensuales.map((x) => x.foto as unknown as FotoMes).filter((x) => x && typeof x.mes === 'string'),

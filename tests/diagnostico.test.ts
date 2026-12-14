@@ -158,3 +158,13 @@ describe('diagnóstico: casos especiales', () => {
     expect(d.etapa.requisitosSiguiente.find((r) => !r.cumple)!.texto).toContain('deuda nueva');
   });
 });
+
+describe('tarjeta liquidada', () => {
+  it('sigue contando en el uso de tarjetas como 0 % (no "sin datos")', () => {
+    const tarjeta = { id: 't', acreedor: 'Tarjeta', tipo: 'tarjeta' as const, saldo: 0, tasaAnual: 0.8, cobraIva: true, pagoMinimo: 0, periodicidad: 'mensual' as const, limiteCredito: pesos(20000), interesesFijos: false, totalero: false, atrasosRecientes: 0, saldoCreciente: false, ambito: 'personal' as const };
+    const ind = Object.fromEntries(diagnosticar(base({ deudas: [tarjeta] })).indicadores.map((i) => [i.id, i]));
+    expect(ind.usoTarjetas.valor).toBe(0);
+    expect(ind.usoTarjetas.estado).toBe('sano');
+    expect(diagnosticar(base({ deudas: [tarjeta] })).deudas).toHaveLength(0);
+  });
+});
