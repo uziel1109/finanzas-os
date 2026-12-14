@@ -12,6 +12,7 @@ import { Etiqueta } from '../components/Etiqueta';
 import { QueHacer } from '../deudas/QueHacer';
 import { YaMePagaron } from '../components/YaMePagaron';
 import { ApartarColchon } from '../components/ApartarColchon';
+import { BarraPartes } from '../components/Visual';
 import { diasDesde } from '../lib/tiempo';
 
 const ALTURAS = [42, 55, 68, 82, 100];
@@ -228,7 +229,17 @@ function DineroLibre({ libre, actualizar }: { libre: NonNullable<ReturnType<type
           </div>
         </div>
         <div>
-          <ul className="libre-rows">
+          <BarraPartes
+            titulo={`A dónde va tu dinero hasta el ${cobro}`}
+            testid="libre-barra"
+            partes={[
+              { clave: 'pagos', nombre: 'Pagos con fecha', monto: libre.comprometido, color: 0 },
+              { clave: 'reserva', nombre: 'Súper y transporte', monto: libre.reserva, color: 1 },
+              { clave: 'sobres', nombre: 'Apartado en sobres', monto: libre.apartado, color: 2 },
+              { clave: 'libre', nombre: 'Libre para gastar', monto: libre.libre, color: 3 },
+            ]}
+          />
+          <ul className="libre-rows" style={{ marginTop: 14 }}>
             <li><span>En tus cuentas y efectivo</span><span className="num">{formatoMXN(libre.enCuentas)}</span></li>
             <li><span>− Pagos antes de tu cobro{libre.detalleComprometido.length ? ` (${libre.detalleComprometido.map((c) => c.concepto).join(', ')})` : ''}</span><span className="num">{formatoMXN(libre.comprometido)}</span></li>
             <li><span>− Apartado en sobres</span><span className="num">{formatoMXN(libre.apartado)}</span></li>

@@ -15,6 +15,7 @@ import { Encabezado, PideDiagnostico, Vacio } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
 import { useInstrucciones } from '../deudas/QueHacer';
 import { YaMePagaron } from '../components/YaMePagaron';
+import { BarraPartes } from '../components/Visual';
 
 export function Quincena({ ir }: { ir: Ir }) {
   const { perfil } = useDatos();
@@ -88,6 +89,20 @@ export function Quincena({ ir }: { ir: Ir }) {
           <div className="stat"><div className="label">Hecho</div><div className="value" data-testid="avance-quincena">{hechas} de {porHacer}</div></div>
         </div>
       </section>
+      {ingreso > 0 && (
+        <section className="card">
+          <BarraPartes
+            titulo={`Así se reparten tus ${formatoMXN(ingreso)} del ${formatoFecha(fechaPago)}`}
+            testid="quincena-barra"
+            partes={[
+              { clave: 'pagos', nombre: 'Pagos de la quincena', monto: sumar(plan.partidas.filter((p) => p.tipo === 'obligacion').map((p) => p.monto)), color: 0 },
+              { clave: 'prioridad', nombre: 'Tu prioridad', monto: plan.partidas.find((p) => p.tipo === 'prioridad')?.monto ?? 0, color: 2 },
+              { clave: 'gastar', nombre: 'Para gastar', monto: plan.paraGastar, color: 3 },
+            ]}
+          />
+          {plan.faltante > 0 && <p className="small" style={{ marginTop: 8, color: 'var(--crit-ink)' }}>Faltan {formatoMXN(plan.faltante)} para cubrir los pagos.</p>}
+        </section>
+      )}
       <section className="card" aria-labelledby="t-pasos">
         <div className="card-head">
           <div><h2 id="t-pasos">En este orden</h2><p className="desc">Marca cada paso cuando lo hagas. Si un pago no tiene día, agrégalo en el diagnóstico para que aparezca aquí.</p></div>

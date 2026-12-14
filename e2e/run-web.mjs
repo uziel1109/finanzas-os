@@ -134,6 +134,14 @@ try {
       check((await p.textContent('[data-testid=linea-analisis]')).includes('4 créditos vivos'), 'Cuenta los 4 créditos');
       check(/\d{4}/.test(await p.textContent('[data-testid=linea-fin]')), 'Dice en qué mes sales de la línea');
       check((await p.textContent('[data-testid=linea-tasa]')).includes('el CAT de esta deuda'), 'Usa el CAT de la deuda para estimar el descuento');
+      check(await p.isVisible('[data-testid=linea-grafica] .recharts-surface'), 'Grafica el pago de cada mes de la línea');
+      check(/\d+ %/.test(await p.textContent('[data-testid=linea-avance]')), 'Muestra cuánto llevas pagado de la línea');
+      await irA(p, 'deudas');
+      await p.click('[data-testid=tab-deudas-plan]');
+      check(await p.waitForSelector('[data-testid=grafica-salida] .recharts-surface', { timeout: 8000 }).then(() => true, () => false), 'Grafica cómo baja lo que debes');
+      await p.click('[data-testid=salida-ver-tabla]');
+      check((await p.textContent('[data-testid=salida-tabla]')).includes('Hoy'), 'La gráfica de deudas tiene vista de tabla');
+      await p.click('[data-testid=tab-deudas-deudas]');
       await p.locator('[data-testid=linea-lista] summary').click();
       await p.locator('[data-testid=sub-liquidar]').nth(1).click();
       await p.fill('[data-testid=sub-monto]', '2,800');
@@ -252,6 +260,7 @@ try {
     await p.waitForSelector('[data-testid=dinero-libre]');
     const monto = async () => Number((await p.textContent('[data-testid=libre-monto]')).replace(/[^\d.]/g, ''));
     const antes = await monto();
+    check(await p.isVisible('[data-testid=libre-barra]'), 'Inicio muestra en una barra a dónde va tu dinero');
     check(await p.isVisible('[data-testid=ya-me-pagaron]'), 'Cerca del día de cobro pregunta si ya te depositaron');
     await p.click('[data-testid=ya-me-pagaron]');
     await p.waitForSelector('[data-testid=cobro-adelantado]');
@@ -259,6 +268,7 @@ try {
     check(antes - despues === 5000, `Ya pagado, cuenta hasta el cobro que sigue y descuenta la renta (${antes} → ${despues})`);
     await irA(p, 'quincena');
     check(await p.isVisible('[data-testid=cobro-adelantado]'), 'El plan de la quincena también toma la quincena ya depositada');
+    check(await p.isVisible('[data-testid=quincena-barra]'), 'La quincena muestra en una barra cómo se reparte');
     await irA(p, 'inicio');
     await p.click('[data-testid=cobro-adelantado] button');
     await p.waitForSelector('[data-testid=ya-me-pagaron]');

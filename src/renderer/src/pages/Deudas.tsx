@@ -14,6 +14,7 @@ import { TusDeudas } from '../deudas/TusDeudas';
 import { Herramientas } from '../deudas/Herramientas';
 import { Recordatorios } from '../deudas/Recordatorios';
 import { Liquidadas, QueHacer } from '../deudas/QueHacer';
+import { GraficaSalida } from '../deudas/GraficaSalida';
 
 type Pestana = 'plan' | 'deudas' | 'herramientas' | 'recordatorios';
 const PESTANAS: { id: Pestana; nombre: string; icono: typeof ListChecks }[] = [
@@ -86,6 +87,7 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
       </div>
       {pestana === 'plan' && (
         <>
+          <GraficaPlan />
           <QueHacer ir={ir} />
           <TuPlan />
         </>
@@ -95,6 +97,11 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
       {pestana === 'recordatorios' && <Recordatorios editar={editar} />}
     </div>
   );
+}
+
+function GraficaPlan() {
+  const { plan } = usePlanSalida();
+  return <GraficaSalida plan={plan} />;
 }
 
 function TuPlan() {

@@ -1,6 +1,7 @@
 // Línea con varios créditos (Mercado Pago, apps de préstamos): captura o importa cada crédito, ve cuándo termina cada
 // uno, márcalos al liquidarlos y analiza cuáles liquidar primero sin quedarte sin colchón para imprevistos.
 import { useMemo, useState } from 'react';
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ArrowRightLeft, Check, FileUp, Layers, ShieldAlert, Trash2, Undo2, Upload } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje, leerMonto, sumar } from '@shared/dinero';
 import { formatoFecha, hoy, nombreMes, sumarMeses } from '@shared/fechas';
@@ -16,6 +17,9 @@ import { abrirArchivo } from '../lib/archivos';
 import { aTextoMonto, leerPorcentaje } from '../lib/formularios';
 import { comoEstaba, deshacerPagoLinea, importarCreditos, liquidarSubcredito, moverCreditos, quitarCreditos } from './linea';
 import { useInstrucciones } from './QueHacer';
+import { ejeMXN, tipGrafica } from '../components/Grafica';
+import { Medidor } from '../components/Visual';
+import { mayuscula } from '../components/Comun';
 
 const SERVICIOS = /telcel|megacable|totalplay|izzi|cfe|telmex|at&t|movistar|netflix|spotify/i;
 const mes = (m: string | null) => (m ? nombreMes(m) : '—');
@@ -139,6 +143,8 @@ function AnalisisLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'sub
         {e.ahorro > 0 && <div><span className="micro">Intereses que te ahorrarías</span><b className="display" data-testid="linea-ahorro">{formatoMXN(e.ahorro)}</b><span className="small">ESTIMACIÓN con {aprendida !== null && !tasaTxt.trim() ? 'tu descuento real' : 'esa tasa'}</span></div>}
         {ahorrado > 0 && <div><span className="micro">Ya te ahorraste</span><b className="display" data-testid="linea-ahorrado">{formatoMXN(ahorrado)}</b><span className="small">en {liquidados.length} {liquidados.length === 1 ? 'crédito liquidado' : 'créditos liquidados'}</span></div>}
       </div>
+      <AvanceLinea subs={subs} />
+      <GraficaPagoLinea inicio={inicio} natural={natural.pagoNatural} plan={e.pago} />
       <div className="form-grid">
         <label className="field"><span className="label">Dinero extra hoy (aguinaldo, bono), sin tocar tu colchón</span><CampoAdornado pre="$" value={hoyTxt} onChange={(x) => setHoyTxt(x.target.value)} placeholder="0" data-testid="linea-hoy" /></label>
         <label className="field">
@@ -351,5 +357,61 @@ function CorregirLinea({ deuda, subs }: { deuda: Fila<'deudas'>; subs: Fila<'sub
         </div>
       </div>
     </details>
+  );
+}
+
+/** Cuánto llevas pagado de la línea (lo que pediste más intereses) y cuántos créditos ya terminaste. */
+function AvanceLinea({ subs }: { subs: Fila<'subcreditos'>[] }) {
+  const total = sumar(subs.map((s) => s.mensualidad * s.total));
+  const falta = sumar(subs.filter((s) => !s.liquidado && restantesDe(s.siguiente, s.total) > 0).map((s) => s.faltaPagar));
+  const pagado = Math.max(0, total - falta);
+  const terminados = subs.filter((s) => s.liquidado || restantesDe(s.siguiente, s.total) <= 0).length;
+  if (total <= 0) return null;
+  const pct = Math.round((pagado / total) * 100);
+  return (
+    <div className="medidor-fila linea-avance" data-testid="linea-avance">
+      <span>Llevas pagado el <b className="linea-pct">{pct} %</b> de la línea</span>
+      <Medidor valor={pagado} max={total} color={1} etiqueta={`Llevas pagado ${pct} % de la línea`} />
+      <span className="small muted">{formatoMXN(pagado)} de {formatoMXN(total)} · {terminados} de {subs.length} créditos terminados · te faltan {formatoMXN(falta)}</span>
+    </div>
+  );
+}
+
+const MES_CORTO = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const corto = (m: string) => `${MES_CORTO[Number(m.slice(5, 7)) - 1]} ${m.slice(2, 4)}`;
+const SERIES_LINEA = [
+  { clave: 'plan', nombre: 'Con el plan', color: 'var(--cat-1)' },
+  { clave: 'natural', nombre: 'Solo mensualidades', color: 'var(--ink-3)' },
+];
+
+/** El pago de cada mes: cómo baja solo (cada crédito que termina) y cómo baja si liquidas créditos con el plan. */
+function GraficaPagoLinea({ inicio, natural, plan }: { inicio: string; natural: number[]; plan: number[] }) {
+  const n = Math.max(natural.length, plan.length);
+  if (n < 2) return null;
+  const datos = Array.from({ length: n + 1 }, (_, k) => ({ k, mes: sumarMeses(inicio, k), plan: plan[k] ?? 0, natural: natural[k] ?? 0 }));
+  const Tip = tipGrafica(SERIES_LINEA, (k) => mayuscula(nombreMes(sumarMeses(inicio, Number(k)))));
+  const sig = datos[1];
+  return (
+    <figure className="linea-grafica" data-testid="linea-grafica">
+      <figcaption>
+        <b>Tu pago de cada mes</b>
+        <span className="small muted"> · ahora {formatoMXN(datos[0].natural)}; en {nombreMes(sig.mes)} {sig.plan < sig.natural ? <>bajaría a <b>{formatoMXN(sig.plan)}</b> con el plan</> : <>pagas {formatoMXN(sig.natural)}</>}.</span>
+      </figcaption>
+      <div className="legend" style={{ margin: '6px 0' }}>
+        {SERIES_LINEA.map((s) => <span key={s.clave}><i className="swatch" style={{ background: s.color }} aria-hidden="true" />{s.nombre}</span>)}
+      </div>
+      <div className="chart chart-linea" role="img" aria-label={`Pago mensual: ahora ${formatoMXN(datos[0].natural)}. Con el plan terminas en ${nombreMes(sumarMeses(inicio, Math.max(0, plan.length - 1)))}; solo con mensualidades, en ${nombreMes(sumarMeses(inicio, Math.max(0, natural.length - 1)))}. El detalle está en "Mes a mes".`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={datos} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+            <CartesianGrid stroke="var(--line)" vertical={false} />
+            <XAxis dataKey="k" type="number" domain={[0, n]} tickFormatter={(k: number) => corto(sumarMeses(inicio, Math.round(k)))} tick={{ fill: 'var(--ink-3)', fontSize: 12 }} stroke="var(--line-2)" tickLine={false} minTickGap={16} allowDecimals={false} />
+            <YAxis tickFormatter={ejeMXN} tick={{ fill: 'var(--ink-3)', fontSize: 12 }} stroke="var(--line-2)" tickLine={false} axisLine={false} width={54} />
+            <Tooltip content={<Tip />} cursor={{ stroke: 'var(--ink-3)', strokeWidth: 1 }} />
+            <Line type="stepAfter" dataKey="natural" stroke="var(--ink-3)" strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
+            <Line type="stepAfter" dataKey="plan" stroke="var(--cat-1)" strokeWidth={2} dot={false} activeDot={{ r: 5, stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </figure>
   );
 }

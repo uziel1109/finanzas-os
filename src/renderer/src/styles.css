@@ -499,6 +499,13 @@ tbody tr:hover td { background: var(--surface-2); }
 .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); flex-wrap: wrap; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .chart { height: 280px; }
+.chart-salida { height: 250px; }
+.chart-linea { height: 210px; }
+.linea-grafica { margin: 14px 0 12px; padding: 14px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+.linea-grafica figcaption { font-size: 14px; }
+.linea-pct { font-size: 20px; }
+.linea-avance { margin: 4px 0 6px; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+@media (max-width: 600px) { .chart-salida { height: 220px; } }
 .tt { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; box-shadow: var(--shadow-3); min-width: 200px; }
 .tt b { display: block; margin-bottom: 6px; }
 .tt div { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
@@ -586,9 +593,24 @@ details.group > summary:hover { background: var(--surface-2); }
 }
 
 /* ---------- Diagnóstico: reporte ---------- */
-:root { --cat-1: #257de0; --cat-2: #00b894; --cat-3: #f2a600; --cat-4: #e0156a; }
-:root[data-theme='dark'] { --cat-1: #338ced; --cat-2: #00a888; --cat-3: #d28e05; --cat-4: #ff4f8f; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --cat-1: #338ced; --cat-2: #00a888; --cat-3: #d28e05; --cat-4: #ff4f8f; } }
+:root { --cat-1: #257de0; --cat-2: #00b894; --cat-3: #f2a600; --cat-4: #e0156a; --cat-1-tinta: #fff; --cat-2-tinta: #fff; --cat-3-tinta: #0b0b0b; --cat-4-tinta: #fff; }
+:root[data-theme='dark'] { --cat-1: #338ced; --cat-2: #00a888; --cat-3: #d28e05; --cat-4: #ff4f8f; --cat-3-tinta: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --cat-1: #338ced; --cat-2: #00a888; --cat-3: #d28e05; --cat-4: #ff4f8f; --cat-3-tinta: #fff; } }
+
+/* ---------- Visual: barra por partes y medidor ---------- */
+.bp { margin: 0; position: relative; }
+.bp-titulo { font-size: 13px; font-weight: 650; color: var(--ink-2); margin-bottom: 8px; }
+.bp-barra { display: flex; gap: 2px; height: 28px; }
+.bp-bloque { flex: 1 1 0; min-width: 4px; border-radius: 4px; display: flex; align-items: center; padding-left: 7px; font-size: 13px; font-weight: 650; white-space: nowrap; cursor: default; outline: none; transition: filter 0.12s; }
+.bp-bloque.activo, .bp-bloque:focus-visible { filter: brightness(1.12); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink-3); }
+.bp-tip { position: absolute; right: 0; top: -6px; transform: translateY(-100%); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; font-size: 13px; box-shadow: var(--shadow-3); z-index: 3; pointer-events: none; }
+.bp-tip span { color: var(--ink-2); }
+.bp-leyenda { margin-top: 8px; gap: 6px 14px; font-size: 12.5px; }
+.medidor { position: relative; height: 10px; border-radius: 999px; overflow: hidden; }
+.medidor-pista { position: absolute; inset: 0; background: var(--m); opacity: 0.18; }
+.medidor-relleno { position: absolute; left: 0; top: 0; bottom: 0; background: var(--m); border-radius: 999px; min-width: 0; transition: width 0.3s ease; }
+.medidor-fila { display: flex; flex-direction: column; gap: 6px; }
+.medidor-fila .row { justify-content: space-between; font-size: 13px; }
 .dx-hero { gap: 18px; }
 .dx-hero.deficit { background: radial-gradient(520px 320px at 92% 8%, rgba(220, 60, 61, 0.45), transparent 62%), linear-gradient(140deg, var(--deep), var(--deep-2)); }
 .dx-big { font: 700 clamp(32px, 4.4vw, 52px)/1.02 var(--font-display); letter-spacing: -0.03em; margin: 8px 0 6px; }
@@ -977,6 +999,7 @@ button, a, select, input, summary { -webkit-tap-highlight-color: transparent; to
 .qh-regresar { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); }
 .colchon-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--brand-soft); }
 .colchon-fila svg { vertical-align: -3px; }
+.colchon-info { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
 .colchon-form { margin-top: 12px; }
 .cobro-adelantado { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 6px 0 4px; color: var(--ink-2); }
 .cobro-adelantado svg { color: var(--ok-ink); flex: none; }
