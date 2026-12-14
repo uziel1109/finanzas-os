@@ -106,6 +106,48 @@ try {
     await context.close();
   }
 
+  console.log('\n▶ Línea de crédito con varios créditos (iPhone)');
+  {
+    const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(base);
+    await p.waitForSelector('[data-testid=escalera]');
+    // Datos inventados: un sueldo y una deuda de app con varios créditos adentro.
+    await p.evaluate(async () => {
+      const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
+      await g('ingresos', { nombre: 'Sueldo', monto: 1500000, frecuencia: 'quincenal', diasPago: [15, 30] });
+      await g('deudas', { acreedor: 'App de préstamos', tipo: 'appPrestamos', saldo: 1000000, tasaAnual: 0.9, cobraIva: true, pagoMinimo: 100000, periodicidad: 'mensual', diasPago: [1], interesesFijos: true });
+      await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
+    });
+    await p.reload();
+    await p.waitForSelector('[data-testid=escalera]');
+    await irA(p, 'deudas');
+    await p.click('[data-testid=tab-deudas-deudas]');
+    await p.locator('[data-testid^=linea-importar-] summary').click();
+    await p.fill('[data-testid=linea-texto]', 'nombre,solicitado,mensualidad,siguiente,total\nCompra uno,2026-01-10,50.00,11,12\nPréstamo dos,2026-08-01,400.00,5,12\nServicio tres,2026-10-06,300.00,3,12\nPréstamo cuatro,2026-11-20,100.00,1,12\n');
+    await p.click('[data-testid=linea-guardar]');
+    const ok = await p.waitForSelector('[data-testid=linea-analisis]', { timeout: 10000 }).then(() => true, () => false);
+    check(ok, 'Importa los créditos de la línea y muestra el análisis');
+    if (ok) {
+      check((await p.textContent('[data-testid=linea-analisis]')).includes('4 créditos vivos'), 'Cuenta los 4 créditos');
+      check(/\d{4}/.test(await p.textContent('[data-testid=linea-fin]')), 'Dice en qué mes sales de la línea');
+      check((await p.textContent('[data-testid=linea-tasa]')).includes('el CAT de esta deuda'), 'Usa el CAT de la deuda para estimar el descuento');
+      await p.locator('[data-testid=linea-lista] summary').click();
+      await p.locator('[data-testid=sub-liquidar]').nth(1).click();
+      await p.fill('[data-testid=sub-monto]', '2,800');
+      await p.click('[data-testid=sub-confirmar]');
+      check(await p.waitForSelector('[data-testid=toast]:has-text("te ahorraste")', { timeout: 8000 }).then(() => true, () => false), 'Al liquidar con descuento dice cuánto te ahorraste');
+      await p.waitForFunction(() => document.querySelector('[data-testid=linea-tasa]')?.textContent?.includes('aprendida de 1 liquidación'));
+      check(true, 'Aprende la tasa real de descuento de esa liquidación');
+      const w = await p.evaluate(() => { const m = document.querySelector('.main'); return m.scrollWidth - m.clientWidth; });
+      check(w <= 1, 'La línea cabe en el ancho del iPhone');
+    }
+    check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+
   console.log('\n▶ La app instalada se actualiza cuando hay una publicación nueva');
   {
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'allow' });

@@ -10,6 +10,7 @@ import { useDiagnostico } from '../diagnostico/contexto';
 import { CampoAdornado } from '../components/Campos';
 import { usePlanSalida } from './comun';
 import { Liquidadas } from './QueHacer';
+import { LineaCreditos } from './LineaCreditos';
 import { registrarPagoDeuda } from './pagos';
 import { useAvisar } from '../components/Toasts';
 import { mensajeError } from '../api';
@@ -96,6 +97,7 @@ export function TusDeudas() {
                 </div>
               )}
               {d.interesesFijos && <p className="small muted" style={{ marginTop: 10 }}>Los intereses ya vienen en el saldo: pagarle antes no te ahorra intereses, por eso queda al final del plan.</p>}
+              {d.tipo !== 'tarjeta' && <LineaCreditos deuda={filas.deudas.find((x) => x.id === d.id)!} />}
               <YaLaLiquide deuda={filas.deudas.find((x) => x.id === d.id)!} />
               {!d.totalero && <SiPagoMas d={fila} />}
               {!d.totalero && <Guion texto={guion({ acreedor: d.acreedor, tipo: d.tipo, saldo: d.saldo, tasa: fila.tasaAnual, pago: d.pagoMensual, propuesto: d.pagoMensual })} />}

@@ -22,9 +22,10 @@ export interface DatosDiagnostico {
   fotosMensuales: Fila<'fotosMensuales'>[];
   movimientos: Fila<'movimientos'>[];
   categorias: Fila<'categorias'>[];
+  subcreditos: Fila<'subcreditos'>[];
 }
 
-const TABLAS: (keyof DatosDiagnostico & Tabla)[] = ['ingresos', 'gastosFijos', 'estimaciones', 'deudas', 'msi', 'cuentas', 'sobres', 'fotosMensuales', 'movimientos', 'categorias'];
+const TABLAS: (keyof DatosDiagnostico & Tabla)[] = ['ingresos', 'gastosFijos', 'estimaciones', 'deudas', 'msi', 'cuentas', 'sobres', 'fotosMensuales', 'movimientos', 'categorias', 'subcreditos'];
 
 interface Valor {
   filas: DatosDiagnostico;

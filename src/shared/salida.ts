@@ -5,7 +5,7 @@ import type { ClaseDeuda } from './deudas';
 import type { DeudaDx } from './diagnostico';
 import { sumarMeses, type Mes } from './fechas';
 import { mensualizar } from './frecuencias';
-import { compararEstrategias, type DeudaPlan, type Estrategia, type ResultadoPlan } from './planDeudas';
+import { compararEstrategias, minimoEnMes, type DeudaPlan, type Estrategia, type ResultadoPlan } from './planDeudas';
 
 export interface EntradaSalida {
   deudas: readonly DeudaDx[];
@@ -18,6 +18,10 @@ export interface EntradaSalida {
   /** Mes del diagnóstico; el plan empieza el mes siguiente. */
   mes: Mes;
   ivaIntereses: number;
+  /** Pagos programados de las líneas con varios créditos (por id de deuda; índice 0 = primer mes del plan). */
+  calendarios?: ReadonlyMap<string, readonly Centavos[]>;
+  /** Deuda que elegiste como prioridad para el pago extra. */
+  prioritaria?: string | null;
 }
 
 export interface DeudaEnPlan {
@@ -50,7 +54,7 @@ export interface PlanSalida {
 
 export function planDeSalida(e: EntradaSalida): PlanSalida {
   const incluidas = e.deudas.filter((d) => d.saldo > 0 && d.ambito === 'personal' && d.tipo !== 'hipotecario' && !(d.tipo === 'tarjeta' && d.totalero));
-  const deudas: DeudaPlan[] = incluidas.map((d) => ({ id: d.id, nombre: d.acreedor, saldo: d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: mensualizar(d.pagoMinimo, d.periodicidad), interesesFijos: d.interesesFijos }));
+  const deudas: DeudaPlan[] = incluidas.map((d) => ({ id: d.id, nombre: d.acreedor, saldo: d.saldo, tasaAnual: d.tasaAnual, cobraIva: d.cobraIva, pagoMinimo: mensualizar(d.pagoMinimo, d.periodicidad), interesesFijos: d.interesesFijos, calendario: e.calendarios?.get(d.id), primero: !!e.prioritaria && e.prioritaria === d.id }));
   const minimos = sumar(deudas.map((d) => d.pagoMinimo));
   const pagoMensual = minimos + Math.max(0, e.extra);
   const inicio = sumarMeses(e.mes, 1);
@@ -182,11 +186,12 @@ export interface PagosDelMes {
  */
 export function pagosDelMes(plan: PlanSalida, n: number, calendario: ReadonlyMap<string, CalendarioDeuda>): PagosDelMes {
   const lista = n === 0 ? plan.deudas.map((d) => ({ id: d.id, pago: d.pagoMinimo })) : (plan.elegido.detalle?.[n - 1]?.pagos ?? []);
+  const minimoDe = (d: DeudaPlan) => minimoEnMes(d, Math.max(1, n));
   const pagos: PagoProgramado[] = [];
   for (const p of lista) {
     if (p.pago <= 0) continue;
     const d = plan.deudas.find((x) => x.id === p.id)!;
-    const minimo = Math.min(d.pagoMinimo, p.pago);
+    const minimo = Math.min(minimoDe(d), p.pago);
     const extra = p.pago - minimo;
     const cal = calendario.get(p.id);
     const base = { id: p.id, nombre: d.nombre, fijo: !!d.interesesFijos, semanal: cal?.periodicidad === 'semanal' };

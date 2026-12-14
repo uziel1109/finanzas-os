@@ -14,6 +14,7 @@ import { CampoAdornado } from '../components/Campos';
 import { aTextoMonto } from '../lib/formularios';
 import { leerMonto } from '@shared/dinero';
 import { deshacerPagoDeuda, registrarPagoDeuda } from './pagos';
+import { deshacerPagoLinea, pagarMensualidadLinea } from './linea';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { mayuscula } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
@@ -178,7 +179,7 @@ function CalendarioPagos({ plan, calendario, focoId }: { plan: ReturnType<typeof
   const esteMes = vista === 0;
 
   // Cada pago del calendario se marca con los pagos registrados para ese mes, en orden.
-  const pagados = pagosDeuda.filter((x) => x.periodo === delMes.mes).sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.creado < b.creado ? -1 : 1));
+  const pagados = pagosDeuda.filter((x) => x.periodo === delMes.mes && x.tipoLinea !== 'liquidacion').sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.creado < b.creado ? -1 : 1));
   const usados = new Map<string, number>();
   const filasCal: Fila_[] = delMes.pagos.map((p) => {
     const k = usados.get(p.id) ?? 0;
@@ -202,8 +203,16 @@ function CalendarioPagos({ plan, calendario, focoId }: { plan: ReturnType<typeof
     setOcupado(true);
     try {
       if (cuentaId) localStorage.setItem('finanzasos-ultima-cuenta', cuentaId);
-      const res = await registrarPagoDeuda({ deuda, cuentaId: cuentaId || null, monto: m, fecha: hoyDia, periodo: delMes.mes, categorias: filas.categorias, cuentas: filas.cuentas });
       const cuenta = filas.cuentas.find((c) => c.id === cuentaId);
+      const subs = filas.subcreditos.filter((x) => x.deudaId === deuda.id);
+      if (subs.length) {
+        // Línea con varios créditos: cada crédito avanza una mensualidad.
+        await pagarMensualidadLinea(deuda, subs, m, { cuentaId: cuentaId || null, fecha: hoyDia, periodo: delMes.mes, cuentas: filas.cuentas, categorias: filas.categorias });
+        avisar('ok', `Mensualidad registrada: ${formatoMXN(m)}${cuenta ? ` salió de ${cuenta.nombre}` : ''}. Cada crédito de ${deuda.acreedor} avanzó una mensualidad.`);
+        setAbierta(null);
+        return;
+      }
+      const res = await registrarPagoDeuda({ deuda, cuentaId: cuentaId || null, monto: m, fecha: hoyDia, periodo: delMes.mes, categorias: filas.categorias, cuentas: filas.cuentas });
       avisar('ok', res.liquidada ? `¡Liquidaste ${deuda.acreedor}!` : `Pago registrado: ${formatoMXN(m)}${cuenta ? ` salió de ${cuenta.nombre}` : ''}. ${deuda.acreedor} queda en ${formatoMXN(res.saldo)}.`);
       setAbierta(null);
     } catch (e) {
@@ -218,7 +227,8 @@ function CalendarioPagos({ plan, calendario, focoId }: { plan: ReturnType<typeof
     if (!r.pago || !deuda) return;
     setOcupado(true);
     try {
-      await deshacerPagoDeuda(r.pago, deuda);
+      if (r.pago.tipoLinea) await deshacerPagoLinea(r.pago, filas.subcreditos, hoyDia);
+      else await deshacerPagoDeuda(r.pago, deuda);
       avisar('info', 'Pago deshecho: el dinero regresó a tu cuenta y el saldo de la deuda volvió a como estaba.');
       setAbierta(null);
     } catch (e) {

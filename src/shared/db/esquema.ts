@@ -57,6 +57,8 @@ export const TABLAS = {
       /** Asistente con IA (opcional, apagado por defecto). */
       iaActiva: col.bool(false),
       ultimaRevisionSemanal: col.diaOpc(),
+      /** Deuda que elegiste como prioridad para el pago extra (vacío = la estrategia decide). */
+      deudaPrioritaria: col.textoOpc(),
     },
   },
   parametros: {
@@ -197,6 +199,26 @@ export const TABLAS = {
       periodo: col.mesOpc(),
       /** Este pago la liquidó (se puede deshacer). */
       liquido: col.bool(false),
+      /** Línea con varios créditos: mensualidad de todos o liquidación de uno; ids de los créditos que tocó. */
+      tipoLinea: col.opcionOpc(['mensualidad', 'liquidacion'] as const),
+      subcreditos: col.jsonOpc<string[]>(),
+    },
+  },
+  /** Créditos dentro de una línea (apps de préstamos): cada uno con su mensualidad y su fin. */
+  subcreditos: {
+    indices: ['deudaId'],
+    columnas: {
+      deudaId: col.ref('deudas'),
+      nombre: col.texto(),
+      solicitado: col.diaOpc(),
+      mensualidad: col.centavos({ min: 0 }),
+      /** La X de "mensualidad X de N": la próxima por pagar. */
+      siguiente: col.entero({ min: 1, max: 600 }),
+      total: col.entero({ min: 1, max: 600 }),
+      faltaPagar: col.centavos({ min: 0 }),
+      /** Lo que cuesta liquidarlo hoy, si tu app te lo muestra (con descuento de intereses). */
+      paraLiquidar: col.centavosOpc({ min: 0 }),
+      liquidado: col.diaOpc(),
     },
   },
   movimientos: {

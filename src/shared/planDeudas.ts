@@ -24,6 +24,15 @@ export interface DeudaPlan {
    * Se simula sin interés y queda al final de la avalancha: el dinero extra rinde más en otra deuda.
    */
   interesesFijos?: boolean;
+  /** Pago programado de cada mes del plan (líneas con varios créditos que van terminando); reemplaza a pagoMinimo. */
+  calendario?: readonly Centavos[];
+  /** La elegiste como prioridad: recibe el pago extra antes que las demás. */
+  primero?: boolean;
+}
+
+/** Pago mínimo de una deuda en el mes m del plan (1 = el primero). */
+export function minimoEnMes(d: DeudaPlan, m: number): Centavos {
+  return d.calendario ? (d.calendario[m - 1] ?? 0) : d.pagoMinimo;
 }
 
 export interface OpcionesPlan {
@@ -99,6 +108,7 @@ function costoEfectivo(d: DeudaPlan, iva: number): number {
 
 function prioridad(estrategia: Estrategia, iva: number) {
   return (a: Estado, b: Estado): number => {
+    if (!!a.d.primero !== !!b.d.primero) return a.d.primero ? -1 : 1;
     if (estrategia === 'avalancha') {
       const dc = costoEfectivo(b.d, iva) - costoEfectivo(a.d, iva);
       if (dc !== 0) return dc;
@@ -145,12 +155,13 @@ export function simularPlan(deudas: readonly DeudaPlan[], presupuestoMensual: Ce
     // 2. Mínimos (en orden de prioridad, por si el presupuesto no alcanza).
     const soloMinimos = mes < (op.extraDesdeMes ?? 1);
     let disponible = soloMinimos
-      ? pendientes().reduce((a, s) => a + (aExacto(s.d.pagoMinimo) < s.saldo ? aExacto(s.d.pagoMinimo) : s.saldo), 0n)
+      ? pendientes().reduce((a, s) => a + (aExacto(minimoEnMes(s.d, mes)) < s.saldo ? aExacto(minimoEnMes(s.d, mes)) : s.saldo), 0n)
       : aExacto(presupuestoMensual);
     const ordenadas = pendientes().sort(prioridad(estrategia, op.ivaIntereses));
     for (const s of ordenadas) {
-      const p = [aExacto(s.d.pagoMinimo), s.saldo, disponible].reduce((a, b) => (a < b ? a : b));
-      if (p < aExacto(s.d.pagoMinimo) && p < s.saldo) advertencias.add('presupuestoMenorQueMinimos');
+      const min = aExacto(minimoEnMes(s.d, mes));
+      const p = [min, s.saldo, disponible].reduce((a, b) => (a < b ? a : b));
+      if (p < min && p < s.saldo) advertencias.add('presupuestoMenorQueMinimos');
       s.saldo -= p;
       s.pagado += p;
       disponible -= p;

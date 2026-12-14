@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DeudaDx } from '@shared/diagnostico';
 import { planDeSalida } from '@shared/salida';
+import { calendarioLinea, restantesDe } from '@shared/linea';
 import type { NuevaFila } from '@shared/db/esquema';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { useDatos } from '../datos';
@@ -32,9 +33,18 @@ export function usePlanSalida() {
   const esperar = perfil.extraDespuesColchon && (dx.mesesParaColchon ?? 0) > 0;
   const deudas = useMemo(() => deudasDx(filas), [filas]);
   const clases = useMemo(() => new Map(dx.deudas.map((d) => [d.id, d.clase])), [dx.deudas]);
+  // Líneas con varios créditos: su pago baja cada vez que termina un crédito.
+  const calendarios = useMemo(() => {
+    const m = new Map<string, number[]>();
+    for (const d of filas.deudas) {
+      const subs = filas.subcreditos.filter((s) => s.deudaId === d.id && !s.liquidado);
+      if (subs.length) m.set(d.id, calendarioLinea(subs.map((s) => ({ id: s.id, nombre: s.nombre, mensualidad: s.mensualidad, restantes: restantesDe(s.siguiente, s.total), faltaPagar: s.faltaPagar }))));
+    }
+    return m;
+  }, [filas.deudas, filas.subcreditos]);
   const plan = useMemo(
-    () => planDeSalida({ deudas, clases, extra, estrategia: perfil.estrategiaDeudas, mesesSoloMinimos: esperar ? dx.mesesParaColchon! : 0, mes: dx.mes, ivaIntereses: v.iva_intereses }),
-    [deudas, clases, extra, perfil.estrategiaDeudas, esperar, dx.mesesParaColchon, dx.mes, v.iva_intereses],
+    () => planDeSalida({ deudas, clases, extra, estrategia: perfil.estrategiaDeudas, mesesSoloMinimos: esperar ? dx.mesesParaColchon! : 0, mes: dx.mes, ivaIntereses: v.iva_intereses, calendarios, prioritaria: perfil.deudaPrioritaria }),
+    [deudas, clases, extra, perfil.estrategiaDeudas, esperar, dx.mesesParaColchon, dx.mes, v.iva_intereses, calendarios, perfil.deudaPrioritaria],
   );
   return { plan, extra, setExtra, sobrante, esperar, deudas };
 }
