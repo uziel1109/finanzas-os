@@ -33,7 +33,7 @@ interface Valor {
   dx: Diagnostico;
   /** Saldo actual de cada cuenta: el capturado más los movimientos posteriores. */
   saldos: Map<string, Centavos>;
-  libre: (ResultadoDisponible & { proximoCobro: string; fechaSaldos: string | null; sinDia: string[]; cobros: ReturnType<typeof cobrosDesde> | null }) | null;
+  libre: (ResultadoDisponible & { proximoCobro: string; fechaSaldos: string | null; sinDia: string[]; cobros: ReturnType<typeof cobrosDesde> | null; vales: Centavos }) | null;
 }
 
 const Ctx = createContext<Valor | null>(null);
@@ -113,7 +113,7 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
       ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && !g.diaCargo).map((g) => g.nombre),
       ...f.deudas.filter((d) => !d.liquidada && d.saldo > 0 && d.pagoMinimo > 0 && d.ambito === 'personal' && !(d.tipo === 'tarjeta' && d.totalero) && !d.diasPago?.length && !d.diaLimitePago).map((d) => d.acreedor),
     ];
-    libre = { ...r, proximoCobro: cobro, fechaSaldos: fechas.at(-1) ?? null, sinDia, cobros };
+    libre = { ...r, proximoCobro: cobro, fechaSaldos: fechas.at(-1) ?? null, sinDia, cobros, vales };
   }
   return { filas: f, dx, libre, saldos };
 }

@@ -196,6 +196,7 @@ function DineroLibre({ libre, actualizar }: { libre: NonNullable<ReturnType<type
             <li><span>− Reserva para súper y transporte</span><span className="num">{formatoMXN(libre.reserva)}</span></li>
             <li><span>Libre para gastar</span><span className="num">{formatoMXN(libre.libre)}</span></li>
           </ul>
+          {libre.vales > 0 && <p className="small libre-vales" data-testid="detalle-vales">Además tienes <b>{formatoMXN(libre.vales)}</b> en vales de despensa: úsalos para el súper y cuida tu efectivo.</p>}
           <ApartarColchon />
           {libre.sinDia.length > 0 && (
             <div className="notice warn" style={{ marginTop: 12 }} data-testid="pagos-sin-dia">

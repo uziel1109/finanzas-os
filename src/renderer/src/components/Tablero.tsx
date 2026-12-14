@@ -1,6 +1,6 @@
 // Tablero de Inicio: tus números clave de un vistazo. Arriba, lo que puedes gastar; abajo, tu próximo pago, lo que
 // debes (con cómo baja) y tu colchón. Cada uno te lleva a su pantalla al tocarlo.
-import { ChevronRight, CalendarClock, CreditCard, PiggyBank } from 'lucide-react';
+import { ChevronRight, CalendarClock, CreditCard, PiggyBank, ShoppingCart } from 'lucide-react';
 import { formatoMXN, type Centavos } from '@shared/dinero';
 import { diasEntre, fechasEnDias, hoy, mesDe, nombreMes, sumarDias } from '@shared/fechas';
 import type { Pagina } from '../App';
@@ -82,6 +82,9 @@ export function Tablero({ ir }: { ir: (p: Pagina) => void }) {
           {libre && <span className="tb-chip">Hasta el {fechaCorta(libre.proximoCobro)}</span>}
         </span>
         <b className="tb-grande" data-testid="libre-monto">{libre ? formatoMXN(libre.libre) : '—'}</b>
+        {libre && libre.vales > 0 && (
+          <span className="tb-vales" data-testid="libre-vales"><ShoppingCart size={15} aria-hidden="true" />Más {formatoMXN(libre.vales)} en vales para el súper</span>
+        )}
         {libre && (
           <span className="tb-barra" role="img" aria-label={`Libre: ${Math.round(libreP * 100)} % de tu dinero`}>
             <i className="si" style={{ flexGrow: Math.max(libreP, 0.001) }} />
@@ -92,7 +95,7 @@ export function Tablero({ ir }: { ir: (p: Pagina) => void }) {
           {libre ? (
             <>
               <span>{formatoMXN(libre.librePorDia)} al día</span>
-              <span>{libre.faltante > 0 ? `Te faltan ${formatoMXN(libre.faltante)}` : 'Pagos y súper ya apartados'}</span>
+              <span>{libre.faltante > 0 ? `Te faltan ${formatoMXN(libre.faltante)}` : libre.reserva > 0 ? 'Pagos y súper ya apartados' : 'Pagos ya apartados'}</span>
             </>
           ) : (
             <span>Agrega tus días de cobro</span>

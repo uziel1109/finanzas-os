@@ -254,6 +254,7 @@ try {
       await g('ingresos', { nombre: 'Sueldo', monto: 3000000, frecuencia: 'mensual', diasPago: [dia(2)] });
       await g('cuentas', { nombre: 'Débito', tipo: 'debito', saldoInicial: 2000000, fechaSaldoInicial: iso, saldoCapturado: `${iso} ${hoy.toTimeString().slice(0, 8)}` });
       await g('gastosFijos', { nombre: 'Renta inventada', categoria: 'vivienda', monto: 500000, diaCargo: dia(10) });
+      await g('cuentas', { nombre: 'Vales', tipo: 'debito', restringida: true, saldoInicial: 700000, fechaSaldoInicial: iso, saldoCapturado: `${iso} ${hoy.toTimeString().slice(0, 8)}` });
       await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
     });
     await p.reload();
@@ -261,6 +262,7 @@ try {
     const monto = async () => Number((await p.textContent('[data-testid=libre-monto]')).replace(/[^\d.]/g, ''));
     const antes = await monto();
     check(await p.isVisible('[data-testid=libre-barra]'), 'Inicio muestra en una barra a dónde va tu dinero');
+    check((await p.textContent('[data-testid=libre-vales]')).includes('$7,000.00'), 'Inicio muestra los vales aparte de lo que puedes gastar');
     check(await p.isVisible('[data-testid=ya-me-pagaron]'), 'Cerca del día de cobro pregunta si ya te depositaron');
     await p.click('[data-testid=ya-me-pagaron]');
     await p.waitForSelector('[data-testid=cobro-adelantado]');
