@@ -171,6 +171,7 @@ Estilo **Oscuro premium** (elegido entre tres propuestas). La escalera de cinco 
 - **iPhone** (hasta 600 px): una columna, tarjetas compactas, pestañas en una fila que se desliza, segmentados en cuadrícula, campos de 16 px (Safari no hace zoom), márgenes del notch y la isla dinámica, y barras más bajas en horizontal. Las pruebas web corren en iPhone 13 y iPhone SE (320 px) y fallan si alguna pantalla se sale del ancho.
 - **Componentes**: tarjetas, chips de estado, campos con `$` y `%`, interruptores, deslizador, control segmentado, avisos flotantes, anillo de progreso e ilustraciones vectoriales propias.
 - **Gráficas**: énfasis: lo importante en amarillo y el contexto en grises (avalancha en amarillo, bola de nieve en blanco; en las barras por partes, lo libre en amarillo), con leyenda, montos dentro de los bloques cuando caben, información al pasar el cursor y vista de tabla.
+- **Guía**: botón ? (barra superior y lateral, y en Tus datos) con "Qué es cada cosa", "Conceptos" y "Novedades". Se abre sola la primera vez y cada vez que hay novedades sin ver; "Ver" lleva a lo nuevo y lo resalta. Para anunciar algo nuevo, agrega una entrada al principio de `NOVEDADES` en `src/renderer/src/ayuda/contenido.ts`.
 - **Movimiento**: entradas suaves y un pulso en "Estás aquí"; se apagan con "reducir movimiento" del sistema.
 
 Los tokens y componentes viven en `src/renderer/src/styles.css`.

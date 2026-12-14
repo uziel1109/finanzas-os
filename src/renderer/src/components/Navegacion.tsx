@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight, Calculator, CalendarCheck, ChartLine, ClipboardCheck, CreditCard, Database, Droplets, Ellipsis, Home, Landmark, Lock, Monitor, Moon,
   Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Sun, Target, TrendingUp, Wallet, X, type LucideIcon,
+  CircleHelp,
 } from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import { MarcaCompleta, Logo } from './Marca';
@@ -34,6 +35,7 @@ interface Props {
   ir: (p: Pagina, paso?: number | null) => void;
   etapa: number;
   escritorio: boolean;
+  abrirGuia: () => void;
 }
 
 function Segmentos({ etapa }: { etapa: number }) {
@@ -48,7 +50,7 @@ function Segmentos({ etapa }: { etapa: number }) {
 
 const grupos = (items: ItemNav[]) => [...new Set(items.map((i) => i.grupo))];
 
-export function BarraLateral({ items, pagina, ir, etapa, escritorio }: Props) {
+export function BarraLateral({ items, pagina, ir, etapa, escritorio, abrirGuia }: Props) {
   return (
     <nav className="side" aria-label="Secciones">
       <MarcaCompleta />
@@ -83,6 +85,7 @@ export function BarraLateral({ items, pagina, ir, etapa, escritorio }: Props) {
           <span>Tus datos no salen de este {escritorio ? 'equipo' : 'dispositivo'}. Sin conexión a internet.</span>
         </div>
         <div className="foot-row">
+          <button className="btn ghost sm guia-btn" onClick={abrirGuia} data-testid="abrir-guia" aria-label="Guía: qué es cada cosa"><CircleHelp size={17} aria-hidden="true" /><span>Guía</span></button>
           <span className="version">v{__APP_VERSION__}</span>
         </div>
       </div>
@@ -91,7 +94,7 @@ export function BarraLateral({ items, pagina, ir, etapa, escritorio }: Props) {
 }
 
 
-export function BarraSuperior({ etapa, ir }: { etapa: number; ir: (p: Pagina, paso?: number | null) => void }) {
+export function BarraSuperior({ etapa, ir, abrirGuia }: { etapa: number; ir: (p: Pagina, paso?: number | null) => void; abrirGuia: () => void }) {
   return (
     <header className="topbar">
       <div className="brand-mark"><Logo size={16} /></div>
@@ -100,6 +103,7 @@ export function BarraSuperior({ etapa, ir }: { etapa: number; ir: (p: Pagina, pa
         <b>{etapa}</b>
         {ETAPAS[etapa].nombre}
       </button>
+      <button className="topbar-guia" onClick={abrirGuia} aria-label="Guía: qué es cada cosa" data-testid="abrir-guia-movil"><CircleHelp size={20} aria-hidden="true" /></button>
     </header>
   );
 }

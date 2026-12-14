@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Encabezado } from '../components/Comun';
-import { Database, Download, FileJson, FileUp, KeyRound, Palette, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
+import { BookOpen, Database, Download, FileJson, FileUp, KeyRound, Palette, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { formatoFechaHora, hoy } from '@shared/fechas';
 import { cifrarRespaldo, descifrarRespaldo, EXTENSION_RESPALDO, nombreArchivo, validarContrasena } from '@shared/respaldo';
 import type { Volcado } from '@shared/db/localdb';
@@ -34,7 +34,7 @@ function useTarea(): [boolean, Tarea] {
   return [ocupado, tarea];
 }
 
-export function Datos() {
+export function Datos({ abrirGuia }: { abrirGuia: (t: 'guia' | 'novedades') => void }) {
   const { perfil } = useDatos();
   const escritorio = api.plataforma() === 'desktop';
   const [carpeta, setCarpeta] = useState<string | null>(null);
@@ -108,6 +108,19 @@ export function Datos() {
         </section>
 
       </div>
+
+      <section className="card" aria-labelledby="t-guia-datos">
+        <div className="card-head">
+          <div className="card-title">
+            <span className="icon-badge"><BookOpen size={18} aria-hidden="true" /></span>
+            <div><h2 id="t-guia-datos">Guía</h2><p className="desc">Qué es cada cosa y lo nuevo de cada versión.</p></div>
+          </div>
+        </div>
+        <div className="row">
+          <button className="btn" onClick={() => abrirGuia('guia')} data-testid="datos-guia"><BookOpen size={16} aria-hidden="true" />Qué es cada cosa</button>
+          <button className="btn" onClick={() => abrirGuia('novedades')} data-testid="datos-novedades"><Sparkles size={16} aria-hidden="true" />Novedades</button>
+        </div>
+      </section>
 
       <SeccionVersion />
       <SeccionPin />

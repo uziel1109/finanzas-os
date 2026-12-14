@@ -30,6 +30,7 @@ export function Seccion({ id, titulo, icono: I, resumen, abierta = false, childr
         localStorage.setItem(clave, o ? '1' : '0');
       }}
       id={domId}
+      data-seccion={id}
       data-testid={testid ?? `seccion-${id}`}
     >
       <summary className="sec-head">

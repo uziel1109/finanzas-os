@@ -39,7 +39,7 @@ async function abrir() {
   // Las pruebas ven todas las secciones abiertas (en uso normal, cada sección recuerda si la cerraste).
   await win.waitForLoadState('domcontentloaded');
   if (!(await win.evaluate(() => localStorage.getItem('finanzasos-detalle')))) {
-    await win.evaluate(() => localStorage.setItem('finanzasos-detalle', 'abierto'));
+    await win.evaluate(() => { localStorage.setItem('finanzasos-detalle', 'abierto'); localStorage.setItem('finanzasos-novedades', '9999'); });
     await win.reload();
   }
   return { app, win };

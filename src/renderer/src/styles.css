@@ -1137,3 +1137,41 @@ body { background: var(--bg); }
 
 /* Explicaciones bajo los títulos: una sola idea corta, en tono discreto. */
 .page .card-head .desc:not(.desc-dato) { font-size: 13px; color: var(--ink-3); }
+
+/* ---------- Guía ---------- */
+.guia-fondo { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 20px; animation: entrar 0.18s ease-out both; }
+.guia { width: min(720px, 100%); max-height: min(88vh, 900px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-3); outline: none; animation: subir 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.guia-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 10px; }
+.guia-head h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; }
+.guia-head h2 svg { color: var(--brand); }
+.guia-tabs { margin: 0 20px 6px; }
+.guia-cuerpo { overflow-y: auto; padding: 8px 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+.guia-grupo { display: flex; flex-direction: column; gap: 8px; }
+.guia-grupo > h3 { color: var(--ink-3); margin: 6px 0 0; }
+.guia-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.guia-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.guia-txt b { font-size: 15px; }
+.guia-que { font-size: 14px; color: var(--ink-2); }
+.guia-txt ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-3); }
+.guia-conceptos { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.guia-conceptos > div { padding: 12px 14px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.guia-conceptos dt { font-weight: 700; color: var(--brand); }
+.guia-conceptos dd { margin: 4px 0 0; color: var(--ink-2); font-size: 14px; }
+.guia-btn { min-height: 36px; padding: 0 10px; }
+.topbar-guia { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); display: grid; place-items: center; cursor: pointer; flex: none; }
+@media (max-width: 1179px) and (min-width: 900px) { .guia-btn span { display: none; } }
+@media (max-width: 600px) {
+  .guia-fondo { padding: 0; place-items: end stretch; }
+  .guia { width: 100%; max-height: 92vh; border-radius: 24px 24px 0 0; }
+  .guia-item { grid-template-columns: auto minmax(0, 1fr); }
+  .guia-item > .btn { grid-column: 2; justify-self: start; }
+}
+.resaltado { outline: 3px solid var(--brand); outline-offset: 4px; border-radius: var(--r-lg); animation: resaltar 1s ease-in-out 3; }
+@keyframes resaltar { 0%, 100% { outline-color: var(--brand); } 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .resaltado { animation: none; } }
+@media (max-width: 600px) {
+  .guia-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 16px 6px; }
+  .guia-tabs button { font-size: 12.5px; padding: 0 4px; white-space: normal; line-height: 1.15; }
+  .guia-tabs button svg { display: none; }
+  .guia-head, .guia-cuerpo { padding-left: 16px; padding-right: 16px; }
+}

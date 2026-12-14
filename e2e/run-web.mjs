@@ -40,7 +40,7 @@ const browser = await pw[browserName].launch();
 const nuevoContexto = browser.newContext.bind(browser);
 browser.newContext = async (opciones) => {
   const c = await nuevoContexto(opciones);
-  await c.addInitScript(() => localStorage.setItem('finanzasos-detalle', 'abierto'));
+  await c.addInitScript(() => { localStorage.setItem('finanzasos-detalle', 'abierto'); localStorage.setItem('finanzasos-novedades', '9999'); });
   return c;
 };
 let failures = 0;
@@ -298,6 +298,39 @@ try {
     await p.waitForSelector('[data-testid=colchon-resumen]:has-text("Sin colchón")');
     const fin = await monto();
     check(fin === antes, `Sacar todo deja el colchón en cero (${antes} → ${fin})`);
+    check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+
+  console.log('\n▶ Guía: se abre sola con novedades, se abre con ? y "Ver" lleva a lo nuevo (iPhone)');
+  {
+    const ctx = await nuevoContexto({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(base);
+    check(await p.waitForSelector('[data-testid=guia]', { timeout: 15000 }).then(() => true, () => false), 'La primera vez se abre la guía sola');
+    check(await p.isVisible('[data-testid=guia-movimientos]'), 'Explica para qué sirve cada pantalla');
+    await p.click('[data-testid=guia-cerrar]');
+    // Datos inventados y un diagnóstico completo, como alguien que ya usaba la app y acaba de actualizar.
+    await p.evaluate(async () => {
+      const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
+      await g('ingresos', { nombre: 'Sueldo', monto: 1500000, frecuencia: 'quincenal', diasPago: [15, 30] });
+      await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
+      localStorage.setItem('finanzasos-novedades', '2000-01-01');
+    });
+    await p.reload();
+    check(await p.waitForSelector('[data-testid=guia-tab-novedades][aria-selected=true]', { timeout: 15000 }).then(() => true, () => false), 'Al actualizar se abre sola en Novedades');
+    await p.locator('[data-testid=novedad-ver]').first().click();
+    check(await p.waitForSelector('[data-testid=tablero].resaltado', { timeout: 8000 }).then(() => true, () => false), '"Ver" lleva a lo nuevo y lo resalta');
+    await p.reload();
+    await p.waitForSelector('[data-testid=tablero]');
+    check(!(await p.isVisible('[data-testid=guia]')), 'Ya vista, no se vuelve a abrir sola');
+    await p.click('[data-testid=abrir-guia-movil]');
+    await p.click('[data-testid=guia-tab-conceptos]');
+    check((await p.textContent('[data-testid=guia]')).includes('Colchón'), 'Con ? se abre cuando quieras, con los conceptos');
+    const w = await p.evaluate(() => { const g = document.querySelector('[data-testid=guia]'); return g.scrollWidth - g.clientWidth; });
+    check(w <= 1, 'La guía cabe en el ancho del iPhone');
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
     await ctx.close();
   }

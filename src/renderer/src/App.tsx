@@ -20,6 +20,8 @@ import { AsistenteIa } from './pages/AsistenteIa';
 import { ToastProvider } from './components/Toasts';
 import { Bloqueo } from './components/Bloqueo';
 import { BarraInferior, BarraLateral, BarraSuperior, ICONOS, type ItemNav } from './components/Navegacion';
+import { Guia, resaltar, type PestanaGuia } from './ayuda/Guia';
+import { ULTIMA_NOVEDAD } from './ayuda/contenido';
 import { useAvisosParametros, useDatos } from './datos';
 import { useEtapa } from './diagnostico/contexto';
 import { api } from './api';
@@ -39,6 +41,13 @@ export function App() {
   const [paso, setPaso] = useState<number | null>(null);
   const [visita, setVisita] = useState(0);
   const { perfil } = useDatos();
+  // Guía: se abre sola cuando hay novedades que no has visto (o la primera vez) y con ? cuando quieras.
+  const vistoAntes = useRef<string | null>(localStorage.getItem('finanzasos-novedades'));
+  const [guia, setGuia] = useState<PestanaGuia | null>(() => (vistoAntes.current === null ? (perfil.diagnosticoCompleto ? 'novedades' : 'guia') : vistoAntes.current < ULTIMA_NOVEDAD ? 'novedades' : null));
+  const cerrarGuia = useCallback(() => {
+    setGuia(null);
+    localStorage.setItem('finanzasos-novedades', ULTIMA_NOVEDAD);
+  }, []);
   const etapa = useEtapa().etapa;
   const avisos = useAvisosParametros();
   const main = useRef<HTMLElement>(null);
@@ -109,8 +118,8 @@ export function App() {
   return (
     <ToastProvider>
       <div className="app">
-        <BarraLateral items={items} pagina={pagina} ir={ir} etapa={etapa} escritorio={api.plataforma() === 'desktop'} />
-        <BarraSuperior etapa={etapa} ir={ir} />
+        <BarraLateral items={items} pagina={pagina} ir={ir} etapa={etapa} escritorio={api.plataforma() === 'desktop'} abrirGuia={() => setGuia('guia')} />
+        <BarraSuperior etapa={etapa} ir={ir} abrirGuia={() => setGuia('guia')} />
         <main className="main" ref={main}>
           {nueva && (
             <div className="aviso-version" role="status" data-testid="aviso-version">
@@ -136,9 +145,19 @@ export function App() {
           {pagina === 'simInversion' && <SimuladorInversion />}
           {pagina === 'asistente' && <AsistenteIa ir={ir} />}
           {pagina === 'parametros' && <ParametrosPage />}
-          {pagina === 'datos' && <Datos />}
+          {pagina === 'datos' && <Datos abrirGuia={(t) => setGuia(t)} />}
         </main>
         <BarraInferior items={items} pagina={pagina} ir={ir} />
+        {guia && (
+          <Guia
+            pestana={guia}
+            items={items}
+            vistoAntes={vistoAntes.current}
+            cerrar={cerrarGuia}
+            irA={(p) => { cerrarGuia(); ir(p); }}
+            verNovedad={(n) => { cerrarGuia(); if (n.pagina) ir(n.pagina); resaltar(n); }}
+          />
+        )}
       </div>
     </ToastProvider>
   );
