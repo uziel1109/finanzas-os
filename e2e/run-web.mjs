@@ -244,7 +244,7 @@ try {
       const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDate(); };
       const hoy = new Date(); const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
       await g('ingresos', { nombre: 'Sueldo', monto: 3000000, frecuencia: 'mensual', diasPago: [dia(2)] });
-      await g('cuentas', { nombre: 'Débito', tipo: 'debito', saldoInicial: 2000000, fechaSaldoInicial: iso });
+      await g('cuentas', { nombre: 'Débito', tipo: 'debito', saldoInicial: 2000000, fechaSaldoInicial: iso, saldoCapturado: `${iso} ${hoy.toTimeString().slice(0, 8)}` });
       await g('gastosFijos', { nombre: 'Renta inventada', categoria: 'vivienda', monto: 500000, diaCargo: dia(10) });
       await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
     });
@@ -263,6 +263,11 @@ try {
     await p.click('[data-testid=cobro-adelantado] button');
     await p.waitForSelector('[data-testid=ya-me-pagaron]');
     check((await monto()) === antes, '"Aún no me pagan" lo regresa');
+    await p.click('[data-testid=apartar-colchon]');
+    await p.fill('[data-testid=colchon-monto]', '3,000');
+    await p.click('[data-testid=colchon-guardar]');
+    await p.waitForSelector('[data-testid=colchon-resumen]:has-text("$3,000.00")');
+    check(antes - (await monto()) === 3000, 'Apartar el colchón lo quita del dinero para gastar');
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
     await ctx.close();
   }

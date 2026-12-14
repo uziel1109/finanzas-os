@@ -11,6 +11,7 @@ import { CampoAdornado } from '../components/Campos';
 import { Etiqueta } from '../components/Etiqueta';
 import { QueHacer } from '../deudas/QueHacer';
 import { YaMePagaron } from '../components/YaMePagaron';
+import { ApartarColchon } from '../components/ApartarColchon';
 import { diasDesde } from '../lib/tiempo';
 
 const ALTURAS = [42, 55, 68, 82, 100];
@@ -234,6 +235,7 @@ function DineroLibre({ libre, actualizar }: { libre: NonNullable<ReturnType<type
             <li><span>− Reserva para súper y transporte</span><span className="num">{formatoMXN(libre.reserva)}</span></li>
             <li><span>Libre para gastar</span><span className="num">{formatoMXN(libre.libre)}</span></li>
           </ul>
+          <ApartarColchon />
           {libre.sinDia.length > 0 && (
             <div className="notice warn" style={{ marginTop: 12 }} data-testid="pagos-sin-dia">
               <p className="small">
