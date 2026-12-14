@@ -146,3 +146,62 @@ export function instruccionesSalida(plan: PlanSalida, mesesSoloMinimos: number):
   });
   return { mes: sumarMeses(plan.inicio, k - 1), mesesColchon: Math.max(0, mesesSoloMinimos), extra: Math.max(0, extraTotal), foco, deudas: orden, cascada, totalLiberado: plan.pagoMensual };
 }
+
+// ---------------------------------------------------------------------------------------------------------
+// Calendario de pagos de un mes del plan: cuánto le pagas a cada deuda y qué día (las quincenales, en dos pagos).
+
+export interface CalendarioDeuda {
+  periodicidad: 'semanal' | 'quincenal' | 'mensual';
+  /** Días del mes en que se paga (vacío si no lo capturaste). */
+  dias: readonly number[];
+}
+
+export interface PagoProgramado {
+  id: string;
+  nombre: string;
+  /** Día del mes (null si no tiene día capturado o es semanal). */
+  dia: number | null;
+  monto: Centavos;
+  minimo: Centavos;
+  extra: Centavos;
+  fijo: boolean;
+  semanal: boolean;
+}
+
+export interface PagosDelMes {
+  mes: Mes;
+  pagos: PagoProgramado[];
+  total: Centavos;
+  obligatorio: Centavos;
+  extra: Centavos;
+}
+
+/** Pagos del mes n del plan (1 = el primero), con su día. Coinciden con la simulación del plan. */
+export function pagosDelMes(plan: PlanSalida, n: number, calendario: ReadonlyMap<string, CalendarioDeuda>): PagosDelMes {
+  const det = plan.elegido.detalle?.[n - 1];
+  const pagos: PagoProgramado[] = [];
+  for (const p of det?.pagos ?? []) {
+    if (p.pago <= 0) continue;
+    const d = plan.deudas.find((x) => x.id === p.id)!;
+    const minimo = Math.min(d.pagoMinimo, p.pago);
+    const extra = p.pago - minimo;
+    const cal = calendario.get(p.id);
+    const base = { id: p.id, nombre: d.nombre, fijo: !!d.interesesFijos, semanal: cal?.periodicidad === 'semanal' };
+    const dias = [...(cal?.dias ?? [])].sort((a, b) => a - b);
+    if (cal?.periodicidad === 'quincenal' && dias.length >= 2) {
+      const mitad = (x: Centavos) => Math.round(x / 2);
+      pagos.push({ ...base, dia: dias[0], monto: mitad(p.pago), minimo: mitad(minimo), extra: mitad(p.pago) - mitad(minimo) });
+      pagos.push({ ...base, dia: dias[1], monto: p.pago - mitad(p.pago), minimo: minimo - mitad(minimo), extra: p.pago - mitad(p.pago) - (minimo - mitad(minimo)) });
+    } else {
+      pagos.push({ ...base, dia: cal?.periodicidad === 'semanal' ? null : (dias[0] ?? null), monto: p.pago, minimo, extra });
+    }
+  }
+  pagos.sort((a, b) => (a.dia ?? 99) - (b.dia ?? 99));
+  return {
+    mes: sumarMeses(plan.inicio, n - 1),
+    pagos,
+    total: sumar(pagos.map((x) => x.monto)),
+    obligatorio: sumar(pagos.map((x) => x.minimo)),
+    extra: sumar(pagos.map((x) => x.extra)),
+  };
+}

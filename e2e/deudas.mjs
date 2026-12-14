@@ -36,6 +36,7 @@ export async function planSalida(page, { leerDescarga, shots, prefijo }) {
   check((await texto('[data-testid=libera]')).includes('dejas de pagar $2,500.00 al mes'), 'Dice cuánto dinero liberas al mes al liquidarla');
   check(await page.isVisible('[data-testid=qh-colchon]'), 'Avisa que primero juntas el colchón y desde cuándo empieza el pago extra');
   check((await texto('[data-testid=qh-cascada]')).includes('quedan libres $6,500.00 al mes'), 'Al terminar, liberas todo el pago mensual');
+  check((await texto('[data-testid=total-mes]')).includes('$2,500.00'), 'El calendario del primer mes suma los pagos (mientras juntas el colchón, solo el mínimo)');
   await shot('20-deudas-plan');
 
   console.log('▶ Tus deudas');

@@ -939,3 +939,11 @@ button, a, select, input, summary { -webkit-tap-highlight-color: transparent; to
 .aviso-version { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); background: var(--deep); color: var(--on-deep); font-weight: 600; font-size: 14px; box-shadow: var(--shadow-2); }
 .aviso-version span { flex: 1; min-width: 160px; }
 .sheet-version { text-align: center; margin-top: 14px; }
+.qh-sub { display: flex; align-items: center; gap: 8px; }
+.qh-cal ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.qh-cal li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface); }
+.qh-cal li:first-child { border-top: 0; }
+.qh-cal li.foco { background: var(--brand-soft); }
+.qh-cal li.total { background: var(--surface-2); }
+.qh-dia { font-weight: 700; color: var(--brand-ink); font-size: 14px; }
+@media (max-width: 600px) { .qh-cal li { grid-template-columns: 64px minmax(0, 1fr) auto; padding: 10px 12px; } .qh-cal .qh-monto { font-size: 15px; } }

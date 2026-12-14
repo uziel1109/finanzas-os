@@ -9,7 +9,7 @@ import { sumarMeses } from '@shared/fechas';
 import { valores } from '@shared/parametros';
 import { simularDeuda, simularPlan } from '@shared/planDeudas';
 import { eventosDeudas, generarIcs, proximosRecordatorios, reglaMensual } from '@shared/recordatorios';
-import { instruccionesSalida, planDeSalida } from '@shared/salida';
+import { instruccionesSalida, pagosDelMes, planDeSalida } from '@shared/salida';
 
 const v = valores();
 const op = { ivaIntereses: v.iva_intereses };
@@ -201,5 +201,38 @@ describe('qué hacer con cada deuda', () => {
     const q = instruccionesSalida(planDeSalida({ ...base, extra: 0, mesesSoloMinimos: 0 }), 0);
     expect(q.foco).toBeNull();
     expect(q.deudas.every((d) => d.accion !== 'foco')).toBe(true);
+  });
+});
+
+describe('pagos del mes con su día', () => {
+  const deudas = [
+    deuda({ id: 'pres', acreedor: 'Préstamo personal', tipo: 'prestamoPersonal', saldo: pesos(40000), tasaAnual: 0.5, pagoMinimo: pesos(5000), interesesFijos: true }),
+    deuda({ id: 'nom', acreedor: 'Crédito de nómina', tipo: 'nomina', saldo: pesos(30000), tasaAnual: 0.3, pagoMinimo: pesos(1000), periodicidad: 'quincenal' }),
+  ];
+  const clases = new Map([['pres', 'toxica' as const], ['nom', 'cara' as const]]);
+  const plan = planDeSalida({ deudas, clases, extra: pesos(3000), estrategia: 'avalancha', mesesSoloMinimos: 0, mes: '2026-12', ivaIntereses: v.iva_intereses });
+  const cal = new Map([
+    ['pres', { periodicidad: 'mensual' as const, dias: [1] }],
+    ['nom', { periodicidad: 'quincenal' as const, dias: [30, 15] }],
+  ]);
+
+  it('el préstamo de pago fijo conserva su pago el día 1; el extra va a la otra, en dos quincenas', () => {
+    const m = pagosDelMes(plan, 1, cal);
+    expect(m.mes).toBe('2027-01');
+    expect(m.pagos.map((p) => [p.dia, p.nombre, p.monto])).toEqual([
+      [1, 'Préstamo personal', pesos(5000)],
+      [15, 'Crédito de nómina', pesos(2500)],
+      [30, 'Crédito de nómina', pesos(2500)],
+    ]);
+    expect(m.pagos[0]).toMatchObject({ fijo: true, extra: 0 });
+    expect(m.pagos[1]).toMatchObject({ minimo: pesos(1000), extra: pesos(1500) });
+    expect(m).toMatchObject({ total: pesos(10000), obligatorio: pesos(7000), extra: pesos(3000) });
+    expect(m.total).toBe(plan.pagoMensual);
+  });
+
+  it('sin día capturado el pago queda sin día', () => {
+    const m = pagosDelMes(plan, 1, new Map());
+    expect(m.pagos.every((p) => p.dia === null)).toBe(true);
+    expect(m.total).toBe(pesos(10000));
   });
 });

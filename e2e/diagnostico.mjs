@@ -81,7 +81,8 @@ export async function diagnosticoGuiado(page, { shots, prefijo }) {
   await page.waitForSelector('[data-testid=dinero-libre]');
   check((await page.locator('[aria-current=step]').textContent()).includes('Estabilizar'), 'La escalera marca la etapa Estabilizar');
   check((await page.textContent('[data-testid=inicio-flujo]')) === '$4,000.00', 'Inicio muestra el sobrante mensual');
-  check((await page.textContent('[data-testid=foco-inicio]')).includes('Paga $6,500.00 a Tarjeta'), 'Inicio dice a qué deuda pagarle y cuánto');
+  const foco = await page.textContent('[data-testid=foco-inicio]');
+  check(foco.includes('Paga $6,500.00 al mes a') && foco.includes('Tarjeta'), 'Inicio dice a qué deuda pagarle y cuánto');
   await page.fill('[data-testid=me-alcanza]', '1');
   check(/^(Sí|No)\./.test(await page.textContent('[data-testid=me-alcanza-respuesta]')), '"¿Me alcanza?" responde');
   await page.fill('[data-testid=me-alcanza]', '9,999,999');

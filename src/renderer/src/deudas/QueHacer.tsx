@@ -1,10 +1,10 @@
 // "Qué hacer con tus deudas": a cuál mandarle el pago extra, a cuáles solo el mínimo y cuánto dinero liberas al mes
 // cada vez que liquidas una. Sale de la misma simulación del plan, así que coincide con sus fechas.
 import { useMemo } from 'react';
-import { ArrowRight, CircleCheck, Lock, PiggyBank, Target, TriangleAlert } from 'lucide-react';
+import { ArrowRight, CalendarDays, CircleCheck, Lock, PiggyBank, Target, TriangleAlert } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { nombreMes } from '@shared/fechas';
-import { instruccionesSalida, type InstruccionDeuda } from '@shared/salida';
+import { instruccionesSalida, pagosDelMes, type CalendarioDeuda, type InstruccionDeuda } from '@shared/salida';
 import type { Ir } from '../App';
 import { useDatos } from '../datos';
 import { useDiagnostico } from '../diagnostico/contexto';
@@ -24,6 +24,16 @@ export function useInstrucciones() {
   return { ...s, q };
 }
 
+type FilaDeuda = ReturnType<typeof useDiagnostico>['filas']['deudas'][number];
+const diasDe = (d: FilaDeuda | undefined) => (d?.diasPago?.length ? d.diasPago : d?.diaLimitePago ? [d.diaLimitePago] : []);
+const cuandoPaga = (d: FilaDeuda | undefined) => {
+  const dias = diasDe(d);
+  if (d?.periodicidad === 'semanal') return 'cada semana';
+  if (!dias.length) return 'en su fecha (captura el día en el diagnóstico)';
+  if (d?.periodicidad === 'quincenal' && dias.length >= 2) return `los días ${dias.join(' y ')}`;
+  return `el día ${dias[0]} de cada mes`;
+};
+
 function cadaQuincena(id: string, monto: number, quincenales: Set<string>) {
   return quincenales.has(id) ? ` (${formatoMXN(Math.round(monto / 2))} cada quincena)` : '';
 }
@@ -38,9 +48,13 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
   const f = q.foco;
   const otras = q.deudas.filter((d) => d !== f);
   const avalancha = perfil.estrategiaDeudas === 'avalancha';
+  const fila = (id: string) => filas.deudas.find((x) => x.id === id);
+  const calendario = new Map<string, CalendarioDeuda>(filas.deudas.map((d) => [d.id, { periodicidad: d.periodicidad, dias: diasDe(d) }]));
+  // El primer mes del plan (normalmente el mes que entra): lo que pagas, a quién y qué día.
+  const delMes = pagosDelMes(plan, 1, calendario);
 
   const motivo = (d: InstruccionDeuda) => {
-    if (d.accion === 'fijo') return `Sus intereses ya vienen en el saldo: adelantarle no te ahorra nada. Paga puntual; termina en ${mes(d.fecha)}.`;
+    if (d.accion === 'fijo') return `Sigue pagándole lo de siempre. Sus intereses ya vienen en el saldo: adelantarle no te ahorra nada. Termina en ${mes(d.fecha)}.`;
     const porque = f ? (avalancha ? `Cuesta menos que ${f.nombre} (${formatoPorcentaje(costo.get(d.id) ?? 0)} contra ${formatoPorcentaje(costo.get(f.id) ?? 0)} al año)` : `Debes más que en ${f.nombre}`) : 'Por ahora no hay pago extra';
     return `${porque}. Le toca después: la liquidas en ${mes(d.fecha)}.`;
   };
@@ -53,7 +67,9 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
         </div>
         {f ? (
           <p className="qh-linea" data-testid="foco-inicio">
-            Paga <b>{formatoMXN(f.pago)}</b> a <b>{f.nombre}</b> y {otras.length ? <>solo el mínimo a {otras.length === 1 ? otras[0].nombre : `las otras ${otras.length}`}</> : 'nada más'}. La liquidas en <b>{mes(f.fecha)}</b> y dejas de pagar <b>{formatoMXN(f.minimo)} al mes</b>.
+            Paga <b>{formatoMXN(f.pago)}</b> al mes a <b>{f.nombre}</b>
+            {otras.length > 0 && otras.length <= 2 ? <> y lo de siempre a {otras.map((o, i) => <span key={o.id}>{i > 0 ? ' y ' : ''}<b>{o.nombre}</b> ({formatoMXN(o.pago)})</span>)}</> : otras.length > 2 ? <> y lo de siempre a las otras {otras.length}</> : null}
+            . La liquidas en <b>{mes(f.fecha)}</b> y dejas de pagar <b>{formatoMXN(f.minimo)} al mes</b>.
           </p>
         ) : (
           <p className="qh-linea">Paga el mínimo de cada una a tiempo. Para acelerar necesitas un pago extra: búscalo en tus gastos fijos o en tu dinero recuperable.</p>
@@ -93,8 +109,31 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
         <div className="qh-foco" data-testid="foco-deuda">
           <span className="micro">Enfócate en</span>
           <div className="qh-foco-n">{f.nombre}</div>
-          <p>Págale <b data-testid="foco-pago">{formatoMXN(f.pago)}</b> al mes{cadaQuincena(f.id, f.pago, quincenales)}: {formatoMXN(f.minimo)} de mínimo + {formatoMXN(f.extra)} extra.</p>
+          <p>Págale <b data-testid="foco-pago">{formatoMXN(f.pago)}</b> al mes{cadaQuincena(f.id, f.pago, quincenales)} {cuandoPaga(fila(f.id))}: {formatoMXN(f.minimo)} de mínimo + {formatoMXN(f.extra)} extra.</p>
           <p className="qh-libera" data-testid="libera">La liquidas en <b>{mes(f.fecha)}</b> y dejas de pagar <b>{formatoMXN(f.minimo)} al mes</b>. Ese dinero pasa a tu siguiente deuda.</p>
+        </div>
+      )}
+
+      {delMes.pagos.length > 0 && (
+        <div className="qh-cal" data-testid="pagos-mes">
+          <h3 className="qh-sub" style={{ marginTop: 16 }}><CalendarDays size={16} aria-hidden="true" /> Tus pagos de {mes(delMes.mes)}</h3>
+          <ul>
+            {delMes.pagos.map((p, i) => (
+              <li key={`${p.id}-${i}`} className={f && p.id === f.id ? 'foco' : ''}>
+                <span className="qh-dia">{p.semanal ? 'Cada semana' : p.dia ? `Día ${p.dia}` : 'Sin día'}</span>
+                <span className="qh-txt">
+                  <b>{p.nombre}</b>
+                  <span className="small muted">{p.fijo ? 'Pago fijo de siempre' : p.extra > 0 ? `${formatoMXN(p.minimo)} de mínimo + ${formatoMXN(p.extra)} extra` : 'Solo el mínimo'}</span>
+                </span>
+                <b className="display num qh-monto">{formatoMXN(p.monto)}</b>
+              </li>
+            ))}
+            <li className="total" data-testid="total-mes">
+              <span className="qh-dia">Total</span>
+              <span className="qh-txt"><b>A tus deudas en {mes(delMes.mes)}</b><span className="small muted">{formatoMXN(delMes.obligatorio)} de pagos obligatorios{delMes.extra > 0 ? ` + ${formatoMXN(delMes.extra)} extra (tu sobrante)` : ''}</span></span>
+              <b className="display num qh-monto">{formatoMXN(delMes.total)}</b>
+            </li>
+          </ul>
         </div>
       )}
 
@@ -103,7 +142,7 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
           {otras.map((d) => (
             <li key={d.id}>
               <span className={`chip ${d.accion === 'fijo' ? '' : 'ok'}`}>{d.accion === 'fijo' ? <Lock aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}{d.accion === 'fijo' ? 'Pago fijo' : 'Solo el mínimo'}</span>
-              <div className="qh-txt"><b>{d.nombre}</b><span className="small muted">{motivo(d)}</span></div>
+              <div className="qh-txt"><b>{d.nombre}</b><span className="small">Págale <b>{formatoMXN(d.pago)} al mes</b>{cadaQuincena(d.id, d.pago, quincenales)} {cuandoPaga(fila(d.id))}.</span><span className="small muted">{motivo(d)}</span></div>
               <span className="display num qh-monto">{formatoMXN(d.pago)}<span className="small faint">/mes</span>{quincenales.has(d.id) && <span className="small faint" style={{ display: 'block' }}>{formatoMXN(Math.round(d.pago / 2))} c/quincena</span>}</span>
             </li>
           ))}
