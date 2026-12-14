@@ -59,6 +59,8 @@ export const TABLAS = {
       ultimaRevisionSemanal: col.diaOpc(),
       /** Deuda que elegiste como prioridad para el pago extra (vacío = la estrategia decide). */
       deudaPrioritaria: col.textoOpc(),
+      /** Día de cobro que ya te depositaron antes de tiempo: el dinero libre y la quincena cuentan hasta el siguiente. */
+      cobroAdelantado: col.diaOpc(),
     },
   },
   parametros: {

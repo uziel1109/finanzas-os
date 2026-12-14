@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { CalendarCheck, CalendarClock, CircleCheck, Repeat, Star, Wallet } from 'lucide-react';
 import { formatoMXN, sumar } from '@shared/dinero';
-import { fechasEnDias, formatoFecha, hoy, proximoCobro, sumarDias, ultimoDia } from '@shared/fechas';
+import { cobrosDesde, fechasEnDias, formatoFecha, hoy, proximoCobro, sumarDias, ultimoDia } from '@shared/fechas';
 import { planQuincena } from '@shared/quincena';
 import type { PartidaQuincena } from '@shared/db/esquema';
 import type { Ir } from '../App';
@@ -14,6 +14,7 @@ import { useAvisar } from '../components/Toasts';
 import { Encabezado, PideDiagnostico, Vacio } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
 import { useInstrucciones } from '../deudas/QueHacer';
+import { YaMePagaron } from '../components/YaMePagaron';
 
 export function Quincena({ ir }: { ir: Ir }) {
   const { perfil } = useDatos();
@@ -40,7 +41,9 @@ export function Quincena({ ir }: { ir: Ir }) {
   }
 
   const h = hoy();
-  const ultimo = fechasEnDias(sumarDias(h, -45), h, dias).at(-1) ?? h;
+  // Si ya te depositaron la siguiente quincena (antes de tiempo), esa es la quincena en curso.
+  const tocan = cobrosDesde(h, dias, perfil.cobroAdelantado);
+  const ultimo = tocan.yaPagado ? tocan.calendario : (fechasEnDias(sumarDias(h, -45), h, dias).at(-1) ?? h);
   const fechaPago = siguiente ? proximoCobro(ultimo, dias) : ultimo;
   const sigCobro = proximoCobro(fechaPago, dias);
   const dia = Number(fechaPago.slice(8));
@@ -72,6 +75,7 @@ export function Quincena({ ir }: { ir: Ir }) {
         <button aria-pressed={!siguiente} onClick={() => setSiguiente(false)}>Cobro del {formatoFecha(ultimo)}</button>
         <button aria-pressed={siguiente} onClick={() => setSiguiente(true)}>Siguiente cobro</button>
       </div>
+      <YaMePagaron cobros={tocan} />
       <section className="result-hero" aria-live="polite">
         <span className="micro">Para gastar hasta el {formatoFecha(plan.hasta)}</span>
         <div className="big display" data-testid="para-gastar">{formatoMXN(plan.paraGastar)}</div>

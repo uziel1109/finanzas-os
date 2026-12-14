@@ -10,6 +10,7 @@ import { useDiagnostico, useEtapa } from '../diagnostico/contexto';
 import { CampoAdornado } from '../components/Campos';
 import { Etiqueta } from '../components/Etiqueta';
 import { QueHacer } from '../deudas/QueHacer';
+import { YaMePagaron } from '../components/YaMePagaron';
 import { diasDesde } from '../lib/tiempo';
 
 const ALTURAS = [42, 55, 68, 82, 100];
@@ -210,6 +211,7 @@ function DineroLibre({ libre, actualizar }: { libre: NonNullable<ReturnType<type
         <div>
           <span className="eyebrow micro"><Wallet size={14} aria-hidden="true" />Dinero intocable</span>
           <h2 id="t-libre" className="small muted" style={{ fontFamily: 'var(--font-ui)', fontWeight: 600 }}>Puedes gastar hasta tu cobro del {cobro}</h2>
+          {libre.cobros && <YaMePagaron cobros={libre.cobros} />}
           <div className="libre-big" style={{ color: libre.libre > 0 ? 'var(--ink)' : 'var(--crit-ink)' }} data-testid="libre-monto">{formatoMXN(libre.libre)}</div>
           <p className="small muted">{libre.faltante > 0 ? `Te faltan ${formatoMXN(libre.faltante)} para cubrir lo comprometido.` : `Unos ${formatoMXN(libre.librePorDia)} al día durante ${libre.dias} ${libre.dias === 1 ? 'día' : 'días'}.`}</p>
           <div className="alcanza">

@@ -5,7 +5,7 @@ import { pesos } from '@shared/dinero';
 import { evaluarConsolidacion, pagoFijo } from '@shared/consolidacion';
 import { senalesEspiral } from '@shared/deudas';
 import { diagnosticar, evaluarNuevoMsi, type DeudaDx, type EntradaDiagnostico } from '@shared/diagnostico';
-import { sumarMeses } from '@shared/fechas';
+import { cobrosDesde, sumarMeses } from '@shared/fechas';
 import { valores } from '@shared/parametros';
 import { simularDeuda, simularPlan } from '@shared/planDeudas';
 import { eventosDeudas, generarIcs, proximosRecordatorios, reglaMensual } from '@shared/recordatorios';
@@ -245,5 +245,15 @@ describe('pagos del mes en curso', () => {
     expect(m.mes).toBe('2026-12');
     expect(m.pagos.map((p) => [p.dia, p.id, p.monto, p.extra])).toEqual([[15, 'a', pesos(1000), 0], [20, 'b', pesos(700), 0], [30, 'a', pesos(1000), 0]]);
     expect(m.total).toBe(pesos(2700));
+  });
+});
+
+describe('te depositaron antes del día de cobro', () => {
+  it('sin marcar, cuenta hasta el día de cobro; ya pagado, hasta el cobro que sigue', () => {
+    expect(cobrosDesde('2026-12-14', [15, 30])).toEqual({ calendario: '2026-12-15', despues: '2026-12-30', yaPagado: false, hasta: '2026-12-15' });
+    expect(cobrosDesde('2026-12-14', [15, 30], '2026-12-15')).toEqual({ calendario: '2026-12-15', despues: '2026-12-30', yaPagado: true, hasta: '2026-12-30' });
+    // Llegado el día, lo marcado ya no cambia nada: el siguiente cobro es el 30.
+    expect(cobrosDesde('2026-12-15', [15, 30], '2026-12-15')).toMatchObject({ calendario: '2026-12-30', yaPagado: false, hasta: '2026-12-30' });
+    expect(cobrosDesde('2027-02-26', [15, 30], '2027-02-28')).toMatchObject({ calendario: '2027-02-28', despues: '2027-03-15', yaPagado: true });
   });
 });

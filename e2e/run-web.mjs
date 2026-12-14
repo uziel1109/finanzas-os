@@ -230,6 +230,43 @@ try {
     await ctx.close();
   }
 
+  console.log('\n▶ Te depositaron antes del día de cobro: "Ya me pagaron" (iPhone)');
+  {
+    const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(base);
+    await p.waitForSelector('[data-testid=escalera]');
+    // Datos inventados: cobras en 2 días; la renta se cobra 10 días después de hoy (después de ese cobro).
+    await p.evaluate(async () => {
+      const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
+      const dia = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.getDate(); };
+      const hoy = new Date(); const iso = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+      await g('ingresos', { nombre: 'Sueldo', monto: 3000000, frecuencia: 'mensual', diasPago: [dia(2)] });
+      await g('cuentas', { nombre: 'Débito', tipo: 'debito', saldoInicial: 2000000, fechaSaldoInicial: iso });
+      await g('gastosFijos', { nombre: 'Renta inventada', categoria: 'vivienda', monto: 500000, diaCargo: dia(10) });
+      await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
+    });
+    await p.reload();
+    await p.waitForSelector('[data-testid=dinero-libre]');
+    const monto = async () => Number((await p.textContent('[data-testid=libre-monto]')).replace(/[^\d.]/g, ''));
+    const antes = await monto();
+    check(await p.isVisible('[data-testid=ya-me-pagaron]'), 'Cerca del día de cobro pregunta si ya te depositaron');
+    await p.click('[data-testid=ya-me-pagaron]');
+    await p.waitForSelector('[data-testid=cobro-adelantado]');
+    const despues = await monto();
+    check(antes - despues === 5000, `Ya pagado, cuenta hasta el cobro que sigue y descuenta la renta (${antes} → ${despues})`);
+    await irA(p, 'quincena');
+    check(await p.isVisible('[data-testid=cobro-adelantado]'), 'El plan de la quincena también toma la quincena ya depositada');
+    await irA(p, 'inicio');
+    await p.click('[data-testid=cobro-adelantado] button');
+    await p.waitForSelector('[data-testid=ya-me-pagaron]');
+    check((await monto()) === antes, '"Aún no me pagan" lo regresa');
+    check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+
   console.log('\n▶ La app instalada se actualiza cuando hay una publicación nueva');
   {
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'allow' });

@@ -5,7 +5,7 @@ import { diagnosticar, msiVigentes, type Diagnostico } from '@shared/diagnostico
 import { dineroLibre, type CargoProgramado, type ResultadoDisponible } from '@shared/disponible';
 import { saldoCuenta } from '@shared/movimientos';
 import type { Centavos } from '@shared/dinero';
-import { hoy, mesDe, proximoCobro, sumarDias } from '@shared/fechas';
+import { cobrosDesde, hoy, mesDe, sumarDias } from '@shared/fechas';
 import type { Fila, Tabla } from '@shared/db/esquema';
 import type { FotoMes } from '@shared/nivelSano';
 import { api } from '../api';
@@ -32,7 +32,7 @@ interface Valor {
   dx: Diagnostico;
   /** Saldo actual de cada cuenta: el capturado más los movimientos posteriores. */
   saldos: Map<string, Centavos>;
-  libre: (ResultadoDisponible & { proximoCobro: string; fechaSaldos: string | null; sinDia: string[] }) | null;
+  libre: (ResultadoDisponible & { proximoCobro: string; fechaSaldos: string | null; sinDia: string[]; cobros: ReturnType<typeof cobrosDesde> | null }) | null;
 }
 
 const Ctx = createContext<Valor | null>(null);
@@ -85,7 +85,8 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
   const dias = [...new Set(cobros.flatMap((i) => i.diasPago ?? []))];
   const semanal = cobros.some((i) => i.frecuencia === 'semanal');
   if (perfil.diagnosticoCompleto && (dias.length || semanal)) {
-    const cobro = dias.length ? proximoCobro(hoyDia, dias) : sumarDias(hoyDia, 7);
+    const cobros = dias.length ? cobrosDesde(hoyDia, dias, perfil.cobroAdelantado) : null;
+    const cobro = cobros ? cobros.hasta : sumarDias(hoyDia, 7);
     const cargos = cargosProgramados(f, hoyDia);
     const diasHasta = Math.max(1, Math.round((Date.parse(cobro) - Date.parse(hoyDia)) / 86_400_000));
     const necesariosDia = Math.round(f.estimaciones.filter((x) => x.tipo === 'necesario').reduce((a, x) => a + x.montoMensual, 0) / 30);
@@ -106,7 +107,7 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
       ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && !g.diaCargo).map((g) => g.nombre),
       ...f.deudas.filter((d) => !d.liquidada && d.saldo > 0 && d.pagoMinimo > 0 && d.ambito === 'personal' && !(d.tipo === 'tarjeta' && d.totalero) && !d.diasPago?.length && !d.diaLimitePago).map((d) => d.acreedor),
     ];
-    libre = { ...r, proximoCobro: cobro, fechaSaldos: fechas.at(-1) ?? null, sinDia };
+    libre = { ...r, proximoCobro: cobro, fechaSaldos: fechas.at(-1) ?? null, sinDia, cobros };
   }
   return { filas: f, dx, libre, saldos };
 }

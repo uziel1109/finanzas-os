@@ -115,6 +115,17 @@ export function fechasEnDias(desde: Dia, hasta: Dia, dias: readonly number[]): D
   return out;
 }
 
+/**
+ * Cobros que tocan desde hoy, contando que a veces depositan antes (fin de semana, aguinaldo): `calendario` es el
+ * siguiente día de cobro; si ya te lo depositaron (`adelantado` es ese día), el dinero tiene que durar hasta `hasta`.
+ */
+export function cobrosDesde(hoyDia: Dia, diasPago: readonly number[], adelantado?: Dia | null): { calendario: Dia; despues: Dia; yaPagado: boolean; hasta: Dia } {
+  const calendario = proximoCobro(hoyDia, diasPago);
+  const despues = proximoCobro(calendario, diasPago);
+  const yaPagado = adelantado === calendario;
+  return { calendario, despues, yaPagado, hasta: yaPagado ? despues : calendario };
+}
+
 /** El siguiente día de cobro después de hoy (si hoy cobras, cuenta el siguiente). */
 export function proximoCobro(hoyDia: Dia, diasPago: readonly number[]): Dia {
   if (diasPago.length === 0) throw new Error('Faltan los días de pago.');
