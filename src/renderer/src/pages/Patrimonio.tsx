@@ -1,8 +1,8 @@
-// Patrimonio: lo que tienes menos lo que debes, su evolución (con tus cierres de mes), intereses que pagas contra los
+// Patrimonio: lo que tienes menos lo que debes, su evolución (un punto por cada mes que guardas), intereses que pagas contra los
 // que ganas y una proyección. Todo con su etiqueta: DATO, CÁLCULO o ESTIMACIÓN.
 import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Landmark, Scale, Sprout } from 'lucide-react';
+import { Landmark, Save, Scale, Sprout } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { nombreMes } from '@shared/fechas';
 import { calcularPatrimonio, interesesDelMes, seriePatrimonio } from '@shared/patrimonio';
@@ -10,14 +10,17 @@ import { patrimonioQueTrabaja, proyectarPatrimonio, siguienteHito } from '@share
 import { rendimientoInstrumento } from '@shared/portafolio';
 import type { InformeMes } from '@shared/revision';
 import type { Ir } from '../App';
+import { api, mensajeError } from '../api';
 import { useDatos, useTabla } from '../datos';
+import { useAvisar } from '../components/Toasts';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { Avance, Encabezado, mayuscula } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
 import { ejeMXN, tipGrafica } from '../components/Grafica';
 
-export function Patrimonio({ ir }: { ir: Ir }) {
+export function Patrimonio(_props: { ir: Ir }) {
   const { v } = useDatos();
+  const avisar = useAvisar();
   const { dx, filas, saldos } = useDiagnostico();
   const inversiones = useTabla('inversiones').filas ?? [];
   const instrumentos = useTabla('instrumentos').filas ?? [];
@@ -49,9 +52,20 @@ export function Patrimonio({ ir }: { ir: Ir }) {
   const Tip = tipGrafica([{ clave: 'neto', nombre: 'Patrimonio neto', color: 'var(--series-1)' }], (l) => mayuscula(nombreMes(String(l))));
   const maxInt = Math.max(intereses.pagados, intereses.ganados, 1);
 
+  const guardado = cierres.find((c) => c.id === dx.mes);
+  // Guarda (o actualiza) el punto de este mes; conserva lo que ya tuviera ese registro.
+  const guardarMes = async () => {
+    try {
+      const previo = (guardado?.informe ?? {}) as Record<string, unknown>;
+      await api.guardar('cierresMes', { id: dx.mes, informe: { ...previo, mes: dx.mes, patrimonioNeto: p.neto, activos: p.activos, pasivos: p.pasivos } });
+      avisar('ok', `Guardaste tu patrimonio de ${nombreMes(dx.mes)}.`);
+    } catch (e) {
+      avisar('error', mensajeError(e));
+    }
+  };
   return (
     <div className="page">
-      <Encabezado icono={Landmark} grupo="Herramientas" titulo="Patrimonio" sub="Lo que tienes menos lo que debes. La meta: que suba cada mes y que cada vez más trabaje para ti." />
+      <Encabezado icono={Landmark} grupo="Tu camino" titulo="Patrimonio" sub="Lo que tienes menos lo que debes. La meta: que suba cada mes y que cada vez más trabaje para ti." />
       <section className="result-hero">
         <span className="micro">Tu patrimonio neto hoy</span>
         <div className="big display" data-testid="patrimonio-neto">{formatoMXN(p.neto)}</div>
@@ -64,9 +78,9 @@ export function Patrimonio({ ir }: { ir: Ir }) {
       </section>
 
       <section className="card" aria-labelledby="t-evol">
-        <div className="card-head"><div><h2 id="t-evol">Cómo ha cambiado</h2><p className="desc">Cada mes que cierras en "Revisión y cierre de mes" agrega un punto.</p></div></div>
+        <div className="card-head"><div><h2 id="t-evol">Cómo ha cambiado</h2><p className="desc">Guarda tu patrimonio una vez al mes y aquí verás si sube.</p></div><button className="btn sm" onClick={guardarMes} data-testid="guardar-mes"><Save size={15} aria-hidden="true" />{guardado ? 'Actualizar este mes' : 'Guardar este mes'}</button></div>
         {serie.length < 2 ? (
-          <div className="row"><p className="muted">Aún no hay suficientes meses cerrados para ver la evolución.</p><button className="btn sm" onClick={() => ir('revision')}>Cerrar un mes</button></div>
+          <p className="muted">Aún no hay suficientes meses guardados para ver la evolución.</p>
         ) : (
           <div className="chart" role="img" aria-label={`Patrimonio neto por mes, de ${formatoMXN(serie[0].neto)} en ${nombreMes(serie[0].mes)} a ${formatoMXN(serie.at(-1)!.neto)} en ${nombreMes(serie.at(-1)!.mes)}.`}>
             <ResponsiveContainer width="100%" height="100%">

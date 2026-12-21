@@ -2,9 +2,8 @@
 // (iPad vertical e iPhone): cuatro accesos directos a lo de todos los días y el resto agrupado.
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeftRight, Calculator, CalendarCheck, ChartLine, ClipboardCheck, CreditCard, Database, Droplets, Ellipsis, Home, Landmark, Lock, Monitor, Moon,
-  Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Sun, Target, TrendingUp, Wallet, X, type LucideIcon,
-  CircleHelp, Sunrise,
+  ArrowLeftRight, CalendarCheck, CircleHelp, CreditCard, Database, Ellipsis, Home, Landmark, Lock, Receipt, SlidersHorizontal, Stethoscope,
+  TrendingUp, X, type LucideIcon,
 } from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import { MarcaCompleta, Logo } from './Marca';
@@ -21,9 +20,8 @@ export interface ItemNav {
 }
 
 export const ICONOS = {
-  inicio: Home, diagnostico: Stethoscope, deudas: CreditCard, fondo: ShieldCheck, inversiones: TrendingUp, libertad: Sunrise, metas: Target,
-  movimientos: ArrowLeftRight, presupuesto: Wallet, quincena: CalendarCheck, fijos: Receipt, fugas: Droplets, revision: ClipboardCheck,
-  patrimonio: Landmark, simulador: Calculator, simInversion: ChartLine, asistente: Sparkles, parametros: SlidersHorizontal, datos: Database,
+  inicio: Home, diagnostico: Stethoscope, deudas: CreditCard, inversiones: TrendingUp, patrimonio: Landmark,
+  movimientos: ArrowLeftRight, quincena: CalendarCheck, fijos: Receipt, parametros: SlidersHorizontal, datos: Database,
 } satisfies Record<Pagina, LucideIcon>;
 
 /** Accesos directos de la barra inferior; lo demás vive en "Más". */

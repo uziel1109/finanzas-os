@@ -32,8 +32,8 @@ export async function parametrosYRespaldo(page, io) {
   await editarParametro(page, 'tasa_cetes_28', '7.25');
   await esperarValor(page, 'tasa_cetes_28', '7.25 %');
   check(true, 'La tasa de Cetes editada se muestra: 7.25 %');
-  await irA(page, 'inicio');
-  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('5 '), 'Inicio: quedan 5 valores por revisar');
+  await irA(page, 'datos');
+  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('5 '), 'Tus datos: quedan 5 valores por revisar');
 
   console.log('▶ Respaldo cifrado');
   await irA(page, 'datos');

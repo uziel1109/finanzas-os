@@ -1,6 +1,6 @@
 // Recorrido de las fases 1 a 3 sobre los datos del diagnóstico guiado (cifras inventadas):
-// movimientos y transferencias, importación CSV con reglas, presupuesto, quincena, gastos fijos, fugas, revisión,
-// fondo, patrimonio, inversiones, metas, simulador de inversión, asistente con IA (sin clave), PIN e historial.
+// movimientos y transferencias, importación CSV con reglas, quincena, gastos fijos, patrimonio, inversiones,
+// PIN e historial.
 import path from 'node:path';
 import { irA } from './recorrido.mjs';
 
@@ -80,23 +80,6 @@ export async function diaADia(page, { shots, prefijo, abrirCsv, leerDescarga }) 
   const exportado = await leerDescarga(() => page.click('[data-testid=exportar-csv]'));
   check(exportado.startsWith('﻿Fecha,Cuenta') && exportado.includes('OXXO CENTRO'), 'Exporta tus movimientos a CSV');
 
-  console.log('▶ Presupuesto base cero');
-  await irA(page, 'presupuesto');
-  await page.click('[data-testid=proponer-presupuesto]');
-  await page.waitForSelector('[data-testid=linea-prioridad]');
-  check((await texto('[data-testid=linea-prioridad]')).includes('Colchón'), 'La primera línea es la prioridad de la etapa 1: tu colchón');
-  check((await texto('[data-testid=por-asignar]')) === '$0.00', 'La propuesta asigna cada peso: $0 por asignar');
-  const monto = page.locator('[data-testid=linea-Supermercado] [data-testid=monto-linea]');
-  await monto.fill('2,500');
-  await monto.press('Enter');
-  await page.waitForFunction(() => document.querySelector('[data-testid=por-asignar]')?.textContent === '$500.00');
-  check(true, 'Al bajar una línea, quedan $500 por asignar');
-  await page.click('[data-testid=asignar-resto]');
-  await page.waitForFunction(() => document.querySelector('[data-testid=por-asignar]')?.textContent === '$0.00');
-  check(true, 'Lo que sobra se manda a la prioridad');
-  check(await page.isVisible('text=Gastaste en categorías sin presupuesto'), 'Avisa de gastos en categorías sin presupuesto');
-  await shot('06-presupuesto');
-
   console.log('▶ Plan de la quincena');
   await irA(page, 'quincena');
   await page.waitForSelector('[data-testid=para-gastar]');
@@ -123,35 +106,13 @@ export async function diaADia(page, { shots, prefijo, abrirCsv, leerDescarga }) 
   check(await toast('Liberaste $150.00 al mes'), 'Marcar como hecho actualiza el gasto y anota el recorte');
   await shot('08-fijos');
 
-  console.log('▶ Dinero recuperable');
-  await irA(page, 'fugas');
-  await page.waitForSelector('[data-testid=recuperable]');
-  check((await texto('[data-testid=recuperable]')).includes('$59.00'), 'Recorte sugerido en café y antojos: $59 al mes');
-  await page.locator('[data-testid^="aceptar-gusto-"]').first().click();
-  await page.waitForSelector('[data-testid=racha]');
-  check(true, 'Aceptar un recorte arranca su racha semanal');
-
-  console.log('▶ Revisión y cierre de mes');
-  await irA(page, 'revision');
-  await page.waitForSelector('[data-testid=revision-semanal]');
-  await page.click('[data-testid=revision-hecha]');
-  check(await toast('Revisión semanal hecha'), 'Marca la revisión semanal');
-  await page.click('[data-testid=tab-rev-cierre]');
-  await page.click('[data-testid=cerrar-mes]');
-  check(await toast('Cerraste'), 'Cierra el mes y guarda el informe');
-  await page.click('[data-testid=tab-rev-informes]');
-  check(await page.waitForSelector('[data-testid=informe]', { timeout: 8000 }).then(() => true, () => false), 'El informe cerrado aparece en Informes');
-
-  console.log('▶ Fondo de emergencia y patrimonio');
-  await irA(page, 'fondo');
-  await page.waitForSelector('[data-testid=fondo-meses]');
-  const falta3 = await texto('[data-testid=fondo-falta]');
-  await page.click('[data-testid=fondo-6]');
-  await page.waitForFunction((f) => document.querySelector('[data-testid=fondo-falta]')?.textContent !== f, falta3);
-  check(true, 'Cambiar a 6 meses recalcula lo que falta');
+  console.log('▶ Patrimonio');
   await irA(page, 'patrimonio');
   await page.waitForSelector('[data-testid=patrimonio-neto]');
   check((await texto('[data-testid=patrimonio-neto]')).includes('$'), 'Muestra tu patrimonio neto');
+  await page.click('[data-testid=guardar-mes]');
+  check(await toast('Guardaste tu patrimonio'), 'Guarda el patrimonio del mes');
+  check(await page.waitForSelector('[data-testid=guardar-mes]:has-text("Actualizar este mes")', { timeout: 8000 }).then(() => true, () => false), 'Ya guardado, ofrece actualizarlo');
 
   console.log('▶ Inversiones');
   await irA(page, 'inversiones');
@@ -177,28 +138,6 @@ export async function diaADia(page, { shots, prefijo, abrirCsv, leerDescarga }) 
   await page.fill('[data-testid=ppr-aporte]', '10,000');
   check((await texto('[data-testid=ppr-devolucion]')) === '$2,136.00', 'PPR: $10,000 deducibles × 21.36 % ≈ $2,136 de devolución');
   await shot('09-inversiones');
-
-  console.log('▶ Metas y simulador de inversión');
-  await irA(page, 'metas');
-  await page.click('[data-testid=nueva-meta]');
-  await page.fill('[data-testid=meta-nombre]', 'Viaje');
-  await page.fill('[data-testid=meta-monto]', '12,000');
-  await page.click('[data-testid=meta-guardar]');
-  await page.waitForSelector('[data-testid="meta-Viaje"] [data-testid=meta-probabilidad]');
-  check((await texto('[data-testid="meta-Viaje"] [data-testid=meta-necesaria]')).startsWith('$'), 'Calcula la aportación mensual y la probabilidad de llegar');
-  await irA(page, 'simInversion');
-  await page.waitForSelector('[data-testid=si-grafica] .recharts-area-area');
-  const m60 = await texto('[data-testid=si-mediana]');
-  await page.click('[data-testid=si-plazo-120]');
-  await page.waitForFunction((m) => document.querySelector('[data-testid=si-mediana]')?.textContent !== m, m60);
-  await page.fill('[data-testid=si-meta]', '100,000');
-  check((await texto('[data-testid=si-probabilidad]')).endsWith('%'), 'Monte Carlo: rango probable y probabilidad de llegar a la meta');
-  await shot('10-simulador-inversion');
-
-  console.log('▶ Asistente con IA (sin clave: no se conecta a nada)');
-  await irA(page, 'asistente');
-  await page.waitForSelector('[data-testid=ia-configurar]');
-  check(await page.isDisabled('[data-testid=ia-guardar-clave]'), 'Pide tu clave y tu aceptación antes de activarse');
 
   console.log('▶ PIN e historial de cambios');
   await irA(page, 'datos');
@@ -233,10 +172,10 @@ export async function visitarSecciones(page, { shots, prefijo }) {
   const errors = [];
   const onError = (e) => errors.push(e.message);
   page.on('pageerror', onError);
-  const secciones = ['movimientos', 'presupuesto', 'quincena', 'fijos', 'fugas', 'revision', 'fondo', 'patrimonio', 'inversiones', 'libertad', 'metas', 'simInversion', 'asistente'];
+  const secciones = ['movimientos', 'quincena', 'fijos', 'patrimonio', 'inversiones'];
   console.log('▶ Cada sección abre desde la navegación');
   const anchas = [];
-  for (const s of [...secciones, 'inicio', 'diagnostico', 'deudas', 'simulador', 'parametros', 'datos']) {
+  for (const s of [...secciones, 'inicio', 'diagnostico', 'deudas', 'parametros', 'datos']) {
     await irA(page, s);
     const ok = await page.waitForSelector('.page-head h1, [data-testid=escalera]', { timeout: 8000 }).then(() => true, () => false);
     if (!ok) {
@@ -251,13 +190,13 @@ export async function visitarSecciones(page, { shots, prefijo }) {
     });
     if (w.main > 1 || w.doc > 1) anchas.push(`${s} (+${Math.max(w.main, w.doc)} px)`);
   }
-  console.log(`  ${failures ? '✘' : '✔'} ${secciones.length + 6} secciones abren`);
+  console.log(`  ${failures ? '✘' : '✔'} ${secciones.length + 5} secciones abren`);
   console.log(`  ${anchas.length ? '✘' : '✔'} Ninguna pantalla se sale del ancho${anchas.length ? `: ${anchas.join(', ')}` : ''}`);
   if (anchas.length) failures++;
   await irA(page, 'movimientos');
   await page.screenshot({ path: path.join(shots, `${prefijo}-05-movimientos.png`) });
   await page.click('[data-testid=tab-mas]');
-  await page.waitForSelector('[data-testid=mas-presupuesto]');
+  await page.waitForSelector('[data-testid=mas-patrimonio]');
   await page.waitForTimeout(500); // termina la animación de la hoja
   await page.screenshot({ path: path.join(shots, `${prefijo}-06-mas.png`) });
   await page.keyboard.press('Escape');

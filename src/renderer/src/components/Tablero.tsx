@@ -121,7 +121,7 @@ export function Tablero({ ir }: { ir: (p: Pagina) => void }) {
           <Tendencia valores={deuda} etiqueta={plan.fechaLibre ? `Con tu plan llegas a cero en ${nombreMes(plan.fechaLibre)}` : 'Sin fecha para terminar'} />
           <span className="tb-pie">{plan.fechaLibre ? `Sin deudas en ${nombreMes(plan.fechaLibre)}` : dx.totalDeuda > 0 ? 'Sube tu pago extra' : '¡Sin deudas!'}</span>
         </button>
-        <button className="tb-tile ancho" onClick={() => ir('fondo')} data-testid="mos-colchon">
+        <button className="tb-tile ancho" onClick={() => ir('deudas')} data-testid="mos-colchon">
           <span className="tb-anillo" role="img" aria-label={pctColchon !== null ? `Colchón al ${pctColchon} %` : 'Colchón'} style={{ ['--p' as string]: pctColchon ?? 0 }}>
             <span>{pctColchon !== null ? `${pctColchon}%` : <PiggyBank size={18} aria-hidden="true" />}</span>
           </span>
