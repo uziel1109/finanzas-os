@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Encabezado } from '../components/Comun';
-import { BookOpen, Download, FileJson, FileUp, KeyRound, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import { ArrowRight, BookOpen, Download, FileJson, FileUp, KeyRound, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { formatoFechaHora, hoy } from '@shared/fechas';
 import { cifrarRespaldo, descifrarRespaldo, EXTENSION_RESPALDO, nombreArchivo, validarContrasena } from '@shared/respaldo';
 import type { Volcado } from '@shared/db/localdb';
@@ -9,7 +9,8 @@ import { abrirArchivo, guardarArchivo } from '../lib/archivos';
 import { borrarClaveIaSiExiste, Historial, SeccionPin } from '../components/PinYHistorial';
 import { SeccionVersion } from '../components/Version';
 import { diasDesde } from '../lib/tiempo';
-import { useDatos } from '../datos';
+import { useAvisosParametros, useDatos } from '../datos';
+import type { Ir } from '../App';
 import { Escudo } from '../components/Ilustraciones';
 import { useAvisar } from '../components/Toasts';
 
@@ -34,8 +35,9 @@ function useTarea(): [boolean, Tarea] {
   return [ocupado, tarea];
 }
 
-export function Datos({ abrirGuia }: { abrirGuia: (t: 'guia' | 'novedades') => void }) {
+export function Datos({ abrirGuia, ir }: { abrirGuia: (t: 'guia' | 'novedades') => void; ir: Ir }) {
   const { perfil } = useDatos();
+  const avisos = useAvisosParametros();
   const escritorio = api.plataforma() === 'desktop';
   const [carpeta, setCarpeta] = useState<string | null>(null);
   const [ocupado, tarea] = useTarea();
@@ -120,6 +122,23 @@ export function Datos({ abrirGuia }: { abrirGuia: (t: 'guia' | 'novedades') => v
           <button className="btn" onClick={() => abrirGuia('guia')} data-testid="datos-guia"><BookOpen size={16} aria-hidden="true" />Qué es cada cosa</button>
           <button className="btn" onClick={() => abrirGuia('novedades')} data-testid="datos-novedades"><Sparkles size={16} aria-hidden="true" />Novedades</button>
         </div>
+      </section>
+
+      <section className="card" aria-labelledby="t-mercado">
+        <div className="card-head">
+          <div className="card-title">
+            <span className="icon-badge t-profundo"><SlidersHorizontal size={18} aria-hidden="true" /></span>
+            <div>
+              <h2 id="t-mercado">Datos de mercado</h2>
+              <p className="desc" data-testid="avisos-parametros">
+                {avisos.length === 0 ? 'Inflación, Cetes, IVA e ISR: todos al día.' : `${avisos.length} ${avisos.length === 1 ? 'valor por revisar' : 'valores por revisar'} (inflación, Cetes, IVA, ISR).`}
+              </p>
+            </div>
+          </div>
+        </div>
+        <button className="btn" onClick={() => ir('parametros')} data-testid="ir-parametros">
+          Revisar <ArrowRight size={16} aria-hidden="true" />
+        </button>
       </section>
 
       <SeccionVersion />

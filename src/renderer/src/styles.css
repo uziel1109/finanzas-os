@@ -1278,3 +1278,5 @@ td.num, th.num { white-space: nowrap; }
   .card .seg.sm button { justify-content: center; padding: 0 8px; white-space: nowrap; }
 }
 .cal-nota { order: 3; flex-basis: 100%; font-size: 15px; color: var(--ink-2); }
+.bento > .ancho { grid-column: 1 / -1; }
+@media (min-width: 700px) { .mas-grupo:last-child:nth-child(odd) { grid-column: 1 / -1; } }

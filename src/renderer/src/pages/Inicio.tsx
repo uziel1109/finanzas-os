@@ -75,15 +75,10 @@ function Empezar({ ir }: { ir: Ir }) {
           <button className="btn oscuro lg" onClick={() => ir('diagnostico')} data-testid="ir-diagnostico">Comenzar mi diagnóstico</button>
         </div>
       </section>
-      <section className="bt">
+      <section className="bt ancho">
         <h2>¿Ya usabas la app?</h2>
         <p className="bt-nota">Recupera todo con tu respaldo.</p>
         <button className="btn" onClick={() => ir('datos')}>Restaurar un respaldo</button>
-      </section>
-      <section className="bt">
-        <h2>¿Solo quieres probar?</h2>
-        <p className="bt-nota">Compara formas de pagar tus deudas sin guardar nada.</p>
-        <button className="btn" onClick={() => ir('simulador')} data-testid="ir-simulador">Abrir el simulador</button>
       </section>
     </div>
   );

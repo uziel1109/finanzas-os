@@ -4,7 +4,7 @@
 import type { Pagina } from '../App';
 
 /** Grupos de pantallas (los usa "Más" y la Guía), en orden. */
-export const GRUPOS = ['Lo principal', 'Cada quincena', 'Para crecer', 'Calculadoras', 'Tu información'] as const;
+export const GRUPOS = ['Lo principal', 'Cada quincena', 'Para crecer', 'Tu información'] as const;
 
 export interface EntradaGuia {
   pagina: Pagina;
@@ -22,22 +22,12 @@ export const GUIA: EntradaGuia[] = [
   { pagina: 'mas', grupo: 'Lo principal', que: 'Todo lo demás, explicado en una línea.', puntos: ['Úsalo cuando lo necesites'] },
   { pagina: 'dinero', grupo: 'Cada quincena', que: 'De dónde sale lo que puedes gastar.', puntos: ['¿Me alcanza para…?', 'Avisa si ya te pagaron', 'Aparta o saca dinero de tu colchón'] },
   { pagina: 'quincena', grupo: 'Cada quincena', que: 'Qué hacer con cada cobro.', puntos: ['Primero pagos, luego tu prioridad, luego para gastar', 'Marca cada paso cuando lo hagas'] },
-  { pagina: 'presupuesto', grupo: 'Cada quincena', que: 'Cuánto gastar en cada cosa este mes.', puntos: ['Propuesta desde tu diagnóstico', 'Avisa cuando te acercas al límite'] },
   { pagina: 'fijos', grupo: 'Cada quincena', que: 'Renta, servicios, celular y suscripciones.', puntos: ['Lo que pagas cada mes sin pensar', 'Dónde recortar'] },
-  { pagina: 'fugas', grupo: 'Cada quincena', que: 'Dinero que se te va sin notarlo.', puntos: ['Gastos hormiga y cargos repetidos', 'Cuánto podrías recuperar al mes'] },
-  { pagina: 'revision', grupo: 'Cada quincena', que: '5 minutos a la semana y el cierre de mes.', puntos: ['Lista de la semana', 'Informe de cada mes'] },
   { pagina: 'camino', grupo: 'Para crecer', que: 'En qué etapa vas y qué te falta para la siguiente.', puntos: ['Cinco etapas: de ordenar a invertir'] },
-  { pagina: 'fondo', grupo: 'Para crecer', que: 'Tu dinero para imprevistos.', puntos: ['Meta: de 3 a 6 meses de gastos', 'Dónde guardarlo y cuándo usarlo'] },
-  { pagina: 'metas', grupo: 'Para crecer', que: 'Ahorros con fecha: viaje, enganche, retiro.', puntos: ['Cuánto apartar al mes', 'Cuánto llevas de cada una'] },
   { pagina: 'inversiones', grupo: 'Para crecer', que: 'Para cuando ya no tengas deudas caras.', puntos: ['Tu perfil de riesgo', 'Cetes, fondos y ahorro para el retiro', 'Se abre en la etapa 4'] },
-  { pagina: 'libertad', grupo: 'Para crecer', que: 'Del primer café a vivir de tus inversiones.', puntos: ['Tu escalera de micro-hitos', 'Cuándo bajas a 30 % de deuda para empezar', 'Tabla de interés compuesto y tu constancia'] },
-  { pagina: 'patrimonio', grupo: 'Para crecer', que: 'Lo que tienes menos lo que debes.', puntos: ['Tu valor neto mes a mes', 'La meta: que crezca en positivo'] },
-  { pagina: 'simulador', grupo: 'Calculadoras', que: 'Prueba formas de pagar deudas sin guardar nada.', puntos: ['Compara avalancha y bola de nieve'] },
-  { pagina: 'simInversion', grupo: 'Calculadoras', que: 'Cuánto podría crecer tu dinero.', puntos: ['Rango probable, no una promesa'] },
-  { pagina: 'asistente', grupo: 'Calculadoras', que: 'Pregúntale a una IA sobre tus números.', puntos: ['Es opcional y necesita tu propia clave'] },
+  { pagina: 'patrimonio', grupo: 'Para crecer', que: 'Lo que tienes menos lo que debes.', puntos: ['Guarda tu valor neto cada mes', 'La meta: que crezca en positivo'] },
   { pagina: 'diagnostico', grupo: 'Tu información', que: 'Corrige lo que ganas, gastas, debes y tienes.', puntos: ['De aquí salen todos los cálculos', 'Cuánto te sobra al mes y tu semáforo'] },
-  { pagina: 'datos', grupo: 'Tu información', que: 'Respaldo, PIN, versión e historial de cambios.', puntos: ['Respaldo cifrado', 'Versión y actualizaciones'] },
-  { pagina: 'parametros', grupo: 'Tu información', que: 'Inflación, Cetes, IVA e ISR.', puntos: ['Confírmalos cada cierto tiempo'] },
+  { pagina: 'datos', grupo: 'Tu información', que: 'Respaldo, PIN, datos de mercado y versión.', puntos: ['Respaldo cifrado', 'Datos de mercado (Cetes, inflación)', 'Versión y actualizaciones'] },
 ];
 
 export const CONCEPTOS: { termino: string; que: string }[] = [
@@ -52,9 +42,7 @@ export const CONCEPTOS: { termino: string; que: string }[] = [
   { termino: 'CAT', que: 'Lo que de verdad te cuesta un crédito al año, con comisiones.' },
   { termino: 'Vales', que: 'Solo sirven para el súper; no cuentan como efectivo.' },
   { termino: 'Totalero', que: 'Pagas la tarjeta completa cada mes y no pagas intereses.' },
-  { termino: 'Número de libertad', que: 'Lo que necesitas invertido para vivir de ello: lo que quieres al mes × 12 ÷ 4 %.' },
   { termino: 'Interés compuesto', que: 'Ganas intereses sobre tus intereses. Por eso el tiempo pesa más que el monto.' },
-  { termino: 'Lo que gana vs. lo que puedes gastar', que: 'Tu dinero gana su rendimiento, pero para que dure solo gastas la parte que no se come la inflación (≈ 4 %).' },
   { termino: 'Rendimiento real', que: 'Lo que ganas ya sin inflación, comisiones ni impuestos. Es el que importa.' },
   { termino: 'Patrimonio', que: 'Todo lo que tienes menos todo lo que debes.' },
   { termino: 'Dato · Cálculo · Estimación · Recomendación', que: 'De dónde sale cada número. Toca la etiqueta para ver la fórmula.' },
@@ -79,22 +67,20 @@ export const NOVEDADES: { id: string; fecha: string; cosas: Novedad[] }[] = [
       { titulo: 'Inicio con cuatro cuadros', texto: 'Cuánto tienes, cuánto debes, cuándo pagas y tu progreso.', pagina: 'inicio', selector: '[data-testid=inicio-tienes]' },
       { titulo: 'Tu calendario de pagos', texto: 'El monto de cada pago, en su día. Tócalo para marcar "Ya lo pagué"; en verde, cuando te pagan.', pagina: 'inicio', selector: '[data-testid=calendario]' },
       { titulo: 'Cuándo terminas cada deuda', texto: 'Un calendario de meses: en verde, el mes en que liquidas cada una.', pagina: 'deudas', selector: '[data-testid=meses-deuda]' },
-      { titulo: 'Todo lo demás está en "Más"', texto: 'Presupuesto, Libertad financiera, Metas y las demás pantallas siguen ahí, explicadas en una línea.', pagina: 'mas', selector: '[data-testid=mas-presupuesto]' },
+      { titulo: 'Todo lo demás está en "Más"', texto: 'Plan de la quincena, Gastos fijos, Patrimonio y las demás, explicadas en una línea.', pagina: 'mas', selector: '[data-testid=mas-quincena]' },
       { titulo: 'De dónde sale "Puedes gastar"', texto: 'Toca el cuadro amarillo: ahí están también tu colchón, "¿me alcanza?" y "ya me pagaron".', pagina: 'dinero', selector: '[data-testid=cifras-dinero]' },
     ],
   },
   {
-    id: '2026-12-14c',
-    fecha: 'Diciembre 2026 · Libertad financiera',
+    id: '2026-12-21',
+    fecha: 'Diciembre 2026: menos pantallas',
     cosas: [
-      { titulo: 'Tu escalera', texto: 'Lo que gana tu dinero al mes, paso a paso: un café, una comida, un recibo… hasta tu sueldo y $100 mil.', pagina: 'libertad', seccion: 'lib-escalera', selector: '[data-testid=lib-escalera]' },
-      { titulo: 'De deudas a inversión', texto: 'En qué mes tus pagos de deuda bajan a 30 % de tu ingreso para empezar a invertir.', pagina: 'libertad', seccion: 'lib-partida', selector: '[data-seccion=lib-partida]' },
-      { titulo: 'Cuánto necesitas', texto: 'Capital para cada escalón a 8, 10 y 12 %, y para vivir de ello sin que se acabe.', pagina: 'libertad', seccion: 'lib-metas', selector: '[data-seccion=lib-metas]' },
-      { titulo: 'Tu constancia', texto: 'Tu racha de meses seguidos aportando y cuánto ha ganado tu dinero.', pagina: 'libertad', seccion: 'lib-constancia', selector: '[data-seccion=lib-constancia]' },
-      { titulo: 'Tabla de interés compuesto', texto: 'Cuánto juntas aportando de $1,000 a $20,000 al mes, de 5 a 25 años.', pagina: 'libertad', seccion: 'lib-interes', selector: '[data-seccion=lib-interes]' },
+      { titulo: 'Menos pantallas', texto: 'Quedan solo 9: Inicio, Diagnóstico, Deudas, Inversiones, Patrimonio, Movimientos, Quincena, Gastos fijos y Tus datos.' },
+      { titulo: 'Tus datos siguen ahí', texto: 'No se borró nada: lo que capturaste en otras pantallas se queda guardado.' },
+      { titulo: 'Guarda tu patrimonio', texto: 'Un botón para guardar cuánto tienes cada mes y ver si sube.', pagina: 'patrimonio', selector: '[data-testid=guardar-mes]' },
+      { titulo: 'Datos de mercado', texto: 'Cetes, inflación, IVA e ISR ahora se revisan desde Tus datos.', pagina: 'datos', selector: '[data-testid=ir-parametros]' },
     ],
   },
-
   {
     id: '2026-12-14',
     fecha: 'Diciembre 2026',

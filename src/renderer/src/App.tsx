@@ -1,26 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Inicio } from './pages/Inicio';
-import { Simulador } from './pages/Simulador';
 import { ParametrosPage } from './pages/Parametros';
 import { Datos } from './pages/Datos';
 import { Diagnostico } from './pages/Diagnostico';
 import { Deudas } from './pages/Deudas';
 import { Movimientos } from './pages/Movimientos';
-import { Presupuesto } from './pages/Presupuesto';
 import { Quincena } from './pages/Quincena';
 import { Fijos } from './pages/Fijos';
-import { Fugas } from './pages/Fugas';
-import { Revision } from './pages/Revision';
-import { Fondo } from './pages/Fondo';
 import { Patrimonio } from './pages/Patrimonio';
 import { Inversiones } from './pages/Inversiones';
-import { Metas } from './pages/Metas';
-import { Libertad } from './pages/Libertad';
 import { Dinero } from './pages/Dinero';
 import { Camino } from './pages/Camino';
 import { Mas } from './pages/Mas';
-import { SimuladorInversion } from './pages/SimuladorInversion';
-import { AsistenteIa } from './pages/AsistenteIa';
 import { ToastProvider } from './components/Toasts';
 import { Bloqueo } from './components/Bloqueo';
 import { BarraInferior, Cabecera, ICONOS, Volver, type ItemNav } from './components/Navegacion';
@@ -32,9 +23,8 @@ import { RefreshCw } from 'lucide-react';
 
 export type Pagina =
   | 'inicio' | 'movimientos' | 'deudas' | 'mas'
-  | 'dinero' | 'quincena' | 'presupuesto' | 'fijos' | 'fugas' | 'revision'
-  | 'camino' | 'fondo' | 'metas' | 'inversiones' | 'libertad' | 'patrimonio'
-  | 'simulador' | 'simInversion' | 'asistente'
+  | 'dinero' | 'quincena' | 'fijos'
+  | 'camino' | 'inversiones' | 'patrimonio'
   | 'diagnostico' | 'datos' | 'parametros';
 export type Ir = (p: Pagina, paso?: number | null) => void;
 
@@ -97,10 +87,11 @@ export function App() {
   const n = (id: Pagina, nombre: string, aviso?: string | false): ItemNav => ({ id, nombre, icono: ICONOS[id], aviso: aviso || undefined });
   const items: ItemNav[] = [
     n('inicio', 'Inicio'), n('movimientos', 'Movimientos'), n('deudas', 'Deudas'), n('mas', 'Más'),
-    n('dinero', 'Cuánto puedo gastar'), n('quincena', 'Plan de la quincena'), n('presupuesto', 'Presupuesto'), n('fijos', 'Gastos fijos'), n('fugas', 'Dinero recuperable'), n('revision', 'Revisión y cierre'),
-    n('camino', 'Tu camino'), n('fondo', 'Fondo de emergencia'), n('metas', 'Metas'), n('inversiones', 'Inversiones'), n('libertad', 'Libertad financiera'), n('patrimonio', 'Patrimonio'),
-    n('simulador', 'Simulador de deudas'), n('simInversion', 'Simulador de inversión'), n('asistente', 'Asistente con IA'),
-    n('diagnostico', 'Diagnóstico', !perfil.diagnosticoCompleto && 'Por hacer'), n('datos', 'Tus datos y respaldo', !perfil.ultimoRespaldo && 'Sin respaldo'), n('parametros', 'Parámetros', avisos.length > 0 && `${avisos.length} por revisar`),
+    n('dinero', 'Cuánto puedo gastar'), n('quincena', 'Plan de la quincena'), n('fijos', 'Gastos fijos'),
+    n('camino', 'Tu camino'), n('inversiones', 'Inversiones'), n('patrimonio', 'Patrimonio'),
+    n('diagnostico', 'Diagnóstico', !perfil.diagnosticoCompleto && 'Por hacer'),
+    n('datos', 'Tus datos y respaldo', !perfil.ultimoRespaldo ? 'Sin respaldo' : avisos.length > 0 && `${avisos.length} por revisar`),
+    n('parametros', 'Parámetros'),
   ];
 
   if (bloqueada && perfil.pinHash) return <ToastProvider><Bloqueo desbloquear={() => { tocar(); setBloqueada(false); }} /></ToastProvider>;
@@ -124,22 +115,13 @@ export function App() {
           {pagina === 'camino' && <Camino ir={ir} />}
           {pagina === 'diagnostico' && <Diagnostico key={visita} pasoInicial={paso} />}
           {pagina === 'deudas' && <Deudas ir={ir} />}
-          {pagina === 'fondo' && <Fondo ir={ir} />}
           {pagina === 'inversiones' && <Inversiones ir={ir} />}
-          {pagina === 'libertad' && <Libertad ir={ir} />}
-          {pagina === 'metas' && <Metas />}
           {pagina === 'movimientos' && <Movimientos ir={ir} />}
-          {pagina === 'presupuesto' && <Presupuesto ir={ir} />}
           {pagina === 'quincena' && <Quincena ir={ir} />}
           {pagina === 'fijos' && <Fijos ir={ir} />}
-          {pagina === 'fugas' && <Fugas ir={ir} />}
-          {pagina === 'revision' && <Revision ir={ir} />}
           {pagina === 'patrimonio' && <Patrimonio ir={ir} />}
-          {pagina === 'simulador' && <Simulador />}
-          {pagina === 'simInversion' && <SimuladorInversion />}
-          {pagina === 'asistente' && <AsistenteIa ir={ir} />}
           {pagina === 'parametros' && <ParametrosPage />}
-          {pagina === 'datos' && <Datos abrirGuia={(t) => setGuia(t)} />}
+          {pagina === 'datos' && <Datos abrirGuia={(t) => setGuia(t)} ir={ir} />}
         </main>
         <BarraInferior items={items} pagina={pagina} ir={ir} />
         {guia && (

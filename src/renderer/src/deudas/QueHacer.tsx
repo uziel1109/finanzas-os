@@ -84,7 +84,6 @@ export function QueHacer({ ir }: { ir: Ir }) {
               <TriangleAlert size={18} aria-hidden="true" color="var(--warn-ink)" />
               <p className="small">Sin dinero para un pago extra. Búscalo
                 <button className="btn ghost sm" onClick={() => ir('fijos')}>en tus gastos fijos</button>
-                <button className="btn ghost sm" onClick={() => ir('fugas')}>en tu dinero recuperable</button>
               </p>
             </div>
           )}

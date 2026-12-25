@@ -1,7 +1,7 @@
 // Navegación: cuatro lugares (Inicio, Movimientos, Deudas y Más). Arriba en iPad y escritorio, abajo en el teléfono.
 import {
-  ArrowLeftRight, Calculator, CalendarCheck, ChartLine, ChevronLeft, CircleHelp, ClipboardCheck, CreditCard, Database, Droplets, Ellipsis, Flag, Home, Landmark, Plus,
-  Receipt, ShieldCheck, SlidersHorizontal, Sparkles, Stethoscope, Sunrise, Target, TrendingUp, Wallet, WalletCards, type LucideIcon,
+  ArrowLeftRight, CalendarCheck, ChevronLeft, CircleHelp, CreditCard, Database, Ellipsis, Flag, Home, Landmark, Plus, Receipt, SlidersHorizontal, Stethoscope,
+  TrendingUp, WalletCards, type LucideIcon,
 } from 'lucide-react';
 import type { Pagina } from '../App';
 
@@ -15,15 +15,16 @@ export interface ItemNav {
 
 export const ICONOS = {
   inicio: Home, movimientos: ArrowLeftRight, deudas: CreditCard, mas: Ellipsis,
-  dinero: WalletCards, quincena: CalendarCheck, presupuesto: Wallet, fijos: Receipt, fugas: Droplets, revision: ClipboardCheck,
-  camino: Flag, fondo: ShieldCheck, metas: Target, inversiones: TrendingUp, libertad: Sunrise, patrimonio: Landmark,
-  simulador: Calculator, simInversion: ChartLine, asistente: Sparkles, diagnostico: Stethoscope, datos: Database, parametros: SlidersHorizontal,
+  dinero: WalletCards, quincena: CalendarCheck, fijos: Receipt,
+  camino: Flag, inversiones: TrendingUp, patrimonio: Landmark,
+  diagnostico: Stethoscope, datos: Database, parametros: SlidersHorizontal,
 } satisfies Record<Pagina, LucideIcon>;
 
 /** Los cuatro lugares del menú. */
 export const PRINCIPALES: Pagina[] = ['inicio', 'movimientos', 'deudas', 'mas'];
-/** Pantallas a las que se entra tocando un cuadro de Inicio: al volver, regresas ahí. */
-const DESDE_INICIO: Pagina[] = ['dinero'];
+/** Pantallas a las que se entra desde otra: al volver, regresas ahí. Las demás vienen de "Más". */
+const VIENE_DE: Partial<Record<Pagina, Pagina>> = { dinero: 'inicio', parametros: 'datos' };
+const anterior = (p: Pagina): Pagina => VIENE_DE[p] ?? 'mas';
 
 interface Props {
   items: ItemNav[];
@@ -32,7 +33,7 @@ interface Props {
 }
 
 /** En qué lugar del menú estás (una pantalla de "Más" cuenta como Más). */
-const lugar = (p: Pagina): Pagina => (PRINCIPALES.includes(p) ? p : DESDE_INICIO.includes(p) ? 'inicio' : 'mas');
+const lugar = (p: Pagina): Pagina => (PRINCIPALES.includes(p) ? p : lugar(anterior(p)));
 
 export function Cabecera({ items, pagina, ir, abrirGuia }: Props & { abrirGuia: () => void }) {
   return (
@@ -67,10 +68,10 @@ export function BarraInferior({ items, pagina, ir }: Props) {
   );
 }
 
-/** Regreso a "Más" o a Inicio desde una pantalla que no está en el menú. */
+/** Regreso desde una pantalla que no está en el menú. */
 export function Volver({ items, pagina, ir }: Props) {
   if (PRINCIPALES.includes(pagina)) return null;
-  const a = lugar(pagina);
+  const a = anterior(pagina);
   return (
     <div className="volver">
       <button onClick={() => ir(a)} data-testid="volver"><ChevronLeft size={20} aria-hidden="true" />{items.find((i) => i.id === a)!.nombre}</button>

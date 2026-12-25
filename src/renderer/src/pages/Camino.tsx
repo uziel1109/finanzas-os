@@ -1,8 +1,8 @@
-// "Tu camino": las cinco etapas, qué te falta para la siguiente y lo que conviene tener al día (datos y respaldo).
-import { ArrowRight, Check, ClipboardList, Flag, Lock, ShieldCheck, SlidersHorizontal } from 'lucide-react';
+// "Tu camino": las cinco etapas, qué te falta para la siguiente y lo que conviene tener al día (tu respaldo).
+import { ArrowRight, Check, ClipboardList, Flag, Lock, ShieldCheck } from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import type { Ir } from '../App';
-import { useAvisosParametros, useDatos } from '../datos';
+import { useDatos } from '../datos';
 import { useEtapa } from '../diagnostico/contexto';
 import { Encabezado } from '../components/Comun';
 import { diasDesde } from '../lib/tiempo';
@@ -12,11 +12,8 @@ const CORTO = ['Gastos, fijos y deudas', 'Cerrar déficit y colchón de 1 mes', 
 
 
 export function Camino({ ir }: { ir: Ir }) {
-  const { params, perfil } = useDatos();
+  const { perfil } = useDatos();
   const r = useEtapa();
-  const avisos = useAvisosParametros();
-  const totalMercado = Object.values(params).filter((p) => p.caduca).length;
-  const confirmados = totalMercado - avisos.length;
   const dias = diasDesde(perfil.ultimoRespaldo);
   return (
     <div className="page">
@@ -45,7 +42,7 @@ export function Camino({ ir }: { ir: Ir }) {
           })}
         </div>
       </section>
-      <div className="grid3">
+      <div className="grid2">
         <section className="card" aria-labelledby="t-falta">
           <div className="card-head">
             <div className="card-title">
@@ -67,29 +64,6 @@ export function Camino({ ir }: { ir: Ir }) {
             ))}
           </ul>
           {r.motivoBloqueo && <p className="small faint" style={{ marginTop: 12 }}>{r.motivoBloqueo}</p>}
-        </section>
-
-        <section className="card" aria-labelledby="t-param">
-          <div className="card-head">
-            <div className="card-title">
-              <span className="icon-badge"><SlidersHorizontal size={18} aria-hidden="true" /></span>
-              <div>
-                <h2 id="t-param">Datos de mercado</h2>
-                <p className="desc">Inflación, Cetes, Banxico, IVA, ISR y UMA</p>
-              </div>
-            </div>
-          </div>
-          <div className="ring-row">
-            <div className="ring" style={{ ['--p' as string]: (confirmados / totalMercado) * 100 }} aria-label={`${confirmados} de ${totalMercado} al día`}>
-              <span>{confirmados}/{totalMercado}</span>
-            </div>
-            <p className="small muted" data-testid="avisos-parametros">
-              {avisos.length === 0 ? 'Todos al día.' : `${avisos.length} ${avisos.length === 1 ? 'valor por revisar' : 'valores por revisar'}: confírmalos antes de usar las proyecciones.`}
-            </p>
-          </div>
-          <button className="btn" style={{ marginTop: 14 }} onClick={() => ir('parametros')}>
-            Revisar parámetros <ArrowRight size={16} aria-hidden="true" />
-          </button>
         </section>
 
         <section className="card" aria-labelledby="t-resp">
