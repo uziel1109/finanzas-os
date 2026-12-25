@@ -20,7 +20,7 @@ export const GUIA: EntradaGuia[] = [
   { pagina: 'movimientos', grupo: 'Lo principal', que: 'Lo que entra y sale de tus cuentas.', puntos: ['Registra un gasto en segundos', 'Importa tu estado de cuenta (CSV)', 'Transferencias entre tus cuentas'] },
   { pagina: 'deudas', grupo: 'Lo principal', que: 'Tu plan para salir de deudas.', puntos: ['Cuándo terminas cada una', 'Qué pagarle a cada deuda este mes', 'Créditos de Mercado Pago: cuáles liquidar primero'] },
   { pagina: 'mas', grupo: 'Lo principal', que: 'Todo lo demás, explicado en una línea.', puntos: ['Úsalo cuando lo necesites'] },
-  { pagina: 'dinero', grupo: 'Cada quincena', que: 'De dónde sale lo que puedes gastar.', puntos: ['¿Me alcanza para…?', 'Avisa si ya te pagaron', 'Aparta o saca dinero de tu colchón'] },
+  { pagina: 'dinero', grupo: 'Cada quincena', que: 'De dónde sale lo que puedes gastar.', puntos: ['¿Me alcanza para…?', 'Pon tus saldos de hoy', 'Aparta o saca dinero de tu colchón'] },
   { pagina: 'quincena', grupo: 'Cada quincena', que: 'Qué hacer con cada cobro.', puntos: ['Primero pagos, luego tu prioridad, luego para gastar', 'Marca cada paso cuando lo hagas'] },
   { pagina: 'fijos', grupo: 'Cada quincena', que: 'Renta, servicios, celular y suscripciones.', puntos: ['Lo que pagas cada mes sin pensar', 'Dónde recortar'] },
   { pagina: 'camino', grupo: 'Para crecer', que: 'En qué etapa vas y qué te falta para la siguiente.', puntos: ['Cinco etapas: de ordenar a invertir'] },
@@ -60,6 +60,15 @@ export interface Novedad {
 
 /** De la más nueva a la más vieja. El id es la fecha de la versión (se compara como texto). */
 export const NOVEDADES: { id: string; fecha: string; cosas: Novedad[] }[] = [
+  {
+    id: '2026-12-25b',
+    fecha: 'Diciembre 2026: tus saldos cuadran',
+    cosas: [
+      { titulo: 'Avisa si tu saldo no cuadra', texto: 'Si una cuenta sale en negativo, te pide lo que tienes hoy en vez de decir que te faltan pagos.', pagina: 'inicio', selector: '[data-testid=inicio-tienes]' },
+      { titulo: '"Ya me pagaron" suma tu depósito', texto: 'Toca tu día de cobro en el calendario, confirma el monto y entra a tu cuenta.', pagina: 'inicio', selector: '[data-testid=calendario]' },
+      { titulo: 'Cuenta hasta tu siguiente sueldo', texto: 'Un ingreso chico ya no corta la quincena, así que aparta todos los pagos que siguen.', pagina: 'dinero', selector: '[data-testid=cifras-dinero]' },
+    ],
+  },
   {
     id: '2026-12-25',
     fecha: 'Diciembre 2026: la app, más simple',

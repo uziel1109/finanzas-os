@@ -34,13 +34,29 @@ describe('calendario del mes', () => {
   });
 
   it('abre en lo siguiente que pagas; si ya no hay pagos, en tu cobro; si no, hoy', () => {
-    const { dias } = cuadriculaMes('2027-03', eventosDelMes('2027-03', cargos, cobros));
+    const sumado = [{ ...cobros[0], cobradas: ['2027-03-15'] }];
+    const { dias } = cuadriculaMes('2027-03', eventosDelMes('2027-03', cargos, sumado));
     expect(diaInicial(dias, '2027-03-10')).toBe('2027-03-15');
     expect(diaInicial(dias, '2027-03-16')).toBe('2027-03-20');
-    const solo = cuadriculaMes('2027-03', eventosDelMes('2027-03', [], cobros)).dias;
+    const solo = cuadriculaMes('2027-03', eventosDelMes('2027-03', [], sumado)).dias;
     expect(diaInicial(solo, '2027-03-16')).toBe('2027-03-30');
     expect(diaInicial(cuadriculaMes('2027-03', []).dias, '2027-03-16')).toBe('2027-03-16');
     expect(diaInicial(cuadriculaMes('2027-04', []).dias, '2027-03-16')).toBe('2027-04-01');
+  });
+});
+
+describe('cobros ya sumados a tus cuentas', () => {
+  const conCobro = (cobradas: string[]) => cuadriculaMes('2027-03', eventosDelMes('2027-03', cargos, [{ ...cobros[0], id: 'i1', cobradas }])).dias;
+  it('marca el cobro que ya entró y deja pendiente el otro', () => {
+    const d = conCobro(['2027-03-15']);
+    expect(d[14].eventos[0]).toMatchObject({ tipo: 'cobro', id: 'i1', pagado: true });
+    expect([d[14].porCobrar, d[29].porCobrar]).toEqual([false, true]);
+    expect(d[14].todoPagado).toBe(false);
+  });
+  it('un cobro de estos días sin sumar abre primero; ya sumado, sigue el siguiente pago', () => {
+    expect(diaInicial(conCobro([]), '2027-03-17')).toBe('2027-03-15');
+    expect(diaInicial(conCobro(['2027-03-15']), '2027-03-17')).toBe('2027-03-20');
+    expect(diaInicial(conCobro([]), '2027-03-19')).toBe('2027-03-20');
   });
 });
 

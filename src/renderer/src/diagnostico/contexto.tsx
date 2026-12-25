@@ -2,10 +2,11 @@
 // Se recalcula solo cuando cambian los datos.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { diagnosticar, msiVigentes, type Diagnostico } from '@shared/diagnostico';
-import { dineroLibre, fechasPagadas, type CargoProgramado, type ResultadoDisponible } from '@shared/disponible';
-import { saldoCuenta } from '@shared/movimientos';
+import { diasDeCobro, dineroLibre, fechasPagadas, motivoFaltante, type CargoProgramado, type ResultadoDisponible } from '@shared/disponible';
+import { esTransferencia, saldoCuenta } from '@shared/movimientos';
+import type { Cobro } from '@shared/calendario';
 import type { Centavos } from '@shared/dinero';
-import { cobrosDesde, fechasEnDias, hoy, mesDe, sumarDias } from '@shared/fechas';
+import { cobrosDesde, diasEntre, fechasEnDias, hoy, mesDe, sumarDias } from '@shared/fechas';
 import type { Fila, Tabla } from '@shared/db/esquema';
 import type { FotoMes } from '@shared/nivelSano';
 import { api } from '../api';
@@ -33,7 +34,7 @@ interface Valor {
   dx: Diagnostico;
   /** Saldo actual de cada cuenta: el capturado más los movimientos posteriores. */
   saldos: Map<string, Centavos>;
-  libre: (ResultadoDisponible & { proximoCobro: string; fechaSaldos: string | null; sinDia: string[]; cobros: ReturnType<typeof cobrosDesde> | null; vales: Centavos }) | null;
+  libre: (ResultadoDisponible & { proximoCobro: string; fechaSaldos: string | null; sinDia: string[]; cobros: ReturnType<typeof cobrosDesde> | null; vales: Centavos; motivo: ReturnType<typeof motivoFaltante> }) | null;
 }
 
 const Ctx = createContext<Valor | null>(null);
@@ -68,6 +69,27 @@ export function cargosProgramados(f: DatosDiagnostico, hoyDia: string): CargoPro
   ];
 }
 
+/** Tus ingresos en efectivo con día, y qué cobros ya están en tus cuentas. */
+export function cobrosProgramados(f: DatosDiagnostico, hoyDia: string, adelantado?: string | null): (Cobro & { id: string })[] {
+  const diarias = f.cuentas.filter((c) => !c.archivada && c.ambito === 'personal' && !c.esColchon && !c.restringida && (c.tipo === 'debito' || c.tipo === 'efectivo'));
+  // Un saldo que capturaste después del día de cobro ya trae ese depósito.
+  const captura = diarias.map((c) => c.fechaSaldoInicial ?? '').sort().at(-1) ?? '';
+  return ingresosConDia(f).map((i) => ({
+    id: i.id,
+    concepto: i.nombre,
+    monto: i.monto,
+    dias: i.diasPago!,
+    cobradas: fechasEnDias(sumarDias(hoyDia, -62), sumarDias(hoyDia, 40), i.diasPago!).filter(
+      (d) =>
+        d in (i.cobros ?? {}) || d < captura || d === adelantado ||
+        // Ya lo registraste a mano (o llegó con tu estado de cuenta).
+        f.movimientos.some((m) => m.monto === i.monto && !esTransferencia(m) && Math.abs(diasEntre(m.fecha, d)) <= 5),
+    ),
+  }));
+}
+
+export const ingresosConDia = (f: DatosDiagnostico) => f.ingresos.filter((i) => i.activo && !i.restringido && i.ambito === 'personal' && i.diasPago?.length);
+
 export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnType<typeof useDatos>['v']): Valor {
   const mes = mesDe(hoy());
   const saldos = new Map(f.cuentas.map((c) => [c.id, saldoCuenta(c, f.movimientos)]));
@@ -93,7 +115,7 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
   let libre: Valor['libre'] = null;
   const hoyDia = hoy();
   const cobros = f.ingresos.filter((i) => i.activo && !i.restringido && i.ambito === 'personal');
-  const dias = [...new Set(cobros.flatMap((i) => i.diasPago ?? []))];
+  const dias = diasDeCobro(cobros);
   const semanal = cobros.some((i) => i.frecuencia === 'semanal');
   if (perfil.diagnosticoCompleto && (dias.length || semanal)) {
     const cobros = dias.length ? cobrosDesde(hoyDia, dias, perfil.cobroAdelantado) : null;
@@ -103,10 +125,11 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
     const necesariosDia = Math.round(f.estimaciones.filter((x) => x.tipo === 'necesario').reduce((a, x) => a + x.montoMensual, 0) / 30);
     const vales = f.cuentas.filter((c) => c.restringida && !c.archivada).reduce((a, c) => a + Math.max(0, saldo(c.id)), 0);
     const valesEsenciales = f.ingresos.some((i) => i.restringido && i.usoPermitido === 'esenciales') ? vales : 0;
+    const cuentas = f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, saldo: saldo(c.id), tipo: c.tipo, esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito }));
     const r = dineroLibre({
       hoy: hoyDia,
       proximoCobro: cobro,
-      cuentas: f.cuentas.filter((c) => !c.archivada).map((c) => ({ nombre: c.nombre, saldo: saldo(c.id), tipo: c.tipo, esColchon: c.esColchon, restringida: c.restringida, ambito: c.ambito })),
+      cuentas,
       cargos,
       sobres: f.sobres.map((s) => ({ nombre: s.nombre, monto: s.monto, intocable: s.intocable })),
       reservaEsenciales: necesariosDia * diasHasta,
@@ -118,7 +141,7 @@ export function calcular(f: DatosDiagnostico, perfil: Fila<'perfil'>, v: ReturnT
       ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && !g.diaCargo).map((g) => g.nombre),
       ...f.deudas.filter((d) => !d.liquidada && d.saldo > 0 && d.pagoMinimo > 0 && d.ambito === 'personal' && !(d.tipo === 'tarjeta' && d.totalero) && !d.diasPago?.length && !d.diaLimitePago).map((d) => d.acreedor),
     ];
-    libre = { ...r, proximoCobro: cobro, fechaSaldos: fechas.at(-1) ?? null, sinDia, cobros, vales };
+    libre = { ...r, proximoCobro: cobro, fechaSaldos: fechas.at(-1) ?? null, sinDia, cobros, vales, motivo: motivoFaltante(r, cuentas) };
   }
   return { filas: f, dx, libre, saldos };
 }

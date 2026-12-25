@@ -11,6 +11,7 @@ import { ApartarColchon } from '../components/ApartarColchon';
 import { CampoAdornado } from '../components/Campos';
 import { Encabezado, PideDiagnostico } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
+import { Saldos } from '../components/Saldos';
 import { Cifras } from '../components/Seccion';
 import { BarraPartes } from '../components/Visual';
 import { YaMePagaron } from '../components/YaMePagaron';
@@ -21,15 +22,18 @@ export function Dinero({ ir }: { ir: Ir }) {
   const { perfil } = useDatos();
   const { dx, libre } = useDiagnostico();
   const [monto, setMonto] = useState('');
+  const [editando, setEditando] = useState(false);
   const cab = <Encabezado titulo="Tu dinero" sub="Lo que tienes, menos los pagos con fecha, el súper y tu colchón, hasta que te vuelvan a pagar." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="Con tus cuentas y tus pagos calculo cuánto puedes gastar." /></div>;
   if (!libre) return <div className="page">{cab}<section className="card"><p>Agrega los días que te pagan para calcular cuánto puedes gastar.</p><button className="btn primary" style={{ marginTop: 14 }} onClick={() => ir('diagnostico', 1)}>Agregar mis días de pago</button></section></div>;
+  // Con una cuenta en negativo ninguna cifra sirve: primero se corrige el saldo.
+  if (libre.motivo === 'saldo') return <div className="page">{cab}<Saldos /></div>;
   const m = leerMonto(monto);
   const r = m !== null && m > 0 ? meAlcanza(m, libre) : null;
-  const actualizar = () => ir('diagnostico', 5);
   return (
     <div className="page" data-testid="dinero-libre">
       {cab}
+      {editando && <Saldos cerrar={() => setEditando(false)} />}
       <Cifras
         testid="cifras-dinero"
         items={[
@@ -43,7 +47,7 @@ export function Dinero({ ir }: { ir: Ir }) {
       <div className="libre-hero">
         <div>
           {libre.cobros && <YaMePagaron cobros={libre.cobros} />}
-          {libre.faltante > 0 && <p className="small" style={{ color: 'var(--crit-ink)', fontWeight: 650 }}>Te faltan {formatoMXN(libre.faltante)} para cubrir lo comprometido.</p>}
+          {libre.faltante > 0 && <p className="small" style={{ color: 'var(--crit-ink)', fontWeight: 650 }}>Te faltan {formatoMXN(libre.faltante)} {libre.motivo === 'pagos' ? 'para tus pagos y el súper' : 'para el súper y transporte; tus pagos sí están cubiertos'}.</p>}
           <div className="alcanza">
             <label className="field">
               <span className="label">¿Me alcanza para gastar…?</span>
@@ -83,7 +87,7 @@ export function Dinero({ ir }: { ir: Ir }) {
           )}
           <div className="row" style={{ marginTop: 12, justifyContent: 'space-between' }}>
             <span className="small faint">{libre.fechaSaldos ? `Con los saldos del ${formatoFecha(libre.fechaSaldos)}` : 'Sin saldos capturados'}</span>
-            <button className="btn sm" onClick={actualizar} data-testid="actualizar-saldos">
+            <button className="btn sm" onClick={() => { setEditando(true); document.querySelector('.main')?.scrollTo({ top: 0, behavior: 'smooth' }); }} data-testid="actualizar-saldos">
               <RefreshCw size={14} aria-hidden="true" />
               Actualizar saldos
             </button>

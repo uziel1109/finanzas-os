@@ -90,6 +90,8 @@ export const TABLAS = {
       /** Si es restringido: 'esenciales' (súper, farmacia: cubre gastos necesarios) u 'otro' (una tienda o servicio). */
       usoPermitido: col.opcionOpc(['esenciales', 'otro'] as const),
       activo: col.bool(true),
+      /** Cobros que ya te depositaron ("2026-12-15") y el movimiento con el que entraron (null si ya estaban en tu saldo). */
+      cobros: col.jsonOpc<Record<string, string | null>>(),
     },
   },
   cuentas: {

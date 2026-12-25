@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import { CalendarClock, CircleCheck, Repeat, Star, Wallet } from 'lucide-react';
 import { formatoMXN, sumar } from '@shared/dinero';
-import { cobrosDesde, fechasEnDias, formatoFecha, hoy, proximoCobro, sumarDias, ultimoDia } from '@shared/fechas';
+import { cobrosDesde, fechasEnDias, formatoFecha, hoy, proximoCobro, sumarDias } from '@shared/fechas';
+import { diasDeCobro } from '@shared/disponible';
 import { planQuincena } from '@shared/quincena';
 import type { PartidaQuincena } from '@shared/db/esquema';
 import type { Ir } from '../App';
 import { api, mensajeError } from '../api';
 import { useDatos, useTabla } from '../datos';
-import { cargosProgramados, useDiagnostico } from '../diagnostico/contexto';
+import { cargosProgramados, ingresosConDia, useDiagnostico } from '../diagnostico/contexto';
 import { useAvisar } from '../components/Toasts';
 import { Encabezado, PideDiagnostico, Vacio } from '../components/Comun';
 import { Etiqueta } from '../components/Etiqueta';
@@ -28,8 +29,8 @@ export function Quincena({ ir }: { ir: Ir }) {
   const cab = <Encabezado titulo="Plan de la quincena" sub="El día que cobras, primero lo obligatorio y tu prioridad; lo que queda es tuyo para gastar sin culpa." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="El plan se arma con tus ingresos, fechas de pago y deudas." /></div>;
 
-  const cobros = filas.ingresos.filter((i) => i.activo && !i.restringido && i.ambito === 'personal' && i.diasPago?.length);
-  const dias = [...new Set(cobros.flatMap((i) => i.diasPago ?? []))];
+  const cobros = ingresosConDia(filas);
+  const dias = diasDeCobro(cobros);
   if (!dias.length) {
     return (
       <div className="page">
@@ -47,10 +48,8 @@ export function Quincena({ ir }: { ir: Ir }) {
   const ultimo = tocan.yaPagado ? tocan.calendario : (fechasEnDias(sumarDias(h, -45), h, dias).at(-1) ?? h);
   const fechaPago = siguiente ? proximoCobro(ultimo, dias) : ultimo;
   const sigCobro = proximoCobro(fechaPago, dias);
-  const dia = Number(fechaPago.slice(8));
-  const finDeMes = ultimoDia(fechaPago.slice(0, 7));
-  const cobraEseDia = (d: number[]) => d.some((x) => x === dia || (x > finDeMes && dia === finDeMes));
-  const ingreso = sumar(cobros.filter((i) => cobraEseDia(i.diasPago ?? [])).map((i) => i.monto));
+  // Lo que cobras ese día y lo que cae antes del siguiente cobro (un ingreso chico al día siguiente, por ejemplo).
+  const ingreso = sumar(cobros.map((i) => i.monto * fechasEnDias(sumarDias(fechaPago, -1), sumarDias(sigCobro, -1), i.diasPago!).length));
   const etapa = dx.etapa.etapa;
   const pagaDeuda = !!q.foco && (etapa === 2 || (etapa <= 1 && !esperar));
   const prioridadMensual = pagaDeuda ? q.extra : Math.max(0, dx.superavit);

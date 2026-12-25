@@ -6,10 +6,12 @@ import { formatoMXN, type Centavos } from '@shared/dinero';
 import { cuadriculaMes, diaInicial, eventosDelMes, type Evento } from '@shared/calendario';
 import { NOMBRE_FRECUENCIA, type Frecuencia } from '@shared/frecuencias';
 import { diasEntre, hoy, mesDe, mesesEntre, nombreMes, sumarMeses, type Dia, type Mes } from '@shared/fechas';
-import { api, mensajeError } from '../api';
-import { cargosProgramados, useDiagnostico } from '../diagnostico/contexto';
-import { cuentaPorDefecto, cuentasParaPagar, deshacerDeuda, deshacerFijo, pagarDeuda, pagarFijo } from '../deudas/marcar';
+import { mensajeError } from '../api';
+import { useDatos } from '../datos';
+import { cargosProgramados, cobrosProgramados, useDiagnostico } from '../diagnostico/contexto';
+import { cuentaPorDefecto, cuentasParaPagar, deshacerCobro, deshacerDeuda, deshacerFijo, pagarDeuda, pagarFijo } from '../deudas/marcar';
 import { mayuscula } from './Comun';
+import { ConfirmaCobro } from './ConfirmaCobro';
 import { useAvisar } from './Toasts';
 
 const SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
@@ -28,15 +30,15 @@ function cuando(d: Dia, h: Dia): string {
 }
 
 export function Calendario() {
-  const { filas, libre } = useDiagnostico();
+  const { filas } = useDiagnostico();
+  const { perfil } = useDatos();
   const h = hoy();
   const [mes, setMes] = useState<Mes>(mesDe(h));
   const [elegido, setElegido] = useState<Dia | null>(null);
 
   const { vacias, dias } = useMemo(() => {
-    const cobros = filas.ingresos.filter((i) => i.activo && !i.restringido && i.ambito === 'personal' && i.diasPago?.length).map((i) => ({ concepto: i.nombre, monto: i.monto, dias: i.diasPago! }));
-    return cuadriculaMes(mes, eventosDelMes(mes, cargosProgramados(filas, h), cobros));
-  }, [filas, mes, h]);
+    return cuadriculaMes(mes, eventosDelMes(mes, cargosProgramados(filas, h), cobrosProgramados(filas, h, perfil.cobroAdelantado)));
+  }, [filas, mes, h, perfil.cobroAdelantado]);
   const dia = dias.find((d) => d.fecha === elegido) ?? dias.find((d) => d.fecha === diaInicial(dias, h))!;
   // A fin de mes ya no queda nada por pagar: di cuál es el siguiente y llévame ahí.
   const siguiente = useMemo(() => {
@@ -78,7 +80,7 @@ export function Calendario() {
 
       <div className="cal-dia" data-testid="cal-dia">
         <p className="cal-fecha">{nombreDia(dia.fecha)}{cuando(dia.fecha, h)}</p>
-        {dia.eventos.length === 0 ? <p className="cal-nada">Nada que pagar</p> : dia.eventos.map((e, i) => <Fila key={`${e.concepto}-${i}`} evento={e} cobroProximo={libre?.cobros ?? null} />)}
+        {dia.eventos.length === 0 ? <p className="cal-nada">Nada que pagar</p> : dia.eventos.map((e, i) => <Fila key={`${e.concepto}-${i}`} evento={e} />)}
         {siguiente && (
           <button className="cal-siguiente" onClick={() => { setMes(mesDe(siguiente.fecha)); setElegido(siguiente.fecha); }} data-testid="cal-siguiente">
             Tu siguiente pago: <b>{siguiente.concepto}, {formatoMXN(siguiente.monto)}</b> el {Number(siguiente.fecha.slice(8))} de {nombreMes(mesDe(siguiente.fecha)).split(' ')[0]}
@@ -90,14 +92,16 @@ export function Calendario() {
 }
 
 /** Un pago o cobro del día elegido, con su botón. */
-function Fila({ evento: e, cobroProximo }: { evento: Evento; cobroProximo: NonNullable<ReturnType<typeof useDiagnostico>['libre']>['cobros'] }) {
+function Fila({ evento: e }: { evento: Evento }) {
   const { filas } = useDiagnostico();
+  const { perfil } = useDatos();
   const avisar = useAvisar();
   const [abierta, setAbierta] = useState(false);
   const [cuentaId, setCuentaId] = useState(() => cuentaPorDefecto(filas.cuentas));
   const [ocupado, setOcupado] = useState(false);
   const periodo = mesDe(e.fecha);
   const deuda = e.origen === 'deuda' ? filas.deudas.find((d) => d.id === e.id) : undefined;
+  const ingreso = e.tipo === 'cobro' ? filas.ingresos.find((i) => i.id === e.id) : undefined;
   const gasto = e.origen === 'fijo' ? filas.gastosFijos.find((g) => g.id === e.id) : undefined;
   const hacer = async (f: () => Promise<string>, tipo: 'ok' | 'info' = 'ok') => {
     setOcupado(true);
@@ -122,25 +126,25 @@ function Fila({ evento: e, cobroProximo }: { evento: Evento; cobroProximo: NonNu
     return `${e.concepto}: pago deshecho.`;
   }, 'info');
 
-  // Tu próximo cobro: si te depositaron antes, el dinero tiene que durar hasta el que sigue.
-  const esProximoCobro = e.tipo === 'cobro' && cobroProximo?.calendario === e.fecha;
-  const marcarCobro = (d: Dia | null) => hacer(async () => {
-    await api.guardar('perfil', { id: 'perfil', cobroAdelantado: d });
-    return d ? 'Listo: lo que puedes gastar ahora cuenta hasta tu cobro que sigue.' : 'Listo: vuelve a contar hasta este cobro.';
-  });
+  // Un cobro se marca desde una semana antes (a veces depositan temprano) hasta quince días después.
+  const faltan = diasEntre(hoy(), e.fecha);
+  const porMarcar = !!ingreso && !e.pagado && faltan <= 7 && faltan >= -15;
+  const marcado = !!ingreso && e.pagado && (e.fecha in (ingreso.cobros ?? {}) || perfil.cobroAdelantado === e.fecha);
+  const quitarCobro = () => hacer(async () => {
+    await deshacerCobro(ingreso!, e.fecha, perfil.cobroAdelantado);
+    return `${e.concepto}: cobro deshecho.`;
+  }, 'info');
 
   return (
     <div className={`cal-evento${e.pagado ? ' pagado' : ''}`}>
-      <span className="cal-que"><b>{e.tipo === 'cobro' ? `Te pagan ${e.concepto}` : e.concepto}</b><b className="num">{formatoMXN(e.monto)}</b></span>
+      <span className="cal-que"><b>{ingreso ? `${e.pagado ? 'Te pagaron' : 'Te pagan'} ${e.concepto}` : e.concepto}</b><b className="num">{formatoMXN(e.monto)}</b></span>
       {gasto && NO_CADA_MES.includes(gasto.frecuencia) && <span className="cal-nota">{NOMBRE_FRECUENCIA[gasto.frecuencia]}: solo si toca este mes</span>}
       {e.pagado && (deuda || gasto) && <button className="btn ghost sm" disabled={ocupado} onClick={deshacer} data-testid="cal-deshacer">Pagado, deshacer</button>}
       {!e.pagado && (deuda || gasto) && !abierta && <button className="btn sm" onClick={() => setAbierta(true)} data-testid="cal-pagar">Ya lo pagué</button>}
-      {esProximoCobro && diasEntre(hoy(), e.fecha) <= 7 && (
-        cobroProximo!.yaPagado
-          ? <button className="btn ghost sm" disabled={ocupado} onClick={() => marcarCobro(null)}>Cobrado, deshacer</button>
-          : <button className="btn sm" disabled={ocupado} onClick={() => marcarCobro(e.fecha)} data-testid="cal-cobrado">Ya me pagaron</button>
-      )}
-      {abierta && (
+      {marcado && <button className="btn ghost sm" disabled={ocupado} onClick={quitarCobro} data-testid="cal-cobro-deshacer">Cobrado, deshacer</button>}
+      {porMarcar && !abierta && <button className="btn sm" onClick={() => setAbierta(true)} data-testid="cal-cobrado">Ya me pagaron</button>}
+      {ingreso && abierta && porMarcar && <ConfirmaCobro ingreso={ingreso} fecha={e.fecha} cerrar={() => setAbierta(false)} />}
+      {!ingreso && abierta && (
         <div className="cal-confirma">
           <label className="field">
             <span className="label">¿De dónde salió?</span>

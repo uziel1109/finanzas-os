@@ -2,7 +2,7 @@
 // pagos quincenales, salud financiera, proyección de patrimonio y patrimonio que trabaja.
 import { describe, expect, it } from 'vitest';
 import { pesos } from '@shared/dinero';
-import { dineroLibre, meAlcanza } from '@shared/disponible';
+import { diasDeCobro, motivoFaltante, dineroLibre, meAlcanza } from '@shared/disponible';
 import { fechasEnDias, formatoFecha, formatoFechaHora, proximoCobro } from '@shared/fechas';
 import { mensualizar } from '@shared/frecuencias';
 import { calcularIndicadores, resumenSalud } from '@shared/indicadores';
@@ -109,6 +109,26 @@ describe('salud financiera explicable', () => {
   it('cuenta indicadores sanos, en alerta y críticos sin inventar una calificación', () => {
     const ind = calcularIndicadores({ ingresoNeto: pesos(20000), vivienda: pesos(7000), gastosFijosTotales: pesos(13100), pagosDeudaConsumo: pesos(2500), pagosDeudaTotal: pesos(2500), telecom: pesos(1300) }, v);
     expect(resumenSalud(ind)).toEqual({ sanos: 2, alertas: 2, criticos: 1, sinDatos: 3, peor: 'critico' });
+  });
+});
+
+describe('hasta cuándo tiene que durar el dinero y por qué no alcanza', () => {
+  it('un ingreso chico no corta la quincena; uno parecido sí', () => {
+    expect(diasDeCobro([{ monto: pesos(9000), diasPago: [14, 29] }, { monto: pesos(600), diasPago: [15, 30] }])).toEqual([14, 29]);
+    expect(diasDeCobro([{ monto: pesos(9000), diasPago: [15] }, { monto: pesos(6000), diasPago: [30] }])).toEqual([15, 30]);
+    // Un ingreso grande sin día no borra los demás.
+    expect(diasDeCobro([{ monto: pesos(90000), diasPago: null }, { monto: pesos(4000), diasPago: [10] }])).toEqual([10]);
+    expect(diasDeCobro([])).toEqual([]);
+  });
+  it('distingue saldo que no cuadra, pagos sin cubrir y solo el súper', () => {
+    const cuenta = (saldo: number) => [{ nombre: 'Débito', saldo: pesos(saldo), tipo: 'debito' as const }];
+    const calcular = (saldo: number) => dineroLibre({ hoy: '2027-03-02', proximoCobro: '2027-03-15', cuentas: cuenta(saldo), cargos: [{ concepto: 'Internet', monto: pesos(450), dias: [11] }], reservaEsenciales: pesos(800) });
+    expect(motivoFaltante(calcular(-3000), cuenta(-3000))).toBe('saldo');
+    expect(motivoFaltante(calcular(300), cuenta(300))).toBe('pagos');
+    expect(motivoFaltante(calcular(700), cuenta(700))).toBe('super');
+    expect(motivoFaltante(calcular(5000), cuenta(5000))).toBeNull();
+    // Una tarjeta de crédito sí puede estar en negativo.
+    expect(motivoFaltante(calcular(5000), [...cuenta(5000), { nombre: 'Tarjeta', saldo: pesos(-900), tipo: 'credito' }])).toBeNull();
   });
 });
 

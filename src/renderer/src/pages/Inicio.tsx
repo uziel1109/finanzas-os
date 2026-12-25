@@ -39,7 +39,7 @@ function Tienes({ ir }: { ir: Ir }) {
       <span className="bt-abajo">
         <Numero testid="inicio-total" texto={pesos(total)} />
         <span className="bt-nota">
-          {!libre ? 'Agrega los días que te pagan' : libre.faltante > 0 ? <>Te faltan <b>{pesos(libre.faltante)}</b> para tus pagos</> : <>Puedes gastar <b data-testid="inicio-puedes">{pesos(libre.libre)}</b> hasta el {dia(libre.proximoCobro)}</>}
+          {!libre ? 'Agrega los días que te pagan' : libre.motivo === 'saldo' ? <b className="bt-revisa" data-testid="inicio-no-cuadra">No cuadra con tu banco. Toca para poner lo que tienes hoy.</b> : libre.faltante > 0 ? <>Te faltan <b>{pesos(libre.faltante)}</b> {libre.motivo === 'pagos' ? 'para tus pagos' : 'para el súper y transporte'}</> : <>Puedes gastar <b data-testid="inicio-puedes">{pesos(libre.libre)}</b> hasta el {dia(libre.proximoCobro)}</>}
         </span>
         {!!libre?.vales && <span className="bt-nota" data-testid="inicio-vales">Y {pesos(libre.vales)} en vales</span>}
       </span>

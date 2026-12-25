@@ -136,6 +136,8 @@ Columnas agregadas en estas fases: `cuentas.saldoCapturado` (momento del saldo: 
 
 **Versión simple** (diciembre 2026): se quitaron de la app Fondo de emergencia, Libertad financiera, Metas, Presupuesto, Dinero recuperable, Revisión y cierre, los simuladores y el asistente con IA. Sus motores siguen en `src/shared` con sus pruebas, las tablas y los datos guardados se conservan, y las pantallas están en el historial de Git (commit a9ab301).
 
+**Saldos y cobros**: "Ya me pagaron" guarda el depósito como movimiento y lo anota en `ingresos.cobros` (fecha → movimiento), igual que `gastosFijos.pagos`. La quincena termina en el siguiente cobro principal (`diasDeCobro`: un ingreso menor al 25 % del más grande no cuenta). Si una cuenta de débito o efectivo queda en negativo, `motivoFaltante` da 'saldo' y la app pide los saldos de hoy (`components/Saldos.tsx`) en vez de hablar de pagos pendientes.
+
 **Navegación**: cuatro lugares (Inicio, Movimientos, Deudas y Más), arriba en iPad y escritorio y abajo en el teléfono. "Más" lista las demás pantallas por grupo (Cada quincena, Para crecer, Tu información), con una línea que dice para qué sirve cada una (sale de `GUIA`).
 
 Las ideas tomadas de FORTUNA, y las que necesitan tu decisión (sincronización bancaria, nube), están en [IDEAS-FORTUNA.md](IDEAS-FORTUNA.md).

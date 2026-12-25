@@ -1280,3 +1280,8 @@ td.num, th.num { white-space: nowrap; }
 .cal-nota { order: 3; flex-basis: 100%; font-size: 15px; color: var(--ink-2); }
 .bento > .ancho { grid-column: 1 / -1; }
 @media (min-width: 700px) { .mas-grupo:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Saldos de hoy y "ya me pagaron" */
+.saldos-nota { margin-top: 6px; max-width: 60ch; color: var(--ink-2); }
+.saldos-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; margin-top: 16px; }
+.bt-nota b.bt-revisa { white-space: normal; }

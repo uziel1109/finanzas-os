@@ -278,6 +278,8 @@ try {
     check((await p.textContent('[data-testid=libre-vales]')).includes('$7,000.00'), 'Muestra los vales aparte de lo que puedes gastar');
     check(await p.isVisible('[data-testid=ya-me-pagaron]'), 'Cerca del día de cobro pregunta si ya te depositaron');
     await p.click('[data-testid=ya-me-pagaron]');
+    await p.selectOption('[data-testid=cobro-cuenta]', '');
+    await p.click('[data-testid=cobro-confirmar]');
     await p.waitForSelector('[data-testid=cobro-adelantado]');
     const despues = await monto();
     check(antes - despues === 5000, `Ya pagado, cuenta hasta el cobro que sigue y descuenta la renta (${antes} → ${despues})`);
@@ -320,6 +322,66 @@ try {
     await p.click('[data-testid=cal-deshacer]');
     await p.waitForSelector('[data-testid=cal-pagar]');
     check((await total()) === tenias, 'Deshacerlo regresa el dinero');
+    check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
+    await ctx.close();
+  }
+
+  if (toca('saldo')) {
+    console.log('\n▶ Pagaste todo pero el depósito no se había sumado: el saldo se corrige y no acusa pagos pendientes (iPhone)');
+    const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
+    const p = await ctx.newPage();
+    const errores = [];
+    p.on('pageerror', (e) => errores.push(e.message));
+    await p.goto(base);
+    await p.waitForSelector('[data-testid=inicio]');
+    // Datos inventados: un sueldo en 4 días (ya marcado como pagado), un ingreso chico en 5 y un pago en 17.
+    const ingreso = await p.evaluate(async () => {
+      const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
+      const f = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+      const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const s = await g('ingresos', { nombre: 'Sueldo', monto: 900000, frecuencia: 'mensual', diasPago: [f(4).getDate()] });
+      await g('ingresos', { nombre: 'Apoyo', monto: 60000, frecuencia: 'mensual', diasPago: [f(5).getDate()] });
+      const c = await g('cuentas', { nombre: 'Débito', tipo: 'debito', saldoInicial: 100000, fechaSaldoInicial: iso(f(-3)), saldoCapturado: `${iso(f(-3))} 08:00:00` });
+      await g('movimientos', { fecha: iso(f(0)), monto: -950000, cuentaId: c.id, comercio: 'Pagos inventados', clase: 'pagoDeuda', origen: 'manual', ambito: 'personal' });
+      await g('gastosFijos', { nombre: 'Internet inventado', categoria: 'telecom', monto: 45000, diaCargo: f(17).getDate() });
+      await g('perfil', { id: 'perfil', diagnosticoCompleto: true, cobroAdelantado: iso(f(4)) });
+      return { dia: f(4).getDate(), otroMes: f(4).getMonth() !== f(0).getMonth() };
+    });
+    await p.reload();
+    await p.waitForSelector('[data-testid=calendario]');
+    const tienes = await p.textContent('[data-testid=inicio-tienes]');
+    check(tienes.includes('No cuadra con tu banco') && !tienes.includes('Te faltan'), 'Con una cuenta en negativo pide corregir el saldo en vez de decir que faltan pagos');
+    await p.click('[data-testid=inicio-tienes]');
+    await p.waitForSelector('[data-testid=saldos]');
+    check((await p.inputValue('[data-testid="saldo-hoy-Débito"]')) === '', 'El saldo en negativo se deja en blanco para escribir el del banco');
+    await p.click('[data-testid=saldos-guardar]');
+    check(await p.waitForSelector('[data-testid=toast]:has-text("Escribe cuánto tienes")', { timeout: 5000 }).then(() => true, () => false), 'No guarda un saldo vacío');
+    await p.fill('[data-testid="saldo-hoy-Débito"]', '2,000');
+    await p.click('[data-testid=saldos-guardar]');
+    await p.waitForSelector('[data-testid=libre-monto]');
+    check((await p.textContent('[data-testid=libre-monto]')).includes('$1,550.00'), 'Aparta solo el pago que falta: cuenta hasta el siguiente sueldo, no hasta el ingreso chico');
+    await irA(p, 'inicio');
+    const total = async () => Number((await p.textContent('[data-testid=inicio-total]')).replace(/[^\d.]/g, ''));
+    check((await total()) === 2000 && (await p.isVisible('[data-testid=inicio-puedes]')), 'Inicio muestra el saldo corregido y cuánto puedes gastar');
+    const abrirDia = async () => {
+      if (ingreso.otroMes && (await p.isEnabled('[data-testid=cal-mes-siguiente]')) && !(await p.locator('[data-testid=cal-dia]').textContent()).includes('Sueldo')) await p.click('[data-testid=cal-mes-siguiente]');
+      await p.click(`[data-testid=cal-${ingreso.dia}]`);
+    };
+    await abrirDia();
+    await p.click('[data-testid=cal-cobro-deshacer]');
+    await p.click('[data-testid=cal-cobrado]');
+    check((await p.inputValue('[data-testid=cobro-monto]')) === '9,000', 'Propone el monto de tu sueldo');
+    await p.fill('[data-testid=cobro-monto]', '9,100.50');
+    await p.click('[data-testid=cobro-confirmar]');
+    await p.waitForSelector('[data-testid=cal-cobro-deshacer]');
+    const conSueldo = await p.evaluate(async () => (await window.finanzasos.invoke('db:listar', 'movimientos')).find((m) => m.clase === 'ingreso'));
+    check((await total()) === 11101 || (await total()) === 11100, `"Ya me pagaron" suma el depósito a tu cuenta (${await total()})`);
+    check(conSueldo?.monto === 910050 && conSueldo.comercio === 'Sueldo', 'El depósito queda en tus movimientos');
+    const w = await p.evaluate(() => { const m = document.querySelector('.main'); return m.scrollWidth - m.clientWidth; });
+    check(w <= 1, 'Cabe en el ancho del iPhone');
+    await p.click('[data-testid=cal-cobro-deshacer]');
+    await p.waitForSelector('[data-testid=cal-cobrado]');
+    check((await total()) === 2000, 'Deshacerlo quita el depósito');
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
     await ctx.close();
   }

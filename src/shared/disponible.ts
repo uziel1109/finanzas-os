@@ -27,6 +27,25 @@ export interface CargoProgramado {
   pagadas?: readonly Dia[];
 }
 
+/** Un ingreso menor a esta parte del más grande no marca el fin de tu quincena. */
+const COBRO_CHICO = 0.25;
+
+/**
+ * Los días que de verdad marcan tu quincena. Un ingreso chico (un apoyo de $600 junto a un sueldo de $9,000) no cuenta:
+ * si contara, la app creería que el dinero solo tiene que durar hasta ese día y no apartaría los pagos que siguen.
+ */
+export function diasDeCobro(ingresos: readonly { monto: Centavos; diasPago?: readonly number[] | null }[]): number[] {
+  const mayor = Math.max(0, ...ingresos.filter((i) => i.diasPago?.length).map((i) => i.monto));
+  return [...new Set(ingresos.filter((i) => i.monto >= mayor * COBRO_CHICO).flatMap((i) => i.diasPago ?? []))];
+}
+
+/** Por qué no alcanza: el saldo no cuadra (una cuenta en negativo), faltan los pagos o solo falta para el súper. */
+export function motivoFaltante(r: Pick<ResultadoDisponible, 'comprometido' | 'apartado' | 'enCuentas' | 'faltante'>, cuentas: readonly CuentaDisponible[]): 'saldo' | 'pagos' | 'super' | null {
+  if (cuentas.some((c) => (c.tipo === 'debito' || c.tipo === 'efectivo') && (c.ambito ?? 'personal') === 'personal' && c.saldo < 0)) return 'saldo';
+  if (r.faltante <= 0) return null;
+  return r.enCuentas < r.comprometido + r.apartado ? 'pagos' : 'super';
+}
+
 /**
  * Fechas de pago de una deuda ya cubiertas por los pagos que marcaste: en cada mes, si hay k pagos de ese mes
  * (aunque los hayas hecho antes de tiempo), quedan cubiertas sus primeras k fechas.
