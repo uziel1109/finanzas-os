@@ -330,6 +330,8 @@ try {
     console.log('\n▶ Pagaste todo pero el depósito no se había sumado: el saldo se corrige y no acusa pagos pendientes (iPhone)');
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
+    // Reloj detenido: todo pasa en el mismo segundo, y aun así un pago anterior al saldo no se resta dos veces.
+    await p.clock.setFixedTime(new Date());
     const errores = [];
     p.on('pageerror', (e) => errores.push(e.message));
     await p.goto(base);

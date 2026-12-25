@@ -46,6 +46,15 @@ export function saldoCuenta(c: CuentaM, movs: readonly MovimientoM[]): Centavos 
   return c.saldoInicial + sumar(movs.filter((m) => m.cuentaId === c.id && cuentaParaSaldo(c, m)).map((m) => m.monto));
 }
 
+/**
+ * Lo que se guarda al escribir el saldo de hoy. La hora se guarda en segundos: si hoy hubo un movimiento en este mismo
+ * segundo, `saldoCuenta` lo sumaría otra vez, así que se compensa y el saldo queda justo en lo que escribiste.
+ */
+export function capturarSaldo(cuentaId: string, monto: Centavos, movs: readonly MovimientoM[], hoy: Dia, ahora: string): { saldoInicial: Centavos; fechaSaldoInicial: Dia; saldoCapturado: string } {
+  const repetidos = movs.filter((m) => m.cuentaId === cuentaId && m.fecha === hoy && !!m.creado && m.creado >= ahora);
+  return { saldoInicial: monto - sumar(repetidos.map((m) => m.monto)), fechaSaldoInicial: hoy, saldoCapturado: ahora };
+}
+
 export interface ResumenPeriodo {
   ingresos: Centavos;
   gastos: Centavos;

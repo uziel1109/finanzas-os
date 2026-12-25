@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { leerMonto } from '@shared/dinero';
 import { ahora, hoy } from '@shared/fechas';
+import { capturarSaldo } from '@shared/movimientos';
 import type { NuevaFila } from '@shared/db/esquema';
 import { api, mensajeError } from '../api';
 import { useDiagnostico } from '../diagnostico/contexto';
@@ -24,7 +25,7 @@ export function Saldos({ cerrar }: { cerrar?: () => void }) {
     for (const c of cuentas) {
       const m = leerMonto(textos[c.id] ?? '');
       if (m === null || m < 0) return avisar('error', `Escribe cuánto tienes en ${c.nombre}. Si no tienes nada, pon 0.`);
-      if (m !== (saldos.get(c.id) ?? 0)) cambios.push({ id: c.id, nombre: c.nombre, tipo: c.tipo, saldoInicial: m, fechaSaldoInicial: hoy(), saldoCapturado: ahora() });
+      if (m !== (saldos.get(c.id) ?? 0)) cambios.push({ id: c.id, nombre: c.nombre, tipo: c.tipo, ...capturarSaldo(c.id, m, filas.movimientos, hoy(), ahora()) });
     }
     setOcupado(true);
     try {

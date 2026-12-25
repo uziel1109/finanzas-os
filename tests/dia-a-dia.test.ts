@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { pesos } from '@shared/dinero';
 import { valores } from '@shared/parametros';
-import { categoriasFrecuentes, resumenPeriodo, saldoCuenta, transferencia, type CategoriaM, type MovimientoM } from '@shared/movimientos';
+import { capturarSaldo, categoriasFrecuentes, resumenPeriodo, saldoCuenta, transferencia, type CategoriaM, type MovimientoM } from '@shared/movimientos';
 import { estadoLinea, porAsignar, propuestaPresupuesto } from '@shared/presupuesto';
 import { planQuincena } from '@shared/quincena';
 import { analizarFijos, guionRetencion, type GastoFijoA } from '@shared/fijos';
@@ -41,6 +41,18 @@ describe('movimientos', () => {
       { fecha: '2026-11-11', monto: -pesos(20), cuentaId: 'c' },
     ];
     expect(saldoCuenta(c, movs)).toBe(pesos(950));
+  });
+  it('al escribir el saldo de hoy, un pago del mismo segundo no se resta otra vez; lo que registres después sí cuenta', () => {
+    const hora = '2027-03-10 09:00:00';
+    const pago: MovimientoM = { id: 'a', cuentaId: 'x', fecha: '2027-03-10', monto: pesos(-9_500), creado: hora };
+    const otra: MovimientoM = { ...pago, id: 'b', cuentaId: 'y' };
+    const futuro: MovimientoM = { ...pago, id: 'c', fecha: '2027-03-20', monto: pesos(-100) };
+    const cuenta = { id: 'x', ...capturarSaldo('x', pesos(2_000), [pago, otra, futuro], '2027-03-10', hora) };
+    expect(saldoCuenta(cuenta, [pago, otra])).toBe(pesos(2_000));
+    expect(saldoCuenta(cuenta, [pago, otra, futuro])).toBe(pesos(1_900));
+    expect(saldoCuenta(cuenta, [pago, { ...pago, id: 'd', monto: pesos(700) }])).toBe(pesos(2_700));
+    const despues = { id: 'x', ...capturarSaldo('x', pesos(2_000), [pago], '2027-03-10', '2027-03-10 09:00:01') };
+    expect(despues.saldoInicial).toBe(pesos(2_000));
   });
 
   it('rechaza transferencias a la misma cuenta o sin monto', () => {

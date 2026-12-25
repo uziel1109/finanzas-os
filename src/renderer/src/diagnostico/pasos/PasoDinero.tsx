@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useState } from 'react';
 import { Banknote, Gift, Landmark, PiggyBank, Plus, Trash2 } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { ahora, hoy } from '@shared/fechas';
+import { capturarSaldo } from '@shared/movimientos';
 import type { NuevaFila } from '@shared/db/esquema';
 import type { PasoRef } from '../Asistente';
 import { useDiagnostico } from '../contexto';
@@ -57,7 +58,7 @@ export const PasoDinero = forwardRef<PasoRef>(function PasoDinero(_p, ref) {
         if (saldo === null) return `El saldo de "${x.nombre}" no es válido.`;
         if (!x.nombre.trim()) return 'Cada cuenta necesita un nombre.';
         if (saldo === 0 && !x.id) continue;
-        nuevas.push({ id: x.id, nombre: x.nombre.trim(), tipo: x.clase === 'efectivo' ? 'efectivo' : 'debito', esColchon: x.clase === 'colchon', restringida: x.clase === 'vales', saldoInicial: saldo, fechaSaldoInicial: hoy(), saldoCapturado: ahora(), ambito: 'personal' });
+        nuevas.push({ id: x.id, nombre: x.nombre.trim(), tipo: x.clase === 'efectivo' ? 'efectivo' : 'debito', esColchon: x.clase === 'colchon', restringida: x.clase === 'vales', ...capturarSaldo(x.id ?? '', saldo, filas.movimientos, hoy(), ahora()), ambito: 'personal' });
       }
       const editables = filas.cuentas.filter((c) => !c.archivada && c.ambito === 'personal' && c.tipo !== 'credito' && c.tipo !== 'inversion');
       await sincronizar('cuentas', editables, nuevas);
