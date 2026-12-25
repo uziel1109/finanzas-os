@@ -2,7 +2,7 @@
 // que ganas y una proyección. Todo con su etiqueta: DATO, CÁLCULO o ESTIMACIÓN.
 import { useMemo } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Landmark, Scale, Sprout } from 'lucide-react';
+import { Scale, Sprout } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { nombreMes } from '@shared/fechas';
 import { calcularPatrimonio, interesesDelMes, seriePatrimonio } from '@shared/patrimonio';
@@ -51,7 +51,7 @@ export function Patrimonio({ ir }: { ir: Ir }) {
 
   return (
     <div className="page">
-      <Encabezado icono={Landmark} grupo="Herramientas" titulo="Patrimonio" sub="Lo que tienes menos lo que debes. La meta: que suba cada mes y que cada vez más trabaje para ti." />
+      <Encabezado titulo="Patrimonio" sub="Lo que tienes menos lo que debes. La meta: que suba cada mes y que cada vez más trabaje para ti." />
       <section className="result-hero">
         <span className="micro">Tu patrimonio neto hoy</span>
         <div className="big display" data-testid="patrimonio-neto">{formatoMXN(p.neto)}</div>

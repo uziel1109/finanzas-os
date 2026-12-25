@@ -27,7 +27,7 @@ export function Fugas({ ir }: { ir: Ir }) {
   const h = hoy();
   const recurrentes = useMemo(() => detectarRecurrentes(filas.movimientos, h), [filas.movimientos, h]);
   const r = useMemo(() => detectarFugas({ movs: filas.movimientos, categorias: filas.categorias, hoy: h, v, recurrentes, duplicados: cargosDuplicados(filas.movimientos) }), [filas.movimientos, filas.categorias, h, v, recurrentes]);
-  const cab = <Encabezado icono={Droplets} grupo="Día a día" titulo="Dinero recuperable" sub="Lo que se te va sin darte cuenta, calculado con tus movimientos de los últimos 90 días. Tú eliges qué recortar." />;
+  const cab = <Encabezado titulo="Dinero recuperable" sub="Lo que se te va sin darte cuenta, calculado con tus movimientos de los últimos 90 días. Tú eliges qué recortar." />;
   if (!filas.movimientos.length) {
     return (
       <div className="page">

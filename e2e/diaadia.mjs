@@ -214,7 +214,7 @@ export async function diaADia(page, { shots, prefijo, abrirCsv, leerDescarga }) 
   check(await page.waitForSelector('text=PIN incorrecto', { timeout: 10000 }).then(() => true, () => false), 'Un PIN incorrecto no abre la app');
   await page.fill('[data-testid=pin-entrada]', '2468');
   await page.click('[data-testid=pin-entrar]');
-  await page.waitForSelector('[data-testid=escalera]');
+  await page.waitForSelector('[data-testid=inicio]');
   check(true, 'Con el PIN correcto se abre');
   await irA(page, 'datos');
   await page.fill('[data-testid=pin-actual]', '2468');
@@ -227,18 +227,18 @@ export async function diaADia(page, { shots, prefijo, abrirCsv, leerDescarga }) 
   return failures;
 }
 
-/** Visita cada sección nueva (en iPad vertical, desde la hoja "Más") y verifica que abre sin errores. */
+/** Visita cada sección nueva (las que no están en el menú, desde "Más") y verifica que abre sin errores. */
 export async function visitarSecciones(page, { shots, prefijo }) {
   let failures = 0;
   const errors = [];
   const onError = (e) => errors.push(e.message);
   page.on('pageerror', onError);
-  const secciones = ['movimientos', 'presupuesto', 'quincena', 'fijos', 'fugas', 'revision', 'fondo', 'patrimonio', 'inversiones', 'libertad', 'metas', 'simInversion', 'asistente'];
+  const secciones = ['mas', 'dinero', 'camino', 'movimientos', 'presupuesto', 'quincena', 'fijos', 'fugas', 'revision', 'fondo', 'patrimonio', 'inversiones', 'libertad', 'metas', 'simInversion', 'asistente'];
   console.log('▶ Cada sección abre desde la navegación');
   const anchas = [];
   for (const s of [...secciones, 'inicio', 'diagnostico', 'deudas', 'simulador', 'parametros', 'datos']) {
     await irA(page, s);
-    const ok = await page.waitForSelector('.page-head h1, [data-testid=escalera]', { timeout: 8000 }).then(() => true, () => false);
+    const ok = await page.waitForSelector('.page-head h1, [data-testid=inicio]', { timeout: 8000 }).then(() => true, () => false);
     if (!ok) {
       console.log(`  ✘ ${s} no abrió`);
       failures++;
@@ -256,11 +256,9 @@ export async function visitarSecciones(page, { shots, prefijo }) {
   if (anchas.length) failures++;
   await irA(page, 'movimientos');
   await page.screenshot({ path: path.join(shots, `${prefijo}-05-movimientos.png`) });
-  await page.click('[data-testid=tab-mas]');
+  await irA(page, 'mas');
   await page.waitForSelector('[data-testid=mas-presupuesto]');
-  await page.waitForTimeout(500); // termina la animación de la hoja
   await page.screenshot({ path: path.join(shots, `${prefijo}-06-mas.png`) });
-  await page.keyboard.press('Escape');
   await irA(page, 'inicio');
   page.off('pageerror', onError);
   const ok = errors.length === 0;

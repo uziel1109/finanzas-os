@@ -141,6 +141,8 @@ export const TABLAS = {
       notas: col.textoOpc(),
       ambito: col.opcion(AMBITOS, 'personal'),
       activo: col.bool(true),
+      /** Meses que ya pagaste ("2026-12") y el movimiento con el que salió (null si ya lo habías descontado). */
+      pagos: col.jsonOpc<Record<string, string | null>>(),
     },
   },
   deudas: {

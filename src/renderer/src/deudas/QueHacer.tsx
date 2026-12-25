@@ -1,10 +1,10 @@
 // "Qué hacer con tus deudas": a cuál mandarle el pago extra, a cuáles solo el mínimo y cuánto dinero liberas al mes
 // cada vez que liquidas una. Sale de la misma simulación del plan, así que coincide con sus fechas.
 import { useMemo, useState } from 'react';
-import { ArrowDownRight, ArrowRight, CalendarDays, Check, CircleCheck, Layers, Lock, PartyPopper, PiggyBank, Target, TriangleAlert, Undo2 } from 'lucide-react';
-import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
+import { ArrowDownRight, CalendarDays, Check, CircleCheck, Layers, Lock, PartyPopper, PiggyBank, Target, TriangleAlert, Undo2 } from 'lucide-react';
+import { formatoMXN } from '@shared/dinero';
 import { formatoFecha, hoy, nombreMes } from '@shared/fechas';
-import { instruccionesSalida, pagosDelMes, type CalendarioDeuda, type InstruccionDeuda, type PagoProgramado } from '@shared/salida';
+import { instruccionesSalida, pagosDelMes, type CalendarioDeuda, type PagoProgramado } from '@shared/salida';
 import type { Fila } from '@shared/db/esquema';
 import type { Ir } from '../App';
 import { useDatos, useTabla } from '../datos';
@@ -13,8 +13,9 @@ import { useAvisar } from '../components/Toasts';
 import { CampoAdornado } from '../components/Campos';
 import { aTextoMonto } from '../lib/formularios';
 import { leerMonto } from '@shared/dinero';
-import { deshacerPagoDeuda, registrarPagoDeuda } from './pagos';
-import { comoEstaba, deshacerPagoLinea, pagarMensualidadLinea, quitarCreditos } from './linea';
+import { deshacerPagoDeuda } from './pagos';
+import { cuentaPorDefecto, cuentasParaPagar, deshacerDeuda, pagarDeuda } from './marcar';
+import { comoEstaba, quitarCreditos } from './linea';
 import { LineaCreditos } from './LineaCreditos';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { Dato, Seccion } from '../components/Seccion';
@@ -48,44 +49,17 @@ function cadaQuincena(id: string, monto: number, quincenales: Set<string>) {
   return quincenales.has(id) ? ` (${formatoMXN(Math.round(monto / 2))} cada quincena)` : '';
 }
 
-export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean }) {
+export function QueHacer({ ir }: { ir: Ir }) {
   const { perfil } = useDatos();
-  const { dx, filas } = useDiagnostico();
-  const { q, plan, esperar } = useInstrucciones();
+  const { filas } = useDiagnostico();
+  const { q, plan } = useInstrucciones();
   if (!plan.deudas.length) return null;
   const quincenales = new Set(filas.deudas.filter((d) => d.periodicidad === 'quincenal').map((d) => d.id));
-  const costo = new Map(dx.deudas.map((d) => [d.id, d.costo]));
   const f = q.foco;
   const otras = q.deudas.filter((d) => d !== f);
   const avalancha = perfil.estrategiaDeudas === 'avalancha';
   const fila = (id: string) => filas.deudas.find((x) => x.id === id);
   const calendario = new Map<string, CalendarioDeuda>(filas.deudas.map((d) => [d.id, { periodicidad: d.periodicidad, dias: diasDe(d) }]));
-
-
-  if (compacto) {
-    return (
-      <section className="card que-hacer compacto" aria-labelledby="t-qh-c" data-testid="que-hacer-inicio">
-        <div className="card-head" style={{ marginBottom: 12 }}>
-          <div className="card-title"><span className="icon-badge t-rosa"><Target size={18} aria-hidden="true" /></span><h2 id="t-qh-c">Este mes</h2></div>
-          <span className="chip">{q.mesesColchon > 0 && f ? `Primero tu colchón · desde ${mes(q.mes)}` : `Desde ${mes(q.mes)}`}</span>
-        </div>
-        {f ? (
-          <>
-            <p className="qh-linea qh-grande" data-testid="foco-inicio">
-              Paga <b className="qh-monto">{formatoMXN(f.pago)}</b> al mes a <b>{f.nombre}</b>
-            </p>
-            <div className="qh-datos">
-              <span><CalendarDays size={16} aria-hidden="true" />Termina <b>{mes(f.fecha)}</b></span>
-              <span><ArrowDownRight size={16} aria-hidden="true" />Liberas <b>{formatoMXN(f.minimo)}/mes</b></span>
-            </div>
-          </>
-        ) : (
-          <p className="qh-linea">Paga el mínimo de cada una a tiempo. Para acelerar, busca un pago extra en tus gastos fijos.</p>
-        )}
-        <button className="btn sm" style={{ marginTop: 12 }} onClick={() => ir('deudas')} data-testid="ver-que-hacer">Ver cada deuda <ArrowRight size={15} aria-hidden="true" /></button>
-      </section>
-    );
-  }
 
   const delMes = pagosDelMes(plan, 0, calendario);
   const totalMes = delMes.pagos.reduce((a, p) => a + p.monto, 0);
@@ -119,7 +93,7 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
               <span className="micro">Enfócate en</span>
               <div className="qh-foco-n">{f.nombre}</div>
               <p>Págale <b data-testid="foco-pago">{formatoMXN(f.pago)}</b> al mes{cadaQuincena(f.id, f.pago, quincenales)} {cuandoPaga(fila(f.id))}.</p>
-              <p className="qh-libera" data-testid="libera">Termina <b>{mes(f.fecha)}</b> · liberas <b>{formatoMXN(f.minimo)}/mes</b></p>
+              <p className="qh-libera" data-testid="libera">Terminas en <b>{mes(f.fecha)}</b> y liberas <b>{formatoMXN(f.minimo)} al mes</b></p>
             </div>
           )}
           {otras.length > 0 && (
@@ -170,13 +144,6 @@ export function QueHacer({ ir, compacto = false }: { ir: Ir; compacto?: boolean 
   );
 }
 
-/** Cuenta desde la que se paga por defecto: la última usada o la de débito. */
-function cuentaPorDefecto(cuentas: Fila<'cuentas'>[]): string {
-  const g = localStorage.getItem('finanzasos-ultima-cuenta');
-  const propias = cuentas.filter((c) => !c.archivada && c.tipo !== 'credito' && !c.restringida);
-  return propias.find((c) => c.id === g)?.id ?? propias.find((c) => c.tipo === 'debito' && !c.esColchon)?.id ?? propias[0]?.id ?? '';
-}
-
 interface Fila_ extends PagoProgramado {
   pago: Fila<'pagosDeuda'> | null;
 }
@@ -211,7 +178,7 @@ function CalendarioPagos({ plan, calendario, focoId }: { plan: ReturnType<typeof
   }
   const pagadoTotal = filasCal.filter((r) => r.pago).reduce((a, r) => a + (r.pago?.monto ?? 0), 0);
   const pendiente = filasCal.filter((r) => !r.pago).reduce((a, r) => a + r.monto, 0);
-  const cuentas = filas.cuentas.filter((c) => !c.archivada && c.tipo !== 'credito' && !c.restringida);
+  const cuentas = cuentasParaPagar(filas.cuentas);
 
   const confirmar = async (r: Fila_) => {
     const deuda = filas.deudas.find((d) => d.id === r.id);
@@ -219,18 +186,7 @@ function CalendarioPagos({ plan, calendario, focoId }: { plan: ReturnType<typeof
     if (!deuda || m === null || m <= 0) return avisar('error', 'Escribe el monto que pagaste.');
     setOcupado(true);
     try {
-      if (cuentaId) localStorage.setItem('finanzasos-ultima-cuenta', cuentaId);
-      const cuenta = filas.cuentas.find((c) => c.id === cuentaId);
-      const subs = filas.subcreditos.filter((x) => x.deudaId === deuda.id);
-      if (subs.length) {
-        // Línea con varios créditos: cada crédito avanza una mensualidad.
-        await pagarMensualidadLinea(deuda, subs, m, { cuentaId: cuentaId || null, fecha: hoyDia, periodo: delMes.mes, cuentas: filas.cuentas, categorias: filas.categorias });
-        avisar('ok', `Mensualidad registrada: ${formatoMXN(m)}${cuenta ? ` salió de ${cuenta.nombre}` : ''}. Cada crédito de ${deuda.acreedor} avanzó una mensualidad.`);
-        setAbierta(null);
-        return;
-      }
-      const res = await registrarPagoDeuda({ deuda, cuentaId: cuentaId || null, monto: m, fecha: hoyDia, periodo: delMes.mes, categorias: filas.categorias, cuentas: filas.cuentas });
-      avisar('ok', res.liquidada ? `¡Liquidaste ${deuda.acreedor}!` : `Pago registrado: ${formatoMXN(m)}${cuenta ? ` salió de ${cuenta.nombre}` : ''}. ${deuda.acreedor} queda en ${formatoMXN(res.saldo)}.`);
+      avisar('ok', await pagarDeuda(filas, deuda, { monto: m, cuentaId, periodo: delMes.mes }));
       setAbierta(null);
     } catch (e) {
       avisar('error', mensajeError(e));
@@ -244,8 +200,7 @@ function CalendarioPagos({ plan, calendario, focoId }: { plan: ReturnType<typeof
     if (!r.pago || !deuda) return;
     setOcupado(true);
     try {
-      if (r.pago.tipoLinea) await deshacerPagoLinea(r.pago, filas.subcreditos, hoyDia);
-      else await deshacerPagoDeuda(r.pago, deuda);
+      await deshacerDeuda(filas, r.pago, deuda);
       avisar('info', 'Pago deshecho: el dinero regresó a tu cuenta y el saldo de la deuda volvió a como estaba.');
       setAbierta(null);
     } catch (e) {

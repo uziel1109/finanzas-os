@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { Info } from 'lucide-react';
 
 export type TipoEtiqueta = 'DATO' | 'CALCULO' | 'ESTIMACION' | 'RECOMENDACION';
-const TEXTO: Record<TipoEtiqueta, string> = { DATO: 'DATO', CALCULO: 'CÁLCULO', ESTIMACION: 'ESTIMACIÓN', RECOMENDACION: 'RECOMENDACIÓN' };
+const TEXTO: Record<TipoEtiqueta, string> = { DATO: 'Dato', CALCULO: 'Cálculo', ESTIMACION: 'Estimación', RECOMENDACION: 'Recomendación' };
 
 export function Etiqueta({ tipo, formula, supuestos }: { tipo: TipoEtiqueta; formula: string; supuestos?: string[] }) {
   const [abierta, setAbierta] = useState(false);

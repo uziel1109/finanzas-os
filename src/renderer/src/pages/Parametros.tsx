@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Encabezado } from '../components/Comun';
-import { Check, ChevronDown, Pencil, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, Pencil, RotateCcw } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { formatoFecha, hoy } from '@shared/fechas';
 import { DEFINICIONES, IDS_PARAMETROS, validarParametro, type AvisoParametro, type DefinicionParametro, type GrupoParametro, type ParametroId } from '@shared/parametros';
@@ -83,7 +83,7 @@ export function ParametrosPage() {
 
   return (
     <div className="page">
-      <Encabezado icono={SlidersHorizontal} grupo="Configuración" titulo="Parámetros" sub="Nada está fijo en el código: tasas, impuestos y umbrales tienen fuente y fecha, y puedes cambiarlos." />
+      <Encabezado titulo="Parámetros" sub="Nada está fijo en el código: tasas, impuestos y umbrales tienen fuente y fecha, y puedes cambiarlos." />
 
       <section className="card" aria-labelledby="t-mercado" data-testid="param-mercado">
         <div className="card-head">
@@ -143,7 +143,7 @@ export function ParametrosPage() {
       <div className="stack">
         <div>
           <h2>Reglas del sistema</h2>
-          <p className="small muted" style={{ marginTop: 4 }}>Los valores del prompt. Son tus políticas: no caducan.</p>
+          <p className="small muted" style={{ marginTop: 4 }}>Tú decides estos valores: no caducan.</p>
         </div>
         {REGLAS.map((g) => {
           const ids = IDS_PARAMETROS.filter((id) => params[id].grupo === g.id);

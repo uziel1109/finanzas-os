@@ -1,7 +1,7 @@
 // Revisiones: semanal (5 minutos) y mensual con "cerrar mes", que guarda el informe del mes (ingresos, gastos,
 // ahorro, presupuesto, deuda y patrimonio) para comparar contra el siguiente.
 import { useMemo, useState } from 'react';
-import { CircleCheck, ClipboardCheck, FileText, Lock, Printer, ThumbsUp, TriangleAlert } from 'lucide-react';
+import { CircleCheck, FileText, Lock, Printer, ThumbsUp, TriangleAlert } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
 import { hoy, mesDe, nombreMes, sumarMeses, type Mes } from '@shared/fechas';
 import { informeMensual, revisionSemanal, type InformeMes } from '@shared/revision';
@@ -22,7 +22,7 @@ export function Revision({ ir }: { ir: Ir }) {
   const [pestana, setPestana] = useState<Pestana>('semanal');
   return (
     <div className="page">
-      <Encabezado icono={ClipboardCheck} grupo="Día a día" titulo="Revisión y cierre de mes" sub="Una revisión corta cada semana y un cierre cada mes mantienen tus números iguales a tu realidad." />
+      <Encabezado titulo="Revisión y cierre de mes" sub="Una revisión corta cada semana y un cierre cada mes mantienen tus números iguales a tu realidad." />
       <div className="seg tabs" role="tablist" aria-label="Revisiones">
         {([['semanal', 'Revisión semanal'], ['cierre', 'Cerrar mes'], ['informes', 'Informes']] as const).map(([id, n]) => (
           <button key={id} role="tab" aria-selected={pestana === id} aria-pressed={pestana === id} onClick={() => setPestana(id)} data-testid={`tab-rev-${id}`}>{n}</button>

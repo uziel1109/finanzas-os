@@ -24,7 +24,7 @@ export function Inversiones({ ir }: { ir: Ir }) {
   const { perfil } = useDatos();
   const { dx } = useDiagnostico();
   const [pestana, setPestana] = useState<Pestana>(perfil.perfilInversionista ? 'portafolio' : 'perfil');
-  const cab = <Encabezado icono={TrendingUp} grupo="Tu camino · Etapa 4" titulo="Inversiones" sub="Que tu dinero trabaje para ti. Siempre en rendimiento real: después de comisiones, impuestos e inflación." />;
+  const cab = <Encabezado titulo="Inversiones" sub="Que tu dinero trabaje para ti. Siempre en rendimiento real: después de comisiones, impuestos e inflación." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="Antes de invertir, revisemos tus deudas y tu fondo de emergencia." /></div>;
   const desbloqueada = dx.etapa.inversionDesbloqueada || perfil.desbloqueoInversionManual;
   return (

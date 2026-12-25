@@ -94,7 +94,7 @@ export function Medidor({ valor, max, etiqueta, color = 0, css, marcas, testid }
   const p = max > 0 ? Math.max(0, Math.min(1, valor / max)) : 0;
   return (
     <div className="medidor-caja">
-      <div className="medidor" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(valor, max)} aria-label={etiqueta} data-testid={testid} style={{ ['--m' as string]: css ?? (color === 0 ? 'var(--brand)' : CAT[color]) }}>
+      <div className="medidor" role="meter" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(valor, max)} aria-label={etiqueta} data-testid={testid} style={{ ['--m' as string]: css ?? (color === 0 ? 'var(--avance)' : CAT[color]) }}>
         <div className="medidor-pista" />
         <div className="medidor-relleno" style={{ width: `${p * 100}%` }} />
       </div>

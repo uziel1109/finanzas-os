@@ -78,16 +78,23 @@ export async function diagnosticoGuiado(page, { shots, prefijo }) {
 
   console.log('▶ Inicio con el diagnóstico');
   await irA(page, 'inicio');
-  await page.waitForSelector('[data-testid=dinero-libre]');
+  await page.waitForSelector('[data-testid=calendario]');
+  const debes = await page.textContent('[data-testid=inicio-debes]');
+  check(/Debes\$[\d,]+Pagas \$6,500 al mes/.test(debes), `Inicio dice cuánto debes y cuánto pagas al mes (${debes})`);
+  check(/Tienes\$[\d,]+/.test(await page.textContent('[data-testid=inicio-tienes]')), 'Inicio dice cuánto tienes');
+  check((await page.locator('[data-testid=calendario] .pago, [data-testid=calendario] .cobro').count()) > 0, 'El calendario marca pagos y cobros');
+  check(await page.isVisible('[data-testid=progreso]'), 'Inicio muestra tu progreso');
+  await shot('15-inicio-diagnostico');
+  await irA(page, 'camino');
   check((await page.locator('[aria-current=step]').textContent()).includes('Estabilizar'), 'La escalera marca la etapa Estabilizar');
-  check((await page.textContent('[data-testid=inicio-flujo]')) === '$4,000.00', 'Inicio muestra el sobrante mensual');
-  const foco = await page.textContent('[data-testid=foco-inicio]');
-  check(foco.includes('Paga $6,500.00 al mes a') && foco.includes('Tarjeta'), 'Inicio dice a qué deuda pagarle y cuánto');
+  await irA(page, 'inicio');
+  await page.click('[data-testid=inicio-tienes]');
+  await page.waitForSelector('[data-testid=dinero-libre]');
+  check((await page.textContent('[data-testid=inicio-flujo]')) === '$4,000.00', 'Al tocar "Tienes" aparece tu dinero, con lo que te sobra al mes');
   await page.fill('[data-testid=me-alcanza]', '1');
   check(/^(Sí|No)\./.test(await page.textContent('[data-testid=me-alcanza-respuesta]')), '"¿Me alcanza?" responde');
   await page.fill('[data-testid=me-alcanza]', '9,999,999');
   check((await page.textContent('[data-testid=me-alcanza-respuesta]')).startsWith('No.'), '"¿Me alcanza para $9,999,999?" responde que no');
-  await shot('15-inicio-diagnostico');
 
   console.log('▶ Editar respuestas');
   await irA(page, 'diagnostico');

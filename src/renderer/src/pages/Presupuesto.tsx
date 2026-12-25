@@ -183,7 +183,7 @@ export function Presupuesto({ ir }: { ir: Ir }) {
 
 function Cabeza({ children }: { children?: ReactNode }) {
   return (
-    <Encabezado icono={Wallet} grupo="Día a día" titulo="Presupuesto" sub="Base cero: antes de que empiece el mes, cada peso recibe un trabajo. Lo primero, tu prioridad.">
+    <Encabezado titulo="Presupuesto" sub="Base cero: antes de que empiece el mes, cada peso recibe un trabajo. Lo primero, tu prioridad.">
       {children}
     </Encabezado>
   );

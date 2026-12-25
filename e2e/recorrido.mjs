@@ -1,14 +1,13 @@
 // Recorrido común para escritorio y web: inicio, simulador de deudas y parámetros.
 import path from 'node:path';
 
-/** Va a una sección con la barra lateral o, en pantallas angostas, con la barra inferior. */
+/** Va a una sección: con el menú (arriba o, en el teléfono, abajo) o, si no está ahí, desde "Más". */
 export async function irA(page, id) {
-  const lateral = page.locator(`[data-testid=nav-${id}]`);
-  if (await lateral.isVisible()) return lateral.click();
-  const tab = page.locator(`[data-testid=tab-${id}]`);
-  if (await tab.isVisible()) return tab.click();
-  // En iPad vertical, lo que no está en la barra inferior vive en "Más".
-  await page.click('[data-testid=tab-mas]');
+  for (const t of [`nav-${id}`, `tab-${id}`]) {
+    const boton = page.locator(`[data-testid=${t}]`);
+    if (await boton.isVisible()) return boton.click();
+  }
+  await irA(page, 'mas');
   await page.click(`[data-testid=mas-${id}]`);
 }
 
@@ -24,15 +23,22 @@ export async function recorrido(page, { shots, prefijo }) {
   const shot = (name) => page.screenshot({ path: path.join(shots, `${prefijo}-${name}.png`) });
 
   console.log('▶ Inicio');
-  await page.waitForSelector('[data-testid=escalera]', { timeout: 20000 });
+  await page.waitForSelector('[data-testid=inicio]', { timeout: 20000 });
+  check((await page.textContent('[data-testid=ir-diagnostico]')).includes('Comenzar mi diagnóstico'), 'Invita a comenzar el diagnóstico');
+  await shot('01-inicio');
+
+  console.log('▶ Tu camino');
+  await irA(page, 'camino');
+  await page.waitForSelector('[data-testid=escalera]');
   check((await page.locator('[aria-current=step]').textContent()).replace(/\u00ad/g, '').includes('Diagnóstico'), 'La etapa actual es Diagnóstico');
   check((await page.textContent('[data-testid=requisitos]')).includes('Completar el diagnóstico'), 'Muestra qué falta para pasar de etapa');
   check((await page.locator('[aria-label=Bloqueada]').count()) === 1, 'La etapa Invertir aparece bloqueada');
   check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('7 '), 'Siete valores de mercado y fiscales por revisar');
-  await shot('01-inicio');
+  await page.click('[data-testid=volver]');
+  check(await page.waitForSelector('[data-testid=mas]', { timeout: 5000 }).then(() => true, () => false), 'El regreso lleva a "Más"');
+  await irA(page, 'inicio');
 
   console.log('▶ Simulador de deudas (prueba de aceptación 3)');
-  check((await page.textContent('[data-testid=ir-diagnostico]')).includes('Comenzar mi diagnóstico'), 'Invita a comenzar el diagnóstico');
   await page.click('[data-testid=ir-simulador]');
   await page.waitForSelector('[data-testid=plan-avalancha]');
   check((await page.textContent('[data-testid=costo-avalancha]')) === '$8,694.20', 'Avalancha: $8,694.20 de intereses');

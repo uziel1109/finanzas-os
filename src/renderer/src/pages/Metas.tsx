@@ -20,7 +20,7 @@ export function Metas() {
   const [nueva, setNueva] = useState(false);
   return (
     <div className="page">
-      <Encabezado icono={Target} grupo="Tu camino" titulo="Metas" sub="Ponle número y fecha a lo que quieres. Te digo cuánto apartar al mes y qué tan probable es llegar.">
+      <Encabezado titulo="Metas" sub="Ponle número y fecha a lo que quieres. Te digo cuánto apartar al mes y qué tan probable es llegar.">
         <button className="btn primary" onClick={() => setNueva(true)} data-testid="nueva-meta"><Plus size={16} aria-hidden="true" />Nueva meta</button>
       </Encabezado>
       {nueva && <NuevaMeta cerrar={() => setNueva(false)} />}

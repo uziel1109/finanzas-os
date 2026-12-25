@@ -1,5 +1,5 @@
 // Fondo de emergencia: meta (3 a 6 meses de gastos esenciales), avance, fecha estimada, dónde guardarlo y cuándo usarlo.
-import { CircleCheck, Landmark, OctagonAlert, PiggyBank, ShieldCheck } from 'lucide-react';
+import { CircleCheck, Landmark, OctagonAlert, PiggyBank } from 'lucide-react';
 import { formatoMXN } from '@shared/dinero';
 import { nombreMes } from '@shared/fechas';
 import { planFondo } from '@shared/fondo';
@@ -26,7 +26,7 @@ export function Fondo({ ir }: { ir: Ir }) {
   const { dx, filas, saldos } = useDiagnostico();
   const { plan } = usePlanSalida();
   const avisar = useAvisar();
-  const cab = <Encabezado icono={ShieldCheck} grupo="Tu camino · Etapa 3" titulo="Fondo de emergencia" sub="Tu red de seguridad: dinero para un imprevisto real sin volver a endeudarte. Primero un colchón de 1 mes; después, de 3 a 6 meses." />;
+  const cab = <Encabezado titulo="Fondo de emergencia" sub="Tu red de seguridad: dinero para un imprevisto real sin volver a endeudarte. Primero un colchón de 1 mes; después, de 3 a 6 meses." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="Con tus gastos esenciales calculo cuánto necesitas." /></div>;
   const etapa = dx.etapa.etapa;
   const aportacion = etapa === 2 ? 0 : Math.max(0, dx.superavit);

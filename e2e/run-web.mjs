@@ -1,5 +1,6 @@
 // Prueba E2E de la versión web (PWA) emulando un iPad.
 // Uso: npm run test:web       (BROWSER=webkit para usar el motor de Safari)
+// PARTES=pro,mini,iphone,se,linea,mover,pago,guia,version,offline corre solo esas (sirve para repartirlas en paralelo).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -18,6 +19,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(root, 'dist-web');
 const shots = path.join(root, 'e2e', 'screens');
 fs.mkdirSync(shots, { recursive: true });
+const PARTES = process.env.PARTES?.split(',');
+const toca = (parte) => !PARTES || PARTES.includes(parte);
 const browserName = process.env.BROWSER ?? 'chromium';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.json': 'application/json' };
@@ -49,7 +52,8 @@ const check = (c, m) => {
   if (!c) failures++;
 };
 try {
-  for (const nombre of ['iPad Pro 11 landscape', 'iPad Mini', 'iPhone 13', 'iPhone SE']) {
+  for (const [parte, nombre] of [['pro', 'iPad Pro 11 landscape'], ['mini', 'iPad Mini'], ['iphone', 'iPhone 13'], ['se', 'iPhone SE']]) {
+    if (!toca(parte)) continue;
     const device = pw.devices[nombre];
     const context = await browser.newContext({ ...device, serviceWorkers: 'allow' });
     const page = await context.newPage();
@@ -57,7 +61,7 @@ try {
     await page.goto(base);
     const chico = nombre === 'iPhone SE';
     if (!chico) failures += await recorrido(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
-    else await page.waitForSelector('[data-testid=escalera]', { timeout: 20000 });
+    else await page.waitForSelector('[data-testid=inicio]', { timeout: 20000 });
     // El diagnóstico se recorre en todos los tamaños (en iPad Mini y iPhone, con la barra inferior y "Más").
     failures += await diagnosticoGuiado(page, { shots, prefijo: `web-${nombre.replace(/\s+/g, '-').toLowerCase()}` });
     if (!chico) failures += await planSalida(page, {
@@ -113,14 +117,14 @@ try {
     await context.close();
   }
 
-  console.log('\n▶ Línea de crédito con varios créditos (iPhone)');
-  {
+  if (toca('linea')) {
+    console.log('\n▶ Línea de crédito con varios créditos (iPhone)');
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
     const errores = [];
     p.on('pageerror', (e) => errores.push(e.message));
     await p.goto(base);
-    await p.waitForSelector('[data-testid=escalera]');
+    await p.waitForSelector('[data-testid=inicio]');
     // Datos inventados: un sueldo y una deuda de app con varios créditos adentro.
     await p.evaluate(async () => {
       const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
@@ -129,7 +133,7 @@ try {
       await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
     });
     await p.reload();
-    await p.waitForSelector('[data-testid=escalera]');
+    await p.waitForSelector('[data-testid=inicio]');
     await irA(p, 'deudas');
     await p.click('[data-testid=tab-deudas-deudas]');
     await p.locator('[data-testid^=linea-importar-] summary').click();
@@ -163,14 +167,14 @@ try {
     await ctx.close();
   }
 
-  console.log('\n▶ Créditos capturados en la deuda equivocada: moverlos regresa la otra deuda a como estaba (iPhone)');
-  {
+  if (toca('mover')) {
+    console.log('\n▶ Créditos capturados en la deuda equivocada: moverlos regresa la otra deuda a como estaba (iPhone)');
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
     const errores = [];
     p.on('pageerror', (e) => errores.push(e.message));
     await p.goto(base);
-    await p.waitForSelector('[data-testid=escalera]');
+    await p.waitForSelector('[data-testid=inicio]');
     // Datos inventados. Como en una versión anterior: los créditos se guardaron en la deuda que no era y le cambiaron
     // saldo y pago (sin la foto de "cómo estaba"; solo queda el historial).
     const ids = await p.evaluate(async () => {
@@ -186,7 +190,7 @@ try {
       return { nomina: nomina.id, personal: personal.id };
     });
     await p.reload();
-    await p.waitForSelector('[data-testid=escalera]');
+    await p.waitForSelector('[data-testid=inicio]');
     await irA(p, 'deudas');
     await p.click('[data-testid=tab-deudas-deudas]');
     await p.locator(`[data-testid=linea-importar-${ids.personal}] summary`).click();
@@ -226,7 +230,7 @@ try {
       return d.id;
     });
     await p.reload();
-    await p.waitForSelector('[data-testid=escalera]');
+    await p.waitForSelector('[data-testid=inicio]');
     await irA(p, 'deudas');
     await p.click(`[data-testid=regresar-${otra}]`);
     const txt = await p.textContent('[data-testid=regresar-vista]');
@@ -245,14 +249,14 @@ try {
     await ctx.close();
   }
 
-  console.log('\n▶ Te depositaron antes del día de cobro: "Ya me pagaron" (iPhone)');
-  {
+  if (toca('pago')) {
+    console.log('\n▶ Te depositaron antes del día de cobro: "Ya me pagaron" (iPhone)');
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
     const errores = [];
     p.on('pageerror', (e) => errores.push(e.message));
     await p.goto(base);
-    await p.waitForSelector('[data-testid=escalera]');
+    await p.waitForSelector('[data-testid=inicio]');
     // Datos inventados: cobras en 2 días; la renta se cobra 10 días después de hoy (después de ese cobro).
     await p.evaluate(async () => {
       const g = (t, f) => window.finanzasos.invoke('db:guardar', t, f);
@@ -265,11 +269,13 @@ try {
       await g('perfil', { id: 'perfil', diagnosticoCompleto: true });
     });
     await p.reload();
+    await p.waitForSelector('[data-testid=calendario]');
+    await p.click('[data-testid=inicio-tienes]');
     await p.waitForSelector('[data-testid=dinero-libre]');
     const monto = async () => Number((await p.textContent('[data-testid=libre-monto]')).replace(/[^\d.]/g, ''));
     const antes = await monto();
-    check(await p.isVisible('[data-testid=libre-barra]'), 'Inicio muestra en una barra a dónde va tu dinero');
-    check((await p.textContent('[data-testid=libre-vales]')).includes('$7,000.00'), 'Inicio muestra los vales aparte de lo que puedes gastar');
+    check(await p.isVisible('[data-testid=libre-barra]'), 'Tu dinero muestra en una barra a dónde va');
+    check((await p.textContent('[data-testid=libre-vales]')).includes('$7,000.00'), 'Muestra los vales aparte de lo que puedes gastar');
     check(await p.isVisible('[data-testid=ya-me-pagaron]'), 'Cerca del día de cobro pregunta si ya te depositaron');
     await p.click('[data-testid=ya-me-pagaron]');
     await p.waitForSelector('[data-testid=cobro-adelantado]');
@@ -278,7 +284,7 @@ try {
     await irA(p, 'quincena');
     check(await p.isVisible('[data-testid=cobro-adelantado]'), 'El plan de la quincena también toma la quincena ya depositada');
     check(await p.isVisible('[data-testid=quincena-barra]'), 'La quincena muestra en una barra cómo se reparte');
-    await irA(p, 'inicio');
+    await irA(p, 'dinero');
     await p.click('[data-testid=cobro-adelantado] button');
     await p.waitForSelector('[data-testid=ya-me-pagaron]');
     check((await monto()) === antes, '"Aún no me pagan" lo regresa');
@@ -298,12 +304,28 @@ try {
     await p.waitForSelector('[data-testid=colchon-resumen]:has-text("Sin colchón")');
     const fin = await monto();
     check(fin === antes, `Sacar todo deja el colchón en cero (${antes} → ${fin})`);
+    // Calendario de Inicio: un gasto fijo que se paga hoy se marca como pagado y se puede deshacer.
+    await p.evaluate(() => window.finanzasos.invoke('db:guardar', 'gastosFijos', { nombre: 'Luz inventada', categoria: 'servicios', monto: 54000, diaCargo: new Date().getDate() }));
+    await p.reload();
+    await p.waitForSelector('[data-testid=calendario]');
+    const total = async () => Number((await p.textContent('[data-testid=inicio-total]')).replace(/[^\d.]/g, ''));
+    const tenias = await total();
+    await p.click(`[data-testid=cal-${new Date().getDate()}]`);
+    const dia = await p.textContent('[data-testid=cal-dia]');
+    check(dia.includes('hoy') && dia.includes('Luz inventada') && dia.includes('$540.00'), 'Al tocar un día, el calendario dice qué pagas y cuánto');
+    await p.click('[data-testid=cal-pagar]');
+    await p.click('[data-testid=cal-confirmar]');
+    await p.waitForSelector('[data-testid=cal-deshacer]');
+    check(tenias - (await total()) === 540, '"Ya lo pagué" lo descuenta de tu cuenta');
+    await p.click('[data-testid=cal-deshacer]');
+    await p.waitForSelector('[data-testid=cal-pagar]');
+    check((await total()) === tenias, 'Deshacerlo regresa el dinero');
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
     await ctx.close();
   }
 
-  console.log('\n▶ Guía: se abre sola con novedades, se abre con ? y "Ver" lleva a lo nuevo (iPhone)');
-  {
+  if (toca('guia')) {
+    console.log('\n▶ Guía: se abre sola con novedades, se abre desde "Más" y "Ver" lleva a lo nuevo (iPhone)');
     const ctx = await nuevoContexto({ ...pw.devices['iPhone 13'], serviceWorkers: 'block' });
     const p = await ctx.newPage();
     const errores = [];
@@ -322,7 +344,9 @@ try {
     await p.reload();
     check(await p.waitForSelector('[data-testid=guia-tab-novedades][aria-selected=true]', { timeout: 15000 }).then(() => true, () => false), 'Al actualizar se abre sola en Novedades');
     await p.locator('[data-testid=novedad-ver]').first().click();
-    check(await p.waitForSelector('[data-testid=lib-escalera].resaltado', { timeout: 8000 }).then(() => true, () => false), '"Ver" lleva a lo nuevo (tu escalera) y lo resalta');
+    check(await p.waitForSelector('[data-testid=inicio-tienes].resaltado', { timeout: 8000 }).then(() => true, () => false), '"Ver" lleva a lo nuevo (Inicio) y lo resalta');
+    await irA(p, 'libertad');
+    await p.waitForSelector('[data-testid=lib-escalera]');
     // Un café de $60 al mes a 8 %: 60 × 12 ÷ 0.08 = $9,000; es el siguiente escalón y aún no hay aportaciones.
     check(/9\s?k/.test(await p.textContent('[data-testid=escalon-cafe]')), 'Libertad: el café pide $9 k a 8 %');
     check((await p.textContent('[data-testid=lib-siguiente]')).includes('$60'), 'Libertad: el siguiente escalón es el café');
@@ -335,25 +359,26 @@ try {
     check((await p.textContent('[data-testid=lib-numero]')).includes('3,000,000'), 'Libertad: al elegir $10 k al mes, el número cambia');
     await p.evaluate(() => localStorage.removeItem('finanzasos-libertad-2'));
     await p.reload();
-    await p.waitForSelector('[data-testid=tablero]');
+    await p.waitForSelector('[data-testid=calendario]');
     check(!(await p.isVisible('[data-testid=guia]')), 'Ya vista, no se vuelve a abrir sola');
+    await irA(p, 'mas');
     await p.click('[data-testid=abrir-guia-movil]');
     await p.click('[data-testid=guia-tab-conceptos]');
-    check((await p.textContent('[data-testid=guia]')).includes('Colchón'), 'Con ? se abre cuando quieras, con los conceptos');
+    check((await p.textContent('[data-testid=guia]')).includes('Colchón'), 'Desde "Más" se abre cuando quieras, con los conceptos');
     const w = await p.evaluate(() => { const g = document.querySelector('[data-testid=guia]'); return g.scrollWidth - g.clientWidth; });
     check(w <= 1, 'La guía cabe en el ancho del iPhone');
     check(errores.length === 0, `Sin errores en la consola${errores.length ? `: ${errores.join(' | ')}` : ''}`);
     await ctx.close();
   }
 
-  console.log('\n▶ La app instalada se actualiza cuando hay una publicación nueva');
-  {
+  if (toca('version')) {
+    console.log('\n▶ La app instalada se actualiza cuando hay una publicación nueva');
     const ctx = await browser.newContext({ ...pw.devices['iPhone 13'], serviceWorkers: 'allow' });
     const p = await ctx.newPage();
     await p.goto(base);
     await p.evaluate(() => navigator.serviceWorker.ready);
     await p.reload();
-    await p.waitForSelector('[data-testid=escalera]');
+    await p.waitForSelector('[data-testid=inicio]');
     check(await p.evaluate(() => !!navigator.serviceWorker.controller), 'El service worker controla la app instalada');
     publicacion = ' · nueva';
     await irA(p, 'datos');
@@ -362,7 +387,7 @@ try {
     check(aviso, 'Detecta la versión nueva y ofrece "Actualizar"');
     if (aviso) {
       await p.click('[data-testid=actualizar-app]');
-      await p.waitForSelector('[data-testid=escalera]', { timeout: 20000 });
+      await p.waitForSelector('[data-testid=inicio]', { timeout: 20000 });
       await irA(p, 'datos');
       const v = await p.evaluate(() => new Promise((r) => {
         navigator.serviceWorker.addEventListener('message', (e) => e.data?.tipo === 'version' && r(e.data.version));
@@ -375,27 +400,29 @@ try {
     await ctx.close();
   }
 
-  console.log('\n▶ Funciona sin conexión (service worker)');
-  const context = await browser.newContext({ ...pw.devices['iPad Pro 11 landscape'], serviceWorkers: 'allow' });
-  const page = await context.newPage();
-  await page.goto(base);
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.goto(base); // ya controlada por el service worker: guarda la página y sus archivos
-  await page.waitForSelector('[data-testid=escalera]');
-  await page.close(); // libera el candado de pestaña única
-  // Corte real: se apaga el servidor. La simulación de red de Playwright en WebKit también
-  // bloquea lo que responde el service worker, así que no sirve para esta prueba.
-  server.closeAllConnections();
-  await new Promise((r) => server.close(r));
-  const off = await context.newPage();
-  let err = '';
-  const ok = await off
-    .goto(base)
-    .then(() => off.waitForSelector('[data-testid=escalera]', { timeout: 15000 }))
-    .then(() => true)
-    .catch((e) => ((err = e.message.split('\n')[0]), false));
-  check(ok, `La app abre sin conexión${err ? `: ${err}` : ''}`);
-  await context.close();
+  if (toca('offline')) {
+    console.log('\n▶ Funciona sin conexión (service worker)');
+    const context = await browser.newContext({ ...pw.devices['iPad Pro 11 landscape'], serviceWorkers: 'allow' });
+    const page = await context.newPage();
+    await page.goto(base);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.goto(base); // ya controlada por el service worker: guarda la página y sus archivos
+    await page.waitForSelector('[data-testid=inicio]');
+    await page.close(); // libera el candado de pestaña única
+    // Corte real: se apaga el servidor. La simulación de red de Playwright en WebKit también
+    // bloquea lo que responde el service worker, así que no sirve para esta prueba.
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+    const off = await context.newPage();
+    let err = '';
+    const ok = await off
+      .goto(base)
+      .then(() => off.waitForSelector('[data-testid=inicio]', { timeout: 15000 }))
+      .then(() => true)
+      .catch((e) => ((err = e.message.split('\n')[0]), false));
+    check(ok, `La app abre sin conexión${err ? `: ${err}` : ''}`);
+    await context.close();
+  }
 } catch (e) {
   console.error(e);
   failures++;

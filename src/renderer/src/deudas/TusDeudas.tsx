@@ -3,7 +3,6 @@ import { Ban, Check, CircleCheck, Copy, MessageSquareText, OctagonAlert, Scale, 
 import { formatoMXN, formatoPorcentaje, leerMonto } from '@shared/dinero';
 import { NOMBRE_CLASE, senalesEspiral, type ClaseDeuda } from '@shared/deudas';
 import { mensualizar } from '@shared/frecuencias';
-import { nombreMes } from '@shared/fechas';
 import { compararPagos } from '@shared/planDeudas';
 import { useDatos } from '../datos';
 import { useDiagnostico } from '../diagnostico/contexto';
@@ -21,7 +20,6 @@ import type { Fila } from '@shared/db/esquema';
 
 const ICONO = { toxica: OctagonAlert, cara: TriangleAlert, manejable: CircleCheck };
 const CHIP: Record<ClaseDeuda, string> = { toxica: 'crit', cara: 'serious', manejable: 'ok' };
-const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Guion para pedir mejores condiciones (texto editable que la persona copia). */
 function guion(d: { acreedor: string; tipo: string; saldo: number; tasa: number; pago: number; propuesto: number }): string {

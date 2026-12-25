@@ -1,7 +1,7 @@
 // Asistente con IA (opcional, apagado por defecto). Usa TU clave de Anthropic, guardada cifrada en este dispositivo.
 // Antes de enviar, siempre ves exactamente lo que sale. Por defecto solo cifras agregadas y redondeadas.
 import { useEffect, useState } from 'react';
-import { Eye, KeyRound, Send, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import { Eye, KeyRound, Send, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react';
 import { ETAPAS } from '@shared/etapas';
 import { NOMBRE_GRUPO } from '@shared/diagnostico';
 import { armarPeticion, armarResumen, MODELO_IA, type PeticionIa } from '@shared/ia/resumen';
@@ -23,7 +23,7 @@ export function AsistenteIa({ ir }: { ir: Ir }) {
   const [estado, setEstado] = useState<{ configurada: boolean; cifradoDisponible: boolean } | null>(null);
   const recargar = () => api.ia.estado().then(setEstado, () => setEstado({ configurada: false, cifradoDisponible: false }));
   useEffect(() => void recargar(), []);
-  const cab = <Encabezado icono={Sparkles} grupo="Herramientas" titulo="Asistente con IA" sub="Opcional. Pregunta sobre tus finanzas en lenguaje normal. Es la única función de la app que usa internet, y solo cuando tú envías." />;
+  const cab = <Encabezado titulo="Asistente con IA" sub="Opcional. Pregunta sobre tus finanzas en lenguaje normal. Es la única función de la app que usa internet, y solo cuando tú envías." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="El asistente responde con el resumen de tu diagnóstico." /></div>;
   if (!estado) return <div className="page">{cab}</div>;
   return <div className="page">{cab}{estado.configurada ? <Conversar alBorrar={recargar} /> : <Configurar estado={estado} alGuardar={recargar} />}</div>;

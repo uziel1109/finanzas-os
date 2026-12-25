@@ -1,7 +1,7 @@
 // Asistente del diagnóstico: 6 pasos que guardan al avanzar. Puedes salir y volver: nada se pierde.
 import { useRef, useState, type ForwardRefExoticComponent, type RefAttributes } from 'react';
 import { Encabezado } from '../components/Comun';
-import { ArrowLeft, ArrowRight, Check, ClipboardList, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
 import { hoy, mesDe, sumarMeses } from '@shared/fechas';
 import { api, mensajeError } from '../api';
 import { useDatos } from '../datos';
@@ -100,7 +100,7 @@ export function Asistente({ pasoInicial = 0, terminar }: { pasoInicial?: number;
 
   return (
     <div className="page">
-      <Encabezado icono={ClipboardList} grupo="Diagnóstico guiado" titulo={paso === 0 ? 'Tu radiografía financiera' : PASOS[paso].nombre}>
+      <Encabezado titulo={paso === 0 ? 'Tu radiografía financiera' : PASOS[paso].nombre}>
         {perfil.diagnosticoCompleto && (
           <button className="btn ghost" onClick={volver} disabled={ocupado} data-testid="volver-reporte">Guardar y volver al reporte</button>
         )}

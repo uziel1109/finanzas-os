@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Lightbulb, Sparkles, X, type LucideIcon } from 'lucide-react';
 import type { Pagina } from '../App';
-import { CONCEPTOS, GUIA, NOVEDADES, type Novedad } from './contenido';
+import { CONCEPTOS, GRUPOS, GUIA, NOVEDADES, type Novedad } from './contenido';
 
 export type PestanaGuia = 'guia' | 'conceptos' | 'novedades';
 
@@ -12,8 +12,6 @@ interface ItemNav {
   nombre: string;
   icono: LucideIcon;
 }
-
-const GRUPOS = ['Tu camino', 'Día a día', 'Herramientas', 'Configuración'] as const;
 
 export function Guia({ pestana, items, vistoAntes, cerrar, irA, verNovedad }: { pestana: PestanaGuia; items: ItemNav[]; vistoAntes: string | null; cerrar: () => void; irA: (p: Pagina) => void; verNovedad: (n: Novedad) => void }) {
   const [tab, setTab] = useState<PestanaGuia>(pestana);
@@ -79,7 +77,7 @@ export function Guia({ pestana, items, vistoAntes, cerrar, irA, verNovedad }: { 
           {tab === 'novedades' &&
             NOVEDADES.map((v) => (
               <section key={v.id} className="guia-grupo" data-testid={`novedades-${v.id}`}>
-                <h3 className="micro">{v.fecha}{vistoAntes === null || v.id > vistoAntes ? ' · nuevo' : ''}</h3>
+                <h3 className="micro">{v.fecha}{vistoAntes === null || v.id > vistoAntes ? ' (nuevo)' : ''}</h3>
                 {v.cosas.map((n) => (
                   <article key={n.titulo} className="guia-item">
                     <span className="icon-badge"><Sparkles size={18} aria-hidden="true" /></span>

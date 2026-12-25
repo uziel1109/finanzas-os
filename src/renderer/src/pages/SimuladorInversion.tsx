@@ -70,7 +70,7 @@ export function SimuladorInversion() {
 
   return (
     <div className="page">
-      <Encabezado icono={ChartLine} grupo="Herramientas" titulo="Simulador de inversión" sub="Una sola línea recta engaña: los rendimientos suben y bajan. Aquí ves mil caminos posibles y el rango donde probablemente caerás." />
+      <Encabezado titulo="Simulador de inversión" sub="Una sola línea recta engaña: los rendimientos suben y bajan. Aquí ves mil caminos posibles y el rango donde probablemente caerás." />
       <div className="sim">
         <section className="card" aria-labelledby="t-datos-sim">
           <h2 id="t-datos-sim" style={{ fontSize: 17, marginBottom: 12 }}>Tu plan</h2>

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Encabezado } from '../components/Comun';
-import { CalendarCheck2, ChartLine, CircleCheck, OctagonAlert, PiggyBank, Plus, RotateCcw, Table2, Trash2, TriangleAlert, Wallet } from 'lucide-react';
+import { CalendarCheck2, ChartLine, CircleCheck, OctagonAlert, PiggyBank, Plus, RotateCcw, Table2, Trash2, TriangleAlert } from 'lucide-react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts';
 import { formatoMXN, leerMonto, type Centavos } from '@shared/dinero';
 import { clasificarCosto, costoRealAnual, NOMBRE_CLASE, type ClaseDeuda } from '@shared/deudas';
@@ -77,7 +77,7 @@ export function Simulador() {
 
   return (
     <div className="page">
-      <Encabezado icono={Wallet} grupo="Herramienta · Módulo 2" titulo="Simulador de deudas" sub="Escribe tus deudas y cuánto puedes pagar al mes. Compara avalancha y bola de nieve y mira cuándo quedas libre. Aquí nada se guarda.">
+      <Encabezado titulo="Simulador de deudas" sub="Escribe tus deudas y cuánto puedes pagar al mes. Compara avalancha y bola de nieve y mira cuándo quedas libre. Aquí nada se guarda.">
         <button className="btn ghost" onClick={() => setFilas(EJEMPLO)}>
           <RotateCcw size={16} aria-hidden="true" />
           Usar el ejemplo

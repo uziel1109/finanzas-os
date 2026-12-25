@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Encabezado } from '../components/Comun';
-import { BookOpen, Database, Download, FileJson, FileUp, KeyRound, Palette, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
+import { BookOpen, Download, FileJson, FileUp, KeyRound, ShieldCheck, Sparkles, Trash2, TriangleAlert } from 'lucide-react';
 import { formatoFechaHora, hoy } from '@shared/fechas';
 import { cifrarRespaldo, descifrarRespaldo, EXTENSION_RESPALDO, nombreArchivo, validarContrasena } from '@shared/respaldo';
 import type { Volcado } from '@shared/db/localdb';
@@ -47,7 +47,7 @@ export function Datos({ abrirGuia }: { abrirGuia: (t: 'guia' | 'novedades') => v
 
   return (
     <div className="page">
-      <Encabezado icono={Database} grupo="Configuración" titulo="Tus datos" sub={`Tu información es tuya: vive solo en este ${escritorio ? 'equipo' : 'dispositivo'} y nunca se envía a internet.`} />
+      <Encabezado titulo="Tus datos" sub={`Tu información es tuya: vive solo en este ${escritorio ? 'equipo' : 'dispositivo'} y nunca se envía a internet.`} />
 
       <section className="card shield-hero" aria-labelledby="t-donde">
         <Escudo />

@@ -73,7 +73,7 @@ En GitHub, los instaladores se generan al publicar una etiqueta `v*` (por ejempl
 
 ### En el iPhone o el iPad
 
-Abre la versión web en Safari y elige **Compartir → Agregar a pantalla de inicio**. Después abre sin conexión, a pantalla completa. En el iPhone la navegación va abajo (Inicio, Movimientos, Quincena, Deudas y "Más"), los campos no hacen zoom al escribir y respeta el notch y la isla dinámica. Cada dispositivo guarda sus propios datos: para pasarlos de uno a otro usa un respaldo cifrado.
+Abre la versión web en Safari y elige **Compartir → Agregar a pantalla de inicio**. Después abre sin conexión, a pantalla completa. En el iPhone la navegación va abajo (Inicio, Movimientos, Deudas y "Más"), los campos no hacen zoom al escribir y respeta el notch y la isla dinámica. Cada dispositivo guarda sus propios datos: para pasarlos de uno a otro usa un respaldo cifrado.
 
 ## Pruebas
 

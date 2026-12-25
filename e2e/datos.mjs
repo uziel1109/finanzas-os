@@ -32,8 +32,8 @@ export async function parametrosYRespaldo(page, io) {
   await editarParametro(page, 'tasa_cetes_28', '7.25');
   await esperarValor(page, 'tasa_cetes_28', '7.25 %');
   check(true, 'La tasa de Cetes editada se muestra: 7.25 %');
-  await irA(page, 'inicio');
-  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('5 '), 'Inicio: quedan 5 valores por revisar');
+  await irA(page, 'camino');
+  check((await page.textContent('[data-testid=avisos-parametros]')).startsWith('5 '), 'Tu camino: quedan 5 valores por revisar');
 
   console.log('▶ Respaldo cifrado');
   await irA(page, 'datos');
@@ -66,7 +66,7 @@ export async function parametrosYRespaldo(page, io) {
 
 export async function persistio(page) {
   const { check, fallas } = verificador();
-  await page.waitForSelector('[data-testid=escalera]', { timeout: 20000 });
+  await page.waitForSelector('[data-testid=inicio]', { timeout: 20000 });
   await irA(page, 'parametros');
   check((await valor(page, 'tasa_cetes_28')) === '7.25 %', 'Al reabrir, la tasa de Cetes sigue en 7.25 %');
   check(await page.locator('[data-testid=fila-iva_intereses] .status:has-text("Al día")').count() === 1, 'Al reabrir, el IVA sigue confirmado');

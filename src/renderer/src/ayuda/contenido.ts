@@ -3,9 +3,12 @@
 // app abre la Guía en "Novedades" y marca como nuevo lo que no habías visto.
 import type { Pagina } from '../App';
 
+/** Grupos de pantallas (los usa "Más" y la Guía), en orden. */
+export const GRUPOS = ['Lo principal', 'Cada quincena', 'Para crecer', 'Calculadoras', 'Tu información'] as const;
+
 export interface EntradaGuia {
   pagina: Pagina;
-  grupo: 'Tu camino' | 'Día a día' | 'Herramientas' | 'Configuración';
+  grupo: (typeof GRUPOS)[number];
   /** Para qué sirve, en una línea. */
   que: string;
   /** Lo que puedes hacer ahí (2 o 3 puntos cortos). */
@@ -13,25 +16,28 @@ export interface EntradaGuia {
 }
 
 export const GUIA: EntradaGuia[] = [
-  { pagina: 'inicio', grupo: 'Tu camino', que: 'Tu resumen del día.', puntos: ['Cuánto puedes gastar hasta tu cobro', 'Tu próximo pago, lo que debes y tu colchón', 'Qué pagar a tus deudas este mes'] },
-  { pagina: 'diagnostico', grupo: 'Tu camino', que: 'Tu radiografía: ingresos, gastos, deudas y dinero.', puntos: ['Captura o corrige tus datos en "Editar respuestas"', 'Cuánto te sobra al mes y tu semáforo', 'De aquí salen todos los cálculos'] },
-  { pagina: 'deudas', grupo: 'Tu camino', que: 'Tu plan para salir de deudas.', puntos: ['Cuánto llevas pagado y cuándo terminas', 'Qué pagarle a cada deuda y marcar lo que pagas', 'Créditos de Mercado Pago: cuáles liquidar primero'] },
-  { pagina: 'fondo', grupo: 'Tu camino', que: 'Tu dinero para imprevistos.', puntos: ['Meta: de 3 a 6 meses de gastos', 'Apartar o sacar del colchón', 'Dónde guardarlo y cuándo usarlo'] },
-  { pagina: 'inversiones', grupo: 'Tu camino', que: 'Para cuando ya no tengas deudas caras.', puntos: ['Tu perfil de riesgo', 'Cetes, fondos y ahorro para el retiro', 'Se abre en la etapa 4'] },
-  { pagina: 'libertad', grupo: 'Tu camino', que: 'Tu dinero trabajando, paso a paso: del primer café a vivir de tus inversiones.', puntos: ['Tu escalera de micro-hitos', 'Cuándo bajas a 30 % de deuda para empezar', 'Tabla de interés compuesto y tu constancia'] },
-  { pagina: 'metas', grupo: 'Tu camino', que: 'Ahorros con fecha: viaje, enganche, retiro.', puntos: ['Cuánto apartar al mes', 'Cuánto llevas de cada una'] },
-  { pagina: 'movimientos', grupo: 'Día a día', que: 'Lo que entra y sale de tus cuentas.', puntos: ['Registra un gasto en segundos', 'Importa tu estado de cuenta (CSV)', 'Transferencias entre tus cuentas'] },
-  { pagina: 'presupuesto', grupo: 'Día a día', que: 'Cada peso con un trabajo, antes de que empiece el mes.', puntos: ['Propuesta desde tu diagnóstico', 'Avisa cuando te acercas al límite'] },
-  { pagina: 'quincena', grupo: 'Día a día', que: 'Qué hacer con cada cobro.', puntos: ['Primero pagos, luego tu prioridad, luego para gastar', 'Marca cada paso cuando lo hagas'] },
-  { pagina: 'fijos', grupo: 'Día a día', que: 'Lo que pagas cada mes sin pensar.', puntos: ['Renta, servicios, celular y suscripciones', 'Dónde recortar'] },
-  { pagina: 'fugas', grupo: 'Día a día', que: 'Dinero que se te va sin notarlo.', puntos: ['Gastos hormiga y cargos repetidos', 'Cuánto podrías recuperar al mes'] },
-  { pagina: 'revision', grupo: 'Día a día', que: '5 minutos a la semana y el cierre de mes.', puntos: ['Lista de la semana', 'Informe de cada mes'] },
-  { pagina: 'patrimonio', grupo: 'Herramientas', que: 'Lo que tienes menos lo que debes.', puntos: ['Tu valor neto mes a mes', 'La meta: que crezca en positivo'] },
-  { pagina: 'simulador', grupo: 'Herramientas', que: 'Prueba números de deudas sin guardar nada.', puntos: ['Compara avalancha y bola de nieve'] },
-  { pagina: 'simInversion', grupo: 'Herramientas', que: 'Cuánto podría crecer tu dinero.', puntos: ['Rango probable, no una promesa'] },
-  { pagina: 'asistente', grupo: 'Herramientas', que: 'Pregúntale a una IA sobre tus números (opcional).', puntos: ['Necesita tu propia clave'] },
-  { pagina: 'parametros', grupo: 'Configuración', que: 'Datos del mercado: inflación, Cetes, IVA, ISR.', puntos: ['Confírmalos cada cierto tiempo'] },
-  { pagina: 'datos', grupo: 'Configuración', que: 'Tus datos, respaldos y PIN.', puntos: ['Respaldo cifrado', 'Versión y actualizaciones', 'Historial de cambios'] },
+  { pagina: 'inicio', grupo: 'Lo principal', que: 'Cuánto tienes, cuánto debes, cuándo pagas y tu progreso.', puntos: ['Toca un día del calendario para ver qué pagas', 'Marca "Ya lo pagué" ahí mismo', 'Toca "Tienes" para ver de dónde sale lo que puedes gastar'] },
+  { pagina: 'movimientos', grupo: 'Lo principal', que: 'Lo que entra y sale de tus cuentas.', puntos: ['Registra un gasto en segundos', 'Importa tu estado de cuenta (CSV)', 'Transferencias entre tus cuentas'] },
+  { pagina: 'deudas', grupo: 'Lo principal', que: 'Tu plan para salir de deudas.', puntos: ['Cuándo terminas cada una', 'Qué pagarle a cada deuda este mes', 'Créditos de Mercado Pago: cuáles liquidar primero'] },
+  { pagina: 'mas', grupo: 'Lo principal', que: 'Todo lo demás, explicado en una línea.', puntos: ['Úsalo cuando lo necesites'] },
+  { pagina: 'dinero', grupo: 'Cada quincena', que: 'De dónde sale lo que puedes gastar.', puntos: ['¿Me alcanza para…?', 'Avisa si ya te pagaron', 'Aparta o saca dinero de tu colchón'] },
+  { pagina: 'quincena', grupo: 'Cada quincena', que: 'Qué hacer con cada cobro.', puntos: ['Primero pagos, luego tu prioridad, luego para gastar', 'Marca cada paso cuando lo hagas'] },
+  { pagina: 'presupuesto', grupo: 'Cada quincena', que: 'Cuánto gastar en cada cosa este mes.', puntos: ['Propuesta desde tu diagnóstico', 'Avisa cuando te acercas al límite'] },
+  { pagina: 'fijos', grupo: 'Cada quincena', que: 'Renta, servicios, celular y suscripciones.', puntos: ['Lo que pagas cada mes sin pensar', 'Dónde recortar'] },
+  { pagina: 'fugas', grupo: 'Cada quincena', que: 'Dinero que se te va sin notarlo.', puntos: ['Gastos hormiga y cargos repetidos', 'Cuánto podrías recuperar al mes'] },
+  { pagina: 'revision', grupo: 'Cada quincena', que: '5 minutos a la semana y el cierre de mes.', puntos: ['Lista de la semana', 'Informe de cada mes'] },
+  { pagina: 'camino', grupo: 'Para crecer', que: 'En qué etapa vas y qué te falta para la siguiente.', puntos: ['Cinco etapas: de ordenar a invertir'] },
+  { pagina: 'fondo', grupo: 'Para crecer', que: 'Tu dinero para imprevistos.', puntos: ['Meta: de 3 a 6 meses de gastos', 'Dónde guardarlo y cuándo usarlo'] },
+  { pagina: 'metas', grupo: 'Para crecer', que: 'Ahorros con fecha: viaje, enganche, retiro.', puntos: ['Cuánto apartar al mes', 'Cuánto llevas de cada una'] },
+  { pagina: 'inversiones', grupo: 'Para crecer', que: 'Para cuando ya no tengas deudas caras.', puntos: ['Tu perfil de riesgo', 'Cetes, fondos y ahorro para el retiro', 'Se abre en la etapa 4'] },
+  { pagina: 'libertad', grupo: 'Para crecer', que: 'Del primer café a vivir de tus inversiones.', puntos: ['Tu escalera de micro-hitos', 'Cuándo bajas a 30 % de deuda para empezar', 'Tabla de interés compuesto y tu constancia'] },
+  { pagina: 'patrimonio', grupo: 'Para crecer', que: 'Lo que tienes menos lo que debes.', puntos: ['Tu valor neto mes a mes', 'La meta: que crezca en positivo'] },
+  { pagina: 'simulador', grupo: 'Calculadoras', que: 'Prueba formas de pagar deudas sin guardar nada.', puntos: ['Compara avalancha y bola de nieve'] },
+  { pagina: 'simInversion', grupo: 'Calculadoras', que: 'Cuánto podría crecer tu dinero.', puntos: ['Rango probable, no una promesa'] },
+  { pagina: 'asistente', grupo: 'Calculadoras', que: 'Pregúntale a una IA sobre tus números.', puntos: ['Es opcional y necesita tu propia clave'] },
+  { pagina: 'diagnostico', grupo: 'Tu información', que: 'Corrige lo que ganas, gastas, debes y tienes.', puntos: ['De aquí salen todos los cálculos', 'Cuánto te sobra al mes y tu semáforo'] },
+  { pagina: 'datos', grupo: 'Tu información', que: 'Respaldo, PIN, versión e historial de cambios.', puntos: ['Respaldo cifrado', 'Versión y actualizaciones'] },
+  { pagina: 'parametros', grupo: 'Tu información', que: 'Inflación, Cetes, IVA e ISR.', puntos: ['Confírmalos cada cierto tiempo'] },
 ];
 
 export const CONCEPTOS: { termino: string; que: string }[] = [
@@ -67,6 +73,17 @@ export interface Novedad {
 /** De la más nueva a la más vieja. El id es la fecha de la versión (se compara como texto). */
 export const NOVEDADES: { id: string; fecha: string; cosas: Novedad[] }[] = [
   {
+    id: '2026-12-25',
+    fecha: 'Diciembre 2026: la app, más simple',
+    cosas: [
+      { titulo: 'Inicio con cuatro cuadros', texto: 'Cuánto tienes, cuánto debes, cuándo pagas y tu progreso.', pagina: 'inicio', selector: '[data-testid=inicio-tienes]' },
+      { titulo: 'Tu calendario de pagos', texto: 'El monto de cada pago, en su día. Tócalo para marcar "Ya lo pagué"; en verde, cuando te pagan.', pagina: 'inicio', selector: '[data-testid=calendario]' },
+      { titulo: 'Cuándo terminas cada deuda', texto: 'Un calendario de meses: en verde, el mes en que liquidas cada una.', pagina: 'deudas', selector: '[data-testid=meses-deuda]' },
+      { titulo: 'Todo lo demás está en "Más"', texto: 'Presupuesto, Libertad financiera, Metas y las demás pantallas siguen ahí, explicadas en una línea.', pagina: 'mas', selector: '[data-testid=mas-presupuesto]' },
+      { titulo: 'De dónde sale "Puedes gastar"', texto: 'Toca el cuadro amarillo: ahí están también tu colchón, "¿me alcanza?" y "ya me pagaron".', pagina: 'dinero', selector: '[data-testid=cifras-dinero]' },
+    ],
+  },
+  {
     id: '2026-12-14c',
     fecha: 'Diciembre 2026 · Libertad financiera',
     cosas: [
@@ -83,13 +100,13 @@ export const NOVEDADES: { id: string; fecha: string; cosas: Novedad[] }[] = [
     fecha: 'Diciembre 2026',
     cosas: [
       { titulo: 'Guía de la app', texto: 'Toca ? cuando quieras para recordar qué es cada cosa.' },
-      { titulo: 'Inicio como tablero', texto: 'Para gastar, próximo pago, lo que debes y tu colchón.', pagina: 'inicio', selector: '[data-testid=tablero]' },
+      { titulo: 'Inicio como tablero', texto: 'Para gastar, próximo pago, lo que debes y tu colchón.', pagina: 'inicio', selector: '[data-testid=inicio-tienes]' },
       { titulo: 'Cifras grandes en Deudas', texto: 'Cuánto llevas pagado, lo que debes y cuándo terminas.', pagina: 'deudas', selector: '[data-testid=cifras-deudas]' },
       { titulo: 'Secciones que se abren', texto: 'Cerradas muestran solo su dato clave. Tócalas para ver el detalle.', pagina: 'deudas', selector: '[data-seccion=qh-pagos]' },
       { titulo: 'Marca tus pagos', texto: 'Lo que marcas como pagado ya no se resta de "Para gastar".', pagina: 'deudas', seccion: 'qh-pagos', selector: '[data-seccion=qh-pagos]' },
-      { titulo: '¿Ya te pagaron?', texto: 'Si te depositan antes, cuenta hasta tu siguiente cobro.', pagina: 'inicio', seccion: 'dinero', selector: '[data-seccion=dinero]' },
-      { titulo: 'Apartar y sacar del colchón', texto: 'Separa tu colchón o regrésalo a tu cuenta.', pagina: 'inicio', seccion: 'dinero', selector: '[data-testid=colchon-resumen]' },
-      { titulo: 'Tus vales a la vista', texto: 'Aparecen junto a "Para gastar", sin sumarse al efectivo.', pagina: 'inicio', selector: '[data-testid=libre-vales]' },
+      { titulo: '¿Ya te pagaron?', texto: 'Si te depositan antes, cuenta hasta tu siguiente cobro.', pagina: 'dinero', selector: '[data-testid=cifras-dinero]' },
+      { titulo: 'Apartar y sacar del colchón', texto: 'Separa tu colchón o regrésalo a tu cuenta.', pagina: 'dinero', selector: '[data-testid=colchon-resumen]' },
+      { titulo: 'Tus vales a la vista', texto: 'Aparecen junto a "Para gastar", sin sumarse al efectivo.', pagina: 'dinero', selector: '[data-testid=libre-vales]' },
       { titulo: 'Así baja lo que debes', texto: 'Gráfica mes a mes hasta llegar a cero.', pagina: 'deudas', seccion: 'grafica-salida', selector: '[data-seccion=grafica-salida]' },
       { titulo: 'Estilo oscuro', texto: 'Nuevo diseño con un solo color de acento.' },
     ],

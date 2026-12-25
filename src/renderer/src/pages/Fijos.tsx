@@ -26,7 +26,7 @@ export function Fijos({ ir }: { ir: Ir }) {
   const { perfil, v } = useDatos();
   const { dx, filas } = useDiagnostico();
   const recortes = useTabla('recortes').filas ?? [];
-  const cab = <Encabezado icono={Receipt} grupo="Día a día" titulo="Gastos fijos" sub="Lo que pagas cada mes sin pensarlo. Aquí está el dinero más fácil de recuperar: una llamada y se ahorra cada mes." />;
+  const cab = <Encabezado titulo="Gastos fijos" sub="Lo que pagas cada mes sin pensarlo. Aquí está el dinero más fácil de recuperar: una llamada y se ahorra cada mes." />;
   const fijos = filas.gastosFijos.filter((g) => g.ambito === 'personal');
   const a = useMemo(
     () => analizarFijos(fijos.map((g) => ({ id: g.id, nombre: g.nombre, categoria: g.categoria, monto: g.monto, frecuencia: g.frecuencia, activo: g.activo, detallePlan: g.detallePlan as never, usoReal: g.usoReal as never, ultimoUso: g.ultimoUso, renovacion: g.renovacion, finContrato: g.finContrato })), dx.ingresoNeto, hoy(), v),
@@ -167,7 +167,7 @@ function SugerenciaFila({ s, fijo, hecho }: { s: Sugerencia; fijo: Fila<'gastosF
         </div>
         <div className="sug-v">
           {s.ahorroMensual !== null && <span className="display num">{formatoMXN(s.ahorroMensual)}<span className="small faint">/mes</span></span>}
-          <span className="tag-static">{s.etiqueta === 'CALCULO' ? 'CÁLCULO' : 'ESTIMACIÓN'}</span>
+          <span className="tag-static">{s.etiqueta === 'CALCULO' ? 'Cálculo' : 'Estimación'}</span>
         </div>
       </div>
       <div className="row" style={{ marginTop: 8 }}>

@@ -20,6 +20,9 @@ export interface CargoProgramado {
   concepto: string;
   monto: Centavos;
   dias: readonly number[];
+  /** Fila de donde sale (para poder marcarlo como pagado). */
+  id?: string;
+  origen?: 'fijo' | 'deuda' | 'msi';
   /** Fechas de este cargo que ya pagaste (marcadas en la app): no se vuelven a apartar. */
   pagadas?: readonly Dia[];
 }

@@ -29,11 +29,11 @@ export async function planSalida(page, { leerDescarga, shots, prefijo }) {
   await page.click('[data-testid=usar-sobrante]');
   await page.waitForFunction(() => document.querySelector('[data-testid=salida-pago]')?.textContent === '$6,500.00');
   check(true, '"Usar mi sobrante" regresa a $6,500');
-  check((await page.locator('[data-testid=salida-calendario] [role=listitem]').count()) === 1, 'El calendario muestra la tarjeta');
+  check((await texto('[data-testid=meses-deuda]')).includes('Terminas'), 'El calendario dice en qué mes terminas la tarjeta');
   console.log('▶ Qué hacer con cada deuda');
   check((await texto('[data-testid=foco-deuda]')).includes('Tarjeta'), 'Dice en qué deuda enfocarte');
   check((await texto('[data-testid=foco-pago]')) === '$6,500.00', 'Dice cuánto pagarle: $2,500 de mínimo + $4,000 extra');
-  check((await texto('[data-testid=libera]')).includes('liberas $2,500.00/mes'), 'Dice cuánto dinero liberas al mes al liquidarla');
+  check((await texto('[data-testid=libera]')).includes('liberas $2,500.00 al mes'), 'Dice cuánto dinero liberas al mes al liquidarla');
   check(await page.isVisible('[data-testid=qh-colchon]'), 'Avisa que primero juntas el colchón y desde cuándo empieza el pago extra');
   check((await texto('[data-testid=qh-cascada]')).includes('quedan libres $6,500.00 al mes'), 'Al terminar, liberas todo el pago mensual');
   check((await texto('[data-testid=total-mes]')).includes('$2,500.00'), 'El calendario del mes suma los pagos (mientras juntas el colchón, solo el mínimo)');

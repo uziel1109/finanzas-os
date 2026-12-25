@@ -16,24 +16,26 @@ import { Patrimonio } from './pages/Patrimonio';
 import { Inversiones } from './pages/Inversiones';
 import { Metas } from './pages/Metas';
 import { Libertad } from './pages/Libertad';
+import { Dinero } from './pages/Dinero';
+import { Camino } from './pages/Camino';
+import { Mas } from './pages/Mas';
 import { SimuladorInversion } from './pages/SimuladorInversion';
 import { AsistenteIa } from './pages/AsistenteIa';
 import { ToastProvider } from './components/Toasts';
 import { Bloqueo } from './components/Bloqueo';
-import { BarraInferior, BarraLateral, BarraSuperior, ICONOS, type ItemNav } from './components/Navegacion';
+import { BarraInferior, Cabecera, ICONOS, Volver, type ItemNav } from './components/Navegacion';
 import { Guia, resaltar, type PestanaGuia } from './ayuda/Guia';
 import { ULTIMA_NOVEDAD } from './ayuda/contenido';
 import { useAvisosParametros, useDatos } from './datos';
-import { useEtapa } from './diagnostico/contexto';
-import { api } from './api';
 import { EVENTO_ACTUALIZACION, hayActualizacion } from './lib/actualizacion';
 import { RefreshCw } from 'lucide-react';
 
 export type Pagina =
-  | 'inicio' | 'diagnostico' | 'deudas' | 'fondo' | 'inversiones' | 'libertad' | 'metas'
-  | 'movimientos' | 'presupuesto' | 'quincena' | 'fijos' | 'fugas' | 'revision'
-  | 'patrimonio' | 'simulador' | 'simInversion' | 'asistente'
-  | 'parametros' | 'datos';
+  | 'inicio' | 'movimientos' | 'deudas' | 'mas'
+  | 'dinero' | 'quincena' | 'presupuesto' | 'fijos' | 'fugas' | 'revision'
+  | 'camino' | 'fondo' | 'metas' | 'inversiones' | 'libertad' | 'patrimonio'
+  | 'simulador' | 'simInversion' | 'asistente'
+  | 'diagnostico' | 'datos' | 'parametros';
 export type Ir = (p: Pagina, paso?: number | null) => void;
 
 export function App() {
@@ -49,7 +51,6 @@ export function App() {
     setGuia(null);
     localStorage.setItem('finanzasos-novedades', ULTIMA_NOVEDAD);
   }, []);
-  const etapa = useEtapa().etapa;
   const avisos = useAvisosParametros();
   const main = useRef<HTMLElement>(null);
   const [bloqueada, setBloqueada] = useState(() => !!perfil.pinHash);
@@ -93,26 +94,13 @@ export function App() {
     main.current?.scrollTo({ top: 0 });
   };
 
+  const n = (id: Pagina, nombre: string, aviso?: string | false): ItemNav => ({ id, nombre, icono: ICONOS[id], aviso: aviso || undefined });
   const items: ItemNav[] = [
-    { id: 'inicio', nombre: 'Inicio', corto: 'Inicio', icono: ICONOS.inicio, grupo: 'Tu camino' },
-    { id: 'diagnostico', nombre: 'Diagnóstico', corto: 'Diagnóstico', icono: ICONOS.diagnostico, grupo: 'Tu camino', alerta: !perfil.diagnosticoCompleto },
-    { id: 'deudas', nombre: 'Salida de deudas', corto: 'Deudas', icono: ICONOS.deudas, grupo: 'Tu camino' },
-    { id: 'fondo', nombre: 'Fondo de emergencia', corto: 'Fondo', icono: ICONOS.fondo, grupo: 'Tu camino' },
-    { id: 'inversiones', nombre: 'Inversiones', corto: 'Inversiones', icono: ICONOS.inversiones, grupo: 'Tu camino' },
-    { id: 'libertad', nombre: 'Libertad financiera', corto: 'Libertad', icono: ICONOS.libertad, grupo: 'Tu camino' },
-    { id: 'metas', nombre: 'Metas', corto: 'Metas', icono: ICONOS.metas, grupo: 'Tu camino' },
-    { id: 'movimientos', nombre: 'Movimientos', corto: 'Movimientos', icono: ICONOS.movimientos, grupo: 'Día a día' },
-    { id: 'presupuesto', nombre: 'Presupuesto', corto: 'Presupuesto', icono: ICONOS.presupuesto, grupo: 'Día a día' },
-    { id: 'quincena', nombre: 'Plan de la quincena', corto: 'Quincena', icono: ICONOS.quincena, grupo: 'Día a día' },
-    { id: 'fijos', nombre: 'Gastos fijos', corto: 'Fijos', icono: ICONOS.fijos, grupo: 'Día a día' },
-    { id: 'fugas', nombre: 'Dinero recuperable', corto: 'Fugas', icono: ICONOS.fugas, grupo: 'Día a día' },
-    { id: 'revision', nombre: 'Revisión y cierre', corto: 'Revisión', icono: ICONOS.revision, grupo: 'Día a día' },
-    { id: 'patrimonio', nombre: 'Patrimonio', corto: 'Patrimonio', icono: ICONOS.patrimonio, grupo: 'Herramientas' },
-    { id: 'simulador', nombre: 'Simulador de deudas', corto: 'Simulador', icono: ICONOS.simulador, grupo: 'Herramientas' },
-    { id: 'simInversion', nombre: 'Simulador de inversión', corto: 'Simular inversión', icono: ICONOS.simInversion, grupo: 'Herramientas' },
-    { id: 'asistente', nombre: 'Asistente con IA', corto: 'Asistente', icono: ICONOS.asistente, grupo: 'Herramientas' },
-    { id: 'parametros', nombre: 'Parámetros', corto: 'Parámetros', icono: ICONOS.parametros, grupo: 'Configuración', contador: avisos.length },
-    { id: 'datos', nombre: 'Tus datos', corto: 'Datos', icono: ICONOS.datos, grupo: 'Configuración', alerta: !perfil.ultimoRespaldo },
+    n('inicio', 'Inicio'), n('movimientos', 'Movimientos'), n('deudas', 'Deudas'), n('mas', 'Más'),
+    n('dinero', 'Cuánto puedo gastar'), n('quincena', 'Plan de la quincena'), n('presupuesto', 'Presupuesto'), n('fijos', 'Gastos fijos'), n('fugas', 'Dinero recuperable'), n('revision', 'Revisión y cierre'),
+    n('camino', 'Tu camino'), n('fondo', 'Fondo de emergencia'), n('metas', 'Metas'), n('inversiones', 'Inversiones'), n('libertad', 'Libertad financiera'), n('patrimonio', 'Patrimonio'),
+    n('simulador', 'Simulador de deudas'), n('simInversion', 'Simulador de inversión'), n('asistente', 'Asistente con IA'),
+    n('diagnostico', 'Diagnóstico', !perfil.diagnosticoCompleto && 'Por hacer'), n('datos', 'Tus datos y respaldo', !perfil.ultimoRespaldo && 'Sin respaldo'), n('parametros', 'Parámetros', avisos.length > 0 && `${avisos.length} por revisar`),
   ];
 
   if (bloqueada && perfil.pinHash) return <ToastProvider><Bloqueo desbloquear={() => { tocar(); setBloqueada(false); }} /></ToastProvider>;
@@ -120,8 +108,7 @@ export function App() {
   return (
     <ToastProvider>
       <div className="app">
-        <BarraLateral items={items} pagina={pagina} ir={ir} etapa={etapa} escritorio={api.plataforma() === 'desktop'} abrirGuia={() => setGuia('guia')} />
-        <BarraSuperior etapa={etapa} ir={ir} abrirGuia={() => setGuia('guia')} />
+        <Cabecera items={items} pagina={pagina} ir={ir} abrirGuia={() => setGuia('guia')} />
         <main className="main" ref={main}>
           {nueva && (
             <div className="aviso-version" role="status" data-testid="aviso-version">
@@ -130,7 +117,11 @@ export function App() {
               <button className="btn primary sm" onClick={() => window.location.reload()} data-testid="actualizar-app">Actualizar</button>
             </div>
           )}
+          <Volver items={items} pagina={pagina} ir={ir} />
           {pagina === 'inicio' && <Inicio ir={ir} />}
+          {pagina === 'mas' && <Mas items={items} ir={ir} abrirGuia={() => setGuia('guia')} />}
+          {pagina === 'dinero' && <Dinero ir={ir} />}
+          {pagina === 'camino' && <Camino ir={ir} />}
           {pagina === 'diagnostico' && <Diagnostico key={visita} pasoInicial={paso} />}
           {pagina === 'deudas' && <Deudas ir={ir} />}
           {pagina === 'fondo' && <Fondo ir={ir} />}

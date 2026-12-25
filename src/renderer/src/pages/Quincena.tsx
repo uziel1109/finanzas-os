@@ -1,7 +1,7 @@
 // Plan de cada día de pago: a dónde va cada peso, en orden, y cuánto te queda para gastar hasta el siguiente cobro.
 // Las casillas se guardan para que sepas qué ya hiciste.
 import { useState } from 'react';
-import { CalendarCheck, CalendarClock, CircleCheck, Repeat, Star, Wallet } from 'lucide-react';
+import { CalendarClock, CircleCheck, Repeat, Star, Wallet } from 'lucide-react';
 import { formatoMXN, sumar } from '@shared/dinero';
 import { cobrosDesde, fechasEnDias, formatoFecha, hoy, proximoCobro, sumarDias, ultimoDia } from '@shared/fechas';
 import { planQuincena } from '@shared/quincena';
@@ -25,7 +25,7 @@ export function Quincena({ ir }: { ir: Ir }) {
   const [siguiente, setSiguiente] = useState(false);
   // La misma instrucción que el plan de salida: a qué deuda va el pago extra (o si primero va al colchón).
   const { q, esperar } = useInstrucciones();
-  const cab = <Encabezado icono={CalendarCheck} grupo="Día a día" titulo="Plan de la quincena" sub="El día que cobras, primero lo obligatorio y tu prioridad; lo que queda es tuyo para gastar sin culpa." />;
+  const cab = <Encabezado titulo="Plan de la quincena" sub="El día que cobras, primero lo obligatorio y tu prioridad; lo que queda es tuyo para gastar sin culpa." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="El plan se arma con tus ingresos, fechas de pago y deudas." /></div>;
 
   const cobros = filas.ingresos.filter((i) => i.activo && !i.restringido && i.ambito === 'personal' && i.diasPago?.length);

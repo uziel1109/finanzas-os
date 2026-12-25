@@ -46,20 +46,24 @@ async function leer(): Promise<DatosDiagnostico> {
 /** Pagos con día fijo: gastos fijos, mínimos de deudas y MSI (para el dinero libre y el plan de la quincena). */
 export function cargosProgramados(f: DatosDiagnostico, hoyDia: string): CargoProgramado[] {
   return [
-    ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && g.diaCargo).map((g) => ({ concepto: g.nombre, monto: g.monto, dias: [g.diaCargo!] })),
+    ...f.gastosFijos.filter((g) => g.activo && g.ambito === 'personal' && g.diaCargo).map((g) => {
+        const pagos = Object.keys(g.pagos ?? {}).map((periodo) => ({ periodo, fecha: `${periodo}-01` }));
+        const pagadas = pagos.length ? fechasPagadas(fechasEnDias(sumarDias(hoyDia, -40), sumarDias(hoyDia, 200), [g.diaCargo!]), pagos) : undefined;
+        return { concepto: g.nombre, monto: g.monto, dias: [g.diaCargo!], pagadas, id: g.id, origen: 'fijo' as const };
+      }),
     ...f.deudas
       .filter((d) => !d.liquidada && d.saldo > 0 && d.ambito === 'personal' && !(d.tipo === 'tarjeta' && d.totalero) && (d.diasPago?.length || d.diaLimitePago))
       .map((d) => {
         const dias = d.diasPago?.length ? d.diasPago : [d.diaLimitePago!];
         const pagos = (f.pagosDeuda ?? []).filter((p) => p.deudaId === d.id && p.tipoLinea !== 'liquidacion');
-        const pagadas = pagos.length ? fechasPagadas(fechasEnDias(sumarDias(hoyDia, -40), sumarDias(hoyDia, 70), dias), pagos) : undefined;
-        return { concepto: d.acreedor, monto: d.pagoMinimo, dias, pagadas };
+        const pagadas = pagos.length ? fechasPagadas(fechasEnDias(sumarDias(hoyDia, -40), sumarDias(hoyDia, 200), dias), pagos) : undefined;
+        return { concepto: d.acreedor, monto: d.pagoMinimo, dias, pagadas, id: d.id, origen: 'deuda' as const };
       }),
     ...msiVigentes(f.msi, mesDe(hoyDia)).flatMap((m) => {
       const fila = f.msi.find((x) => x.descripcion === m.descripcion && x.primerMes === m.primerMes);
       const deuda = f.deudas.find((d) => d.id === fila?.deudaId);
       const dia = deuda?.diaLimitePago ?? deuda?.diasPago?.[0];
-      return dia ? [{ concepto: `MSI: ${m.descripcion}`, monto: m.mensualidad, dias: [dia] }] : [];
+      return dia ? [{ concepto: `MSI: ${m.descripcion}`, monto: m.mensualidad, dias: [dia], origen: 'msi' as const }] : [];
     }),
   ];
 }

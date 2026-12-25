@@ -14,7 +14,7 @@
 | Pruebas de aceptación 1 a 6 del prompt | Pasan con los números exactos |
 | Base de datos local (sql.js): 17 tablas, validación, migraciones aditivas, archivo en escritorio e IndexedDB en web | Lista, con pruebas |
 | Respaldos cifrados (PBKDF2 + AES-256-GCM), exportación JSON y borrado total | Listos; prueba de aceptación 8 pasa |
-| Pantallas: Inicio (etapas, dinero libre, "¿me alcanza?"), Diagnóstico (asistente de 6 pasos y reporte), Simulador de deudas, Parámetros, Tus datos | Listas |
+| Pantallas: Inicio (etapas, dinero libre, "¿me alcanza?"), Tu dinero, Tu camino, Diagnóstico (asistente de 6 pasos y reporte), Simulador de deudas, Parámetros, Tus datos | Listas |
 | Diagnóstico: flujo, distribución, semáforo, 5 hallazgos, plan con fechas, deudas clasificadas y foto mensual | Listo, con pruebas unitarias y E2E |
 | Plan de salida de deudas: estrategia y pago extra guardados, colchón primero, fechas por deuda, nivel sano, espiral, "¿y si pago más?", guion de negociación, Buró, consolidación, "¿acepto otro MSI?", recordatorios y calendario .ics | Listo, con pruebas unitarias y E2E |
 | Fase 1: movimientos (captura rápida, transferencias, pagos a deudas, saldos reales), presupuesto base cero, plan de la quincena, análisis de gastos fijos | Listo, con pruebas unitarias y E2E |
@@ -115,7 +115,7 @@ Columnas agregadas en estas fases: `cuentas.saldoCapturado` (momento del saldo: 
 **Fase 1 (MVP)**
 
 1. **Diagnóstico guiado** (hecho): ingresos (con días de pago y vales) → gastos fijos (catálogo con frecuencia y día de cobro) → gastos variables (necesarios o gustos) → deudas (tarjetas con límite, corte y MSI; préstamos con intereses fijos; pagos quincenales; atrasos) → dinero de hoy y estabilidad del ingreso. Guarda al avanzar y se puede editar.
-2. **Inicio**: etapa actual y qué falta; **dinero libre para gastar** hasta el próximo cobro (dinero intocable) con "¿me alcanza?"; **centro de decisiones** con recomendaciones justificadas para aceptar o rechazar; próximo plan de la quincena, fechas límite cercanas y avisos de parámetros.
+2. **Inicio**: cuatro cuadros y nada más: cuánto tienes (y cuánto puedes gastar hasta el próximo cobro), cuánto debes, cuándo pagas (calendario del mes) y tu progreso. El detalle de lo que puedes gastar y "¿me alcanza?" viven en **Tu dinero**; las etapas y lo que falta para la siguiente, en **Tu camino**.
 3. **Reporte del diagnóstico** (hecho): flujo mensual, distribución del gasto, semáforo de 8 indicadores, 5 hallazgos (los más graves, ordenados por pesos), plan con fechas y deudas de la más cara a la más barata. Cada mes se guarda una foto para la evolución y el nivel sano de deuda.
 4. **Gastos fijos** (hecho): semáforo; detalle de telecomunicaciones (plan contra uso real, duplicados, guion de retención) y de renta (cuánto debería costar, recordatorio de renovación); "marcar como hecho" con su recorte; cuánto antes sales de deudas con lo que liberas.
 5. **Plan de salida de deudas** (hecho), en cuatro pestañas:
@@ -134,7 +134,7 @@ Columnas agregadas en estas fases: `cuentas.saldoCapturado` (momento del saldo: 
 **Libertad financiera** (hecha): escalera de micro-hitos con lo que gana tu dinero al mes (un café, una comida, un recibo, $1,000, el súper, una renta, hito 1 = tu sueldo, hito 2 = $100 mil), con el siguiente escalón como cifra principal; tu número para vivir de ello (ingreso × 12 ÷ retiro de 3, 4 o 5 %) separado de lo que gana tu dinero; plan con aportación inicial pequeña, empezar hoy o al bajar a 30 % de tu ingreso en pagos de deuda (calculado mes a mes con tu plan de salida), sumar lo que pagabas de deudas al terminarlas y aumento anual; capital por escalón a 8, 10 y 12 %; tabla de interés compuesto ($1 mil a $20 mil al mes, 4 a 12 %, 5 a 25 años); de deudas a inversión (colchón, 30 %, empezar, sin deudas); constancia (racha de meses seguidos aportando, últimos 12 meses, lo que pusiste y lo que ganó, con las aportaciones de Inversiones); reglas del sistema y lo que debes saber (rendimientos que varían, inflación, ISR y comisiones, liquidez, instituciones reguladas). Todo en pesos de hoy.
 
 
-**Navegación**: barra lateral por grupos (Tu camino, Día a día, Herramientas, Configuración); en iPad vertical, barra inferior con Inicio, Movimientos, Quincena y Deudas, y el resto en la hoja "Más".
+**Navegación**: cuatro lugares (Inicio, Movimientos, Deudas y Más), arriba en iPad y escritorio y abajo en el teléfono. "Más" lista las demás pantallas por grupo (Cada quincena, Para crecer, Calculadoras, Tu información), con una línea que dice para qué sirve cada una (sale de `GUIA`).
 
 Las ideas tomadas de FORTUNA, y las que necesitan tu decisión (sincronización bancaria, nube), están en [IDEAS-FORTUNA.md](IDEAS-FORTUNA.md).
 
@@ -163,17 +163,17 @@ Las reglas del sistema (umbrales del semáforo, nivel sano, clasificación de de
 
 ## 7. Diseño de la interfaz
 
-Estilo **Oscuro premium** (elegido entre tres propuestas). La escalera de cinco etapas sigue siendo el hilo de la app.
+Estilo **Bento simple** (elegido por quien usa la app: "lo único que quiero ver es cuánto dinero tengo, cuánto debo, cuándo lo tengo que pagar y mi progreso"). Cuadros sin borde ni sombra, una idea por cuadro. La escalera de cinco etapas vive en "Tu camino".
 
-- **Color**: paleta de 4: fondo casi negro (`--bg`), grafito para tarjetas (`--surface`), blanco para el texto (`--ink`) y amarillo dorado como único acento (`--brand`) para lo que importa ahora: el dinero para gastar, la acción principal, la etapa actual y lo que toca con tus deudas. Sin degradados. Naranja y rojo solo para alertas reales (atención, serio, crítico), siempre con icono y texto, nunca solo color.
-- **Tipografía**: Space Grotesk para títulos y cifras grandes (con números tabulares), Inter para la interfaz. Las fuentes van dentro de la app (sin internet).
+- **Color**: cada color significa algo. Amarillo (`--brand`) = tu dinero, el día de hoy y la etapa actual; blanco (`--papel`) = lo que debes y el botón principal; verde (`--avance`) = lo que te pagan y lo que ya avanzaste; grafito (`--surface`) para lo demás, sobre fondo casi negro (`--bg`). Sin degradados. Naranja y rojo solo para alertas reales.
+- **Tipografía**: una sola familia, Archivo (variable en peso y ancho), con números tabulares en las cifras. Texto de 14 px o más. La fuente va dentro de la app (sin internet).
 - **Tema**: siempre oscuro (no hay selector de tema).
-- **Navegación adaptable**: barra lateral con la etapa siempre visible (escritorio e iPad horizontal grande), riel compacto de iconos (iPad horizontal chico) y barra inferior flotante con la pestaña activa en amarillo y hoja "Más" (iPad vertical e iPhone).
-- **Inicio como tablero**: "Para gastar" en grande (con barra de cuánto es libre), y mosaicos de próximo pago, lo que debes (con su tendencia) y tu colchón (anillo); la tarjeta amarilla dice qué pagar a tus deudas este mes; atajos en pastillas. Las explicaciones largas de cada pantalla quedan detrás del botón ⓘ del encabezado.
+- **Navegación adaptable**: menú superior desde 700 px de ancho, con "Registrar gasto" y la Guía; por debajo, barra inferior de cuatro botones. En las pantallas que no están en el menú, un botón regresa a "Más" o a Inicio.
+- **Inicio bento**: un cuadro por pregunta. Amarillo = tu dinero (y el día de hoy); blanco = lo que debes; verde = lo que te pagan y lo que ya avanzaste. El calendario (`src/shared/calendario.ts`) junta gastos fijos, deudas, MSI y días de cobro; al tocar un día se marca "Ya lo pagué" (deudas y gastos fijos, con deshacer): sale de la cuenta que elijas y deja de restarse de lo que puedes gastar. La barra de progreso marca dónde terminas cada deuda (`hitosEnBarra`). En Deudas, un calendario de meses dice cuándo termina cada una. Las explicaciones largas quedan detrás del botón ⓘ del encabezado.
 - **iPhone** (hasta 600 px): una columna, tarjetas compactas, pestañas en una fila que se desliza, segmentados en cuadrícula, campos de 16 px (Safari no hace zoom), márgenes del notch y la isla dinámica, y barras más bajas en horizontal. Las pruebas web corren en iPhone 13 y iPhone SE (320 px) y fallan si alguna pantalla se sale del ancho.
 - **Componentes**: tarjetas, chips de estado, campos con `$` y `%`, interruptores, deslizador, control segmentado, avisos flotantes, anillo de progreso e ilustraciones vectoriales propias.
 - **Gráficas**: énfasis: lo importante en amarillo y el contexto en grises (avalancha en amarillo, bola de nieve en blanco; en las barras por partes, lo libre en amarillo), con leyenda, montos dentro de los bloques cuando caben, información al pasar el cursor y vista de tabla.
-- **Guía**: botón ? (barra superior y lateral, y en Tus datos) con "Qué es cada cosa", "Conceptos" y "Novedades". Se abre sola la primera vez y cada vez que hay novedades sin ver; "Ver" lleva a lo nuevo y lo resalta. Para anunciar algo nuevo, agrega una entrada al principio de `NOVEDADES` en `src/renderer/src/ayuda/contenido.ts`.
+- **Guía**: botón ? del menú superior, en "Más" y en Tus datos, con "Qué es cada cosa", "Conceptos" y "Novedades". Se abre sola la primera vez y cada vez que hay novedades sin ver; "Ver" lleva a lo nuevo y lo resalta. Para anunciar algo nuevo, agrega una entrada al principio de `NOVEDADES` en `src/renderer/src/ayuda/contenido.ts`.
 - **Movimiento**: entradas suaves y un pulso en "Estás aquí"; se apagan con "reducir movimiento" del sistema.
 
 Los tokens y componentes viven en `src/renderer/src/styles.css`.

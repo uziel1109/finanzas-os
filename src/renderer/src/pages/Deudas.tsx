@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Encabezado } from '../components/Comun';
-import { CalendarClock, CalendarDays, CircleCheck, CreditCard, ListChecks, Pencil, PiggyBank, SlidersHorizontal, Stethoscope, TrendingDown, Wrench } from 'lucide-react';
+import { CalendarDays, CircleCheck, CreditCard, ListChecks, Pencil, PiggyBank, SlidersHorizontal, Stethoscope, TrendingDown, Wrench } from 'lucide-react';
 import { formatoMXN, leerMonto } from '@shared/dinero';
 import { evaluarNivelSano, type FotoMes } from '@shared/nivelSano';
 import { nombreMes } from '@shared/fechas';
@@ -8,7 +8,6 @@ import type { Pagina } from '../App';
 import { useDatos } from '../datos';
 import { useDiagnostico } from '../diagnostico/contexto';
 import { CampoAdornado, Interruptor } from '../components/Campos';
-import { Etiqueta } from '../components/Etiqueta';
 import { SinDeudas } from '../components/Ilustraciones';
 import { useAvanceDeudas, useGuardarPerfil, usePlanSalida } from '../deudas/comun';
 import { TusDeudas } from '../deudas/TusDeudas';
@@ -16,8 +15,10 @@ import { Herramientas } from '../deudas/Herramientas';
 import { Recordatorios } from '../deudas/Recordatorios';
 import { Liquidadas, QueHacer } from '../deudas/QueHacer';
 import { GraficaSalida } from '../deudas/GraficaSalida';
-import { Cifras, Dato, Seccion } from '../components/Seccion';
-import { Medidor } from '../components/Visual';
+import { MesesDeuda } from '../deudas/MesesDeuda';
+import { Barra } from '../components/Progreso';
+import { Numero } from '../components/Numero';
+import { Dato, Seccion } from '../components/Seccion';
 
 type Pestana = 'plan' | 'deudas' | 'herramientas' | 'recordatorios';
 const PESTANAS: { id: Pestana; nombre: string; icono: typeof ListChecks }[] = [
@@ -35,7 +36,7 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
   const editar = () => ir('diagnostico', 4);
 
   const encabezado = (
-    <Encabezado icono={CreditCard} grupo="Tu camino · Etapa 2" titulo="Plan de salida de deudas" sub="Primero las que más cuestan. Cuando una se liquida, su pago pasa a la siguiente; al terminar, ese dinero va a tu fondo de emergencia y después a invertir.">
+    <Encabezado titulo="Deudas" sub="Primero las que más cuestan. Cuando una se liquida, su pago pasa a la siguiente; al terminar, ese dinero va a tu fondo de emergencia y después a invertir.">
       {perfil.diagnosticoCompleto && (
         <button className="btn" onClick={editar} data-testid="editar-deudas">
           <Pencil size={16} aria-hidden="true" />
@@ -85,7 +86,10 @@ export function Deudas({ ir }: { ir: (p: Pagina, paso?: number | null) => void }
       </div>
       {pestana === 'plan' && (
         <>
-          <CifrasDeudas />
+          <div className="bento-par">
+            <Resumen />
+            <MesesDeuda />
+          </div>
           <QueHacer ir={ir} />
           <GraficaPlan />
           <TuPlan />
@@ -107,41 +111,35 @@ function GraficaPlan() {
   );
 }
 
-/** Las cifras de tu salida de deudas: cuánto llevas pagado, cuánto debes, cuánto pagas al mes y cuándo terminas. */
-function CifrasDeudas() {
-  const { plan, extra } = usePlanSalida();
+/** Lo que debes, cuánto llevas pagado, cuánto pagas al mes y cuándo terminas. */
+function Resumen() {
+  const { plan } = usePlanSalida();
   const avance = useAvanceDeudas();
   const pct = avance.fraccion === null ? null : Math.floor(avance.fraccion * 100);
   return (
-    <Cifras
-      testid="cifras-deudas"
-      items={[
-        {
-          etiqueta: 'Llevas pagado',
-          valor: pct === null ? '—' : `${pct} %`,
-          acento: true,
-          testid: 'deuda-pagada',
-          extra: pct !== null ? <Medidor valor={avance.pagado} max={avance.original} etiqueta={`Llevas pagado ${pct} % de tus deudas`} /> : undefined,
-          pie: avance.original > 0 ? `${formatoMXN(avance.pagado)} de ${formatoMXN(avance.original)}` : undefined,
-        },
-        { etiqueta: 'Debes', valor: formatoMXN(avance.actual), testid: 'deuda-actual' },
-        { etiqueta: 'Pagas al mes', valor: formatoMXN(plan.pagoMensual), testid: 'salida-pago', pie: `${formatoMXN(plan.minimos)} mínimos + ${formatoMXN(Math.max(0, extra))} extra` },
-        { etiqueta: 'Sin deudas en', valor: plan.fechaLibre ? mayuscula(nombreMes(plan.fechaLibre)) : 'Nunca', testid: 'salida-fecha', pie: plan.elegido.meses !== null ? `${plan.elegido.meses} meses` : 'Sube el pago extra' },
-      ]}
-    />
+    <section className="bt bt-debes bt-resumen" data-testid="cifras-deudas">
+      <span className="bt-t">Debes</span>
+      <div className="bt-abajo">
+        <Numero testid="deuda-actual" texto={formatoMXN(avance.actual, { sinCentavos: true })} />
+        {pct !== null && <Barra fraccion={avance.fraccion!} etiqueta={`Ya pagaste ${pct} % de tus deudas`} />}
+        <dl className="bt-datos">
+          <div><dt>Ya pagaste</dt><dd data-testid="deuda-pagada">{pct === null ? '—' : `${pct} %`}</dd></div>
+          <div><dt>Pagas al mes</dt><dd data-testid="salida-pago">{formatoMXN(plan.pagoMensual)}</dd></div>
+          <div><dt>Terminas en</dt><dd data-testid="salida-fecha">{plan.fechaLibre ? nombreMes(plan.fechaLibre) : 'nunca, con este pago'}</dd></div>
+        </dl>
+      </div>
+    </section>
   );
 }
 
 function TuPlan() {
   const { perfil, v } = useDatos();
   const { dx, filas } = useDiagnostico();
-  const { plan, extra, setExtra, sobrante, esperar } = usePlanSalida();
+  const { plan, extra, setExtra, sobrante } = usePlanSalida();
   const guardar = useGuardarPerfil();
   const [texto, setTexto] = useState<string | null>(null);
   const e = plan.elegido;
   const max = Math.max(1_000_000, Math.ceil((sobrante * 2) / 50_000) * 50_000);
-  const hayCaras = plan.porDeuda.some((d) => d.clase !== 'manejable');
-  const fechaHero = hayCaras ? plan.fechaSinCaras : plan.fechaLibre;
   const fotos = [...filas.fotosMensuales.map((f) => f.foto as unknown as FotoMes).filter((f) => f?.mes && f.mes < dx.mes), dx.foto].sort((a, b) => (a.mes < b.mes ? -1 : 1));
   const ns = evaluarNivelSano(fotos, v);
   const otra = perfil.estrategiaDeudas === 'avalancha' ? plan.bolaDeNieve : plan.avalancha;
@@ -188,28 +186,6 @@ function TuPlan() {
               <Interruptor activo={perfil.extraDespuesColchon} cambiar={(b) => guardar({ extraDespuesColchon: b })} texto={`Primero junto mi colchón (${dx.mesesParaColchon} ${dx.mesesParaColchon === 1 ? 'mes' : 'meses'} solo mínimos)`} testid="salida-colchon" />
             )}
           </div>
-        </div>
-      </Seccion>
-
-      <Seccion id="cuando" titulo="Cuándo liquidas cada deuda" icono={CalendarClock} resumen={<Dato etiqueta="Deudas" valor={plan.porDeuda.length} />}>
-        <div className="timeline" role="list" data-testid="salida-calendario">
-          {[...plan.porDeuda].sort((a, b) => (a.mesLiquidacion ?? 9999) - (b.mesLiquidacion ?? 9999)).map((d) => {
-            const n = e.meses ?? Math.max(...plan.porDeuda.map((x) => x.mesLiquidacion ?? 0), 1);
-            const pct = d.mesLiquidacion ? (d.mesLiquidacion / n) * 100 : 100;
-            return (
-              <div className="tl-row" key={d.id} role="listitem">
-                <span className="tl-name" title={d.nombre}>{d.nombre}</span>
-                <div className="tl-track">
-                  <div className="tl-bar" style={{ width: `${pct}%`, ['--series' as string]: d.clase === 'toxica' ? 'var(--crit)' : d.clase === 'cara' ? 'var(--serious)' : 'var(--ok)' }} />
-                  <span className={`tl-end${pct > 55 ? ' inside' : ''}`} style={{ left: `${pct}%` }}>{d.fecha ? `${mayuscula(nombreMes(d.fecha))}` : 'No se liquida'}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        <p className="small faint" style={{ marginTop: 10 }}>Color por clase: rojo tóxica, naranja cara, verde manejable.</p>
-        <div style={{ marginTop: 8 }}>
-          <Etiqueta tipo="ESTIMACION" formula="Mes a mes: interés sobre el saldo (× 1.16 si cobra IVA), mínimos de todas y el extra a la deuda prioritaria; al liquidarla, su pago pasa a la siguiente ese mismo mes." supuestos={['Tasas y mínimos como hoy.', 'Sin compras nuevas con tarjeta.', 'Las deudas con intereses fijos quedan al final: pagarles antes no ahorra intereses.']} />
         </div>
       </Seccion>
 

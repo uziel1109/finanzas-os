@@ -1,5 +1,5 @@
 // Reporte de una página: flujo, distribución del gasto, semáforo, 5 hallazgos, plan con fechas y deudas.
-import { CalendarClock, ClipboardList, CreditCard, Lightbulb, ListChecks, OctagonAlert, Pencil, Scale, TriangleAlert, Wallet } from 'lucide-react';
+import { CalendarClock, CreditCard, Lightbulb, ListChecks, OctagonAlert, Pencil, Scale, TriangleAlert, Wallet } from 'lucide-react';
 import { Encabezado } from '../components/Comun';
 import { Dato, Seccion } from '../components/Seccion';
 import { formatoMXN, formatoPorcentaje } from '@shared/dinero';
@@ -36,7 +36,7 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
 
   return (
     <div className="page">
-      <Encabezado icono={ClipboardList} grupo={`Diagnóstico de ${nombreMes(dx.mes)}`} titulo="Tu radiografía financiera" sub="Con lo que capturaste. Cada número dice de dónde sale; tócalo para ver la fórmula.">
+      <Encabezado titulo="Tu radiografía financiera" sub="Con lo que capturaste. Cada número dice de dónde sale; tócalo para ver la fórmula.">
         <button className="btn" onClick={() => editar(1)} data-testid="editar-diagnostico">
           <Pencil size={16} aria-hidden="true" />
           Editar respuestas
@@ -123,7 +123,7 @@ export function Reporte({ editar }: { editar: (paso: number) => void }) {
                       <p className="small muted">{h.detalle}</p>
                       <div className="row" style={{ marginTop: 6, gap: 8 }}>
                         {h.impactoAnual !== null && <span className="chip">{formatoMXN(h.impactoAnual, { sinCentavos: true })} al año</span>}
-                        <span className="tag" style={{ cursor: 'default' }}>{h.etiqueta === 'CALCULO' ? 'CÁLCULO' : 'ESTIMACIÓN'}</span>
+                        <span className="tag" style={{ cursor: 'default' }}>{h.etiqueta === 'CALCULO' ? 'Cálculo' : 'Estimación'}</span>
                       </div>
                     </div>
                   </li>

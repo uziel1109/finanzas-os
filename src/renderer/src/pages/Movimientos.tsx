@@ -42,7 +42,7 @@ export function Movimientos({ ir }: { ir: Ir }) {
 
   return (
     <div className="page">
-      <Encabezado icono={ArrowLeftRight} grupo="Día a día" titulo="Movimientos" sub="Registra en segundos lo que entra y sale. Las transferencias entre tus cuentas no cuentan como gasto.">
+      <Encabezado titulo="Movimientos" sub="Registra en segundos lo que entra y sale. Las transferencias entre tus cuentas no cuentan como gasto.">
         <button className="btn" onClick={exportar} disabled={!filas.movimientos.length} data-testid="exportar-csv"><FileDown size={16} aria-hidden="true" />Exportar CSV</button>
       </Encabezado>
       <div className="seg tabs" role="tablist" aria-label="Secciones de movimientos">

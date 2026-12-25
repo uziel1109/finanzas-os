@@ -4,7 +4,7 @@
 // Todo en pesos de hoy.
 import { useEffect, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Ban, CalendarCheck, CalendarClock, ChartLine, CircleCheck, Compass, Flag, Footprints, Repeat, Scale, ShieldAlert, SlidersHorizontal, Sunrise, Table2, TrendingUp, Workflow } from 'lucide-react';
+import { Ban, CalendarCheck, CalendarClock, ChartLine, CircleCheck, Compass, Flag, Footprints, Repeat, Scale, ShieldAlert, SlidersHorizontal, Table2, TrendingUp, Workflow } from 'lucide-react';
 import { formatoMXN, formatoPorcentaje, leerMonto, pesos, sumar, type Centavos } from '@shared/dinero';
 import { mesesEntre, nombreMes, sumarMeses, type Mes } from '@shared/fechas';
 import { rendimientoReal } from '@shared/inversion';
@@ -138,7 +138,7 @@ export function Libertad({ ir }: { ir: Ir }) {
   const capSiguiente = siguiente ? capitalParaGanar(siguiente.mensual, a.tasa) : 0;
   const mesSiguiente = siguiente ? mesesHasta(puntos, capSiguiente) : null;
 
-  const cab = <Encabezado icono={Sunrise} grupo="Tu camino" titulo="Libertad financiera" sub="Paso a paso: primero tu dinero gana un café al mes, luego una comida, un recibo… hasta tu sueldo. Todo en pesos de hoy." />;
+  const cab = <Encabezado titulo="Libertad financiera" sub="Paso a paso: primero tu dinero gana un café al mes, luego una comida, un recibo… hasta tu sueldo. Todo en pesos de hoy." />;
   if (!perfil.diagnosticoCompleto) return <div className="page">{cab}<PideDiagnostico ir={ir} texto="Con tu diagnóstico calculo tu escalera y desde cuándo puedes empezar." /></div>;
 
   return (
